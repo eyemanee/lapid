@@ -1,0 +1,63 @@
+{
+  "name": "lapid-desktop",
+  "productName": "Lapid",
+  "version": "1.0.0",
+  "description": "Client de bureau Lapid — messagerie et vocal façon Discord, effet Liquid Glass",
+  "main": "main.js",
+  "author": "MegaVolt Studios",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --publish never",
+    "dist:win": "electron-builder --win --publish never",
+    "dist:mac": "electron-builder --mac --publish never",
+    "dist:linux": "electron-builder --linux --publish never"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "tc.gt.lapid",
+    "productName": "Lapid",
+    "artifactName": "Lapid-${version}-${os}-${arch}.${ext}",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "offline.html",
+      "package.json"
+    ],
+    "mac": {
+      "category": "public.app-category.social-networking",
+      "target": [
+        { "target": "dmg", "arch": ["arm64", "x64"] }
+      ],
+      "darkModeSupport": true,
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "Lapid utilise le micro pour les salons vocaux et les appels.",
+        "NSCameraUsageDescription": "Lapid peut utiliser la caméra pendant les appels."
+      }
+    },
+    "win": {
+      "target": [
+        { "target": "nsis", "arch": ["x64"] }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "Lapid"
+    },
+    "linux": {
+      "target": ["AppImage"],
+      "category": "Network",
+      "synopsis": "Messagerie et vocal façon Discord"
+    }
+  }
+}
