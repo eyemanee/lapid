@@ -2,15 +2,16 @@
 <!--
   Lapid — messagerie & vocal (Supabase + PeerJS), fichier unique.
   Config : SUPABASE_*, GIPHY_KEY, IMGBB_API_KEY, TURN_SERVERS (en haut du <script>).
-  Schéma : supabase/migration.sql puis supabase/lapid_v3.sql.
+  Schéma : supabase/migration.sql, supabase/lapid_v3.sql puis migration lapid_v4_admin_quests_shop.
   Messages chiffrés de bout en bout dans le navigateur (ECDH P-256 + HKDF + AES-GCM, WebCrypto) :
   la base ne stocke que du texte chiffré (refus côté serveur sinon).
+  v4 : quêtes et boutique pilotées par la base (éditables dans le panneau admin), paramètres façon application.
 -->
 <html lang="fr" class="glass">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<meta name="theme-color" content="#0b0b0f">
+<meta name="theme-color" content="#070709">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Lapid</title>
@@ -18,230 +19,270 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
 <style>
-:root{--bg:#0b0b0f;--bg2:#15151c;--panel:rgba(21,21,28,.92);--line:rgba(255,255,255,.08);--txt:#ececf1;--mut:#9a9aa8;--acc:#ff7900;--acc2:#ff9a3d;--ok:#3ba55d;--bad:#ed4245;--r:16px;--blur:24px;--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
+:root{--bg0:#070709;--bg1:#0d0d10;--bg2:#111114;--bg3:#18181c;--bg4:#212127;--hov:rgba(255,255,255,.05);--sel:rgba(255,255,255,.085);--line:rgba(255,255,255,.07);--line2:rgba(255,255,255,.11);--txt:#ececf1;--mut:#9898a4;--acc:#ff7900;--acc2:#ff9a3d;--ok:#3ba55d;--bad:#ed4245;--panel:#17171c;--fs:14px;--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
+html.desktop.glass{--bg0:rgba(7,7,9,.6);--bg1:rgba(13,13,16,.55);--bg2:rgba(17,17,20,.74);--bg3:rgba(28,28,33,.8)}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;background:var(--bg);color:var(--txt);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+html,body{height:100%;background:var(--bg0);color:var(--txt);font-size:var(--fs);line-height:1.4;font-family:"Inter","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased;overscroll-behavior:none}
+html.desktop.glass,html.desktop.glass body{background:transparent}
+body{-webkit-user-select:none;user-select:none;cursor:default}
+.body,.in,input,textarea,select,code,pre,.selectable{-webkit-user-select:text;user-select:text}
+img,a,button{-webkit-user-drag:none}
 button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
-a{color:var(--acc2)}
+select.in option{background:#18181c}
+a{color:#6cb6ff;text-decoration:none}a:hover{text-decoration:underline}
 .hidden{display:none!important}
-.sub{color:var(--mut);font-size:13px}
-.empty{color:var(--mut);text-align:center;padding:24px 12px;font-size:14px}
-::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:8px}::-webkit-scrollbar-track{background:transparent}
-/* ---------- Fond animé ---------- */
-.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
-.bg i{position:absolute;width:48vmax;height:48vmax;border-radius:50%;filter:blur(90px);opacity:.3;animation:drift 30s ease-in-out infinite alternate}
-.bg i:nth-child(1){background:var(--acc);top:-18vmax;left:-12vmax}
-.bg i:nth-child(2){background:#7a2cff;bottom:-22vmax;right:-14vmax;opacity:.2;animation-delay:-10s}
-.bg i:nth-child(3){background:#ff2d6f;top:35%;left:45%;width:28vmax;height:28vmax;opacity:.12;animation-delay:-20s}
-@keyframes drift{to{transform:translate(9vmax,7vmax) scale(1.18)}}
-@media (prefers-reduced-motion:reduce){.bg i{animation:none}}
-/* ---------- Liquid Glass ---------- */
-.glass-panel{background:var(--panel);border:1px solid var(--line)}
-html.glass .glass-panel{background:radial-gradient(130% 80% at 0 0,rgba(255,255,255,.11),transparent 55%),linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.015) 50%,rgba(255,121,0,.045)),rgba(16,16,22,.46);-webkit-backdrop-filter:blur(var(--blur)) saturate(175%);backdrop-filter:blur(var(--blur)) saturate(175%);border:1px solid rgba(255,255,255,.12);border-top-color:rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -1px 0 rgba(0,0,0,.25),0 12px 40px rgba(0,0,0,.35)}
-html.glass.refract .glass-panel{backdrop-filter:url(#lg-refract) blur(var(--blur)) saturate(175%)}
+.sub{color:var(--mut);font-size:.93em}
+.empty{color:var(--mut);text-align:center;padding:24px 12px}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:10px;border:3px solid transparent;background-clip:padding-box}::-webkit-scrollbar-thumb:hover{background-color:rgba(255,255,255,.18)}::-webkit-scrollbar-track{background:transparent}
+:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+/* ---------- Panneaux flottants ---------- */
+.glass-panel{background:var(--panel);border:1px solid var(--line2);box-shadow:0 16px 48px rgba(0,0,0,.5)}
+html.glass .glass-panel{background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.01) 50%),rgba(22,22,28,.82);-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);border-color:rgba(255,255,255,.12);border-top-color:rgba(255,255,255,.2)}
+html.glass.refract .glass-panel{backdrop-filter:url(#lg-refract) blur(24px) saturate(170%)}
 /* ---------- Formulaires & boutons ---------- */
-.auth{position:fixed;inset:0;display:grid;place-items:center;padding:16px;overflow:auto}
-.auth .card{width:min(400px,100%);padding:30px 26px;border-radius:24px}
+.auth{position:fixed;inset:0;display:grid;place-items:center;padding:16px;overflow:auto;background:radial-gradient(80% 60% at 20% 0,rgba(255,121,0,.14),transparent 60%),radial-gradient(70% 60% at 100% 100%,rgba(122,44,255,.12),transparent 60%),var(--bg0)}
+.auth .card{width:min(420px,100%);padding:32px 28px;border-radius:18px}
 .logo{font-size:30px;font-weight:800;letter-spacing:-.03em}.logo b{color:var(--acc)}
 .authLinks{display:flex;justify-content:space-between;gap:10px;margin-top:14px;font-size:13px}
-.in{width:100%;padding:10px 12px;border-radius:11px;background:rgba(0,0,0,.28);border:1px solid var(--line);outline:0;transition:border-color .15s}
+.in{width:100%;padding:9px 12px;border-radius:8px;background:var(--bg0);border:1px solid var(--line2);outline:0;transition:border-color .15s}
 .in:focus{border-color:var(--acc)}
-label.f{display:block;font-size:11px;font-weight:700;color:var(--mut);margin:14px 0 6px;text-transform:uppercase;letter-spacing:.06em}
-.btn{padding:9px 16px;border-radius:11px;background:var(--acc);color:#111;font-weight:650;white-space:nowrap;transition:filter .15s,transform .1s}
+textarea.in{resize:vertical}
+label.f{display:block;font-size:12px;font-weight:700;color:var(--mut);margin:16px 0 6px;text-transform:uppercase;letter-spacing:.04em}
+.btn{padding:8px 16px;border-radius:8px;background:var(--acc);color:#111;font-weight:650;white-space:nowrap;transition:filter .15s,transform .1s}
 .btn:hover{filter:brightness(1.1)}.btn:active{transform:scale(.97)}.btn:disabled{opacity:.5;pointer-events:none}
-.btn.sec{background:rgba(255,255,255,.08);color:var(--txt)}.btn.danger{background:var(--bad);color:#fff}.btn.ok{background:var(--ok);color:#fff}.btn.sm{padding:5px 10px;font-size:13px}
-.ib{width:36px;height:36px;border-radius:10px;display:inline-grid;place-items:center;color:var(--mut);flex:none;transition:background .15s,color .15s}
-.ib:hover{background:rgba(255,255,255,.08);color:var(--txt)}.ib.red{color:var(--bad)}.ib.on{color:var(--acc)}
+.btn.sec{background:var(--bg4);color:var(--txt);border:1px solid var(--line2)}.btn.danger{background:var(--bad);color:#fff}.btn.ok{background:var(--ok);color:#fff}.btn.sm{padding:5px 11px;font-size:13px}
+.ib{position:relative;width:34px;height:34px;border-radius:8px;display:inline-grid;place-items:center;color:var(--mut);flex:none;transition:background .12s,color .12s}
+.ib:hover{background:var(--hov);color:var(--txt)}.ib.red{color:var(--bad)}.ib.on{color:var(--acc)}.ib.sm{width:28px;height:28px}
 .row{display:flex;gap:8px;align-items:center}.row.end{justify-content:flex-end;margin-top:18px}
-/* ---------- Mise en page ---------- */
-.app{display:grid;grid-template-columns:72px 260px minmax(0,1fr);gap:8px;padding:8px;height:100dvh}
-.rail{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 0;border-radius:var(--r);overflow-y:auto;scrollbar-width:none}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+/* ---------- Mise en page (fenêtre d'application) ---------- */
+.app{position:relative;display:grid;grid-template-columns:72px 252px minmax(0,1fr);grid-template-rows:36px minmax(0,1fr);height:100dvh}
+.titlebar{grid-column:1/-1;position:relative;display:flex;align-items:center;justify-content:center;padding:0 12px;font-size:13px;font-weight:600;-webkit-app-region:drag;app-region:drag}
+.tbT{display:flex;align-items:center;gap:8px;max-width:50%;overflow:hidden;white-space:nowrap}.tbT span{overflow:hidden;text-overflow:ellipsis}.tbT svg{color:var(--mut);flex:none}
+.tbR{position:absolute;right:10px;top:0;bottom:0;display:flex;align-items:center;gap:2px}
+.titlebar button{-webkit-app-region:no-drag;app-region:no-drag}
+.dotB{position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:var(--bad)}
+.rail{grid-row:2;position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px 0 84px;overflow-y:auto;scrollbar-width:none}
 .rail::-webkit-scrollbar{display:none}
-.srv{position:relative;width:48px;height:48px;flex:none;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.07) center/cover;font-weight:700;font-size:15px;transition:border-radius .2s,background-color .2s}
-.srv:hover,.srv.on{border-radius:15px;background-color:var(--acc);color:#111}
-.srv.on::before{content:"";position:absolute;left:-12px;top:8px;bottom:8px;width:4px;border-radius:0 4px 4px 0;background:var(--acc)}
-.srv.unread:not(.on)::before{content:"";position:absolute;left:-12px;top:20px;width:4px;height:8px;border-radius:0 4px 4px 0;background:#fff}
+.srv{position:relative;width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--bg3) center/cover;font-weight:700;font-size:14px;color:var(--txt);transition:border-radius .18s,background-color .18s,color .18s}
+.srv:hover,.srv.on{border-radius:14px;background-color:var(--acc);color:#111}
+.srv.on::before{content:"";position:absolute;left:-14px;top:6px;bottom:6px;width:4px;border-radius:0 4px 4px 0;background:var(--txt)}
+.srv.unread:not(.on)::before{content:"";position:absolute;left:-14px;top:18px;width:4px;height:8px;border-radius:0 4px 4px 0;background:var(--txt)}
+.srv:hover:not(.on)::before{content:"";position:absolute;left:-14px;top:12px;bottom:12px;width:4px;border-radius:0 4px 4px 0;background:var(--txt)}
 .srv.add{color:var(--ok)}.srv.add:hover{background-color:var(--ok);color:#fff}
-.srv .badge{position:absolute;right:-4px;bottom:-4px;border:3px solid var(--bg2)}
+.srv .badge{position:absolute;right:-4px;bottom:-4px;border:3px solid var(--bg0)}
 .srv.big{width:72px;height:72px;font-size:22px;border-radius:20px}
-.sep{width:32px;height:2px;border-radius:2px;background:var(--line);flex:none}
+.sep{width:32px;height:2px;border-radius:2px;background:var(--line2);flex:none}
 .badge{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;font-weight:700;display:inline-grid;place-items:center;line-height:1}
-.sidebar{position:relative;display:flex;flex-direction:column;border-radius:var(--r);overflow:hidden;min-height:0}
-.sideHead{height:52px;flex:none;display:flex;align-items:center;gap:2px;padding:0 6px 0 16px;font-weight:700;border-bottom:1px solid var(--line)}
+.sidebar{grid-row:2;position:relative;display:flex;flex-direction:column;min-height:0;padding-bottom:72px;background:var(--bg1);border:1px solid var(--line);border-right:0;border-bottom:0;border-top-left-radius:14px;overflow:hidden}
+.sideHead{height:48px;flex:none;display:flex;align-items:center;gap:2px;padding:0 6px 0 14px;font-weight:700;border-bottom:1px solid var(--line)}
 .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
 .sideList{flex:1;overflow-y:auto;padding:8px}
-.sec{display:flex;align-items:center;justify-content:space-between;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);padding:14px 8px 6px}
-.sec button{color:var(--mut);display:grid}.sec button:hover{color:var(--txt)}
-.item{display:flex;align-items:center;gap:10px;width:100%;padding:7px 10px;border-radius:10px;color:var(--mut);text-align:left;min-height:38px}
-.item:hover{background:rgba(255,255,255,.055);color:var(--txt)}
-.item.on{background:rgba(255,121,0,.17);color:var(--txt)}
+.grpH{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:600;color:var(--mut);padding:16px 8px 6px}
+.grpH button{color:var(--mut);display:grid}.grpH button:hover{color:var(--txt)}
+.item{display:flex;align-items:center;gap:10px;width:100%;padding:6px 8px;border-radius:8px;color:var(--mut);text-align:left;min-height:36px;margin-bottom:1px}
+.item:hover{background:var(--hov);color:var(--txt)}
+.item.on{background:var(--sel);color:var(--txt)}
 .item.unread{color:var(--txt);font-weight:650}
 .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .item .nm small{display:block;font-size:12px;font-weight:400;color:var(--mut);overflow:hidden;text-overflow:ellipsis}
 .hash{width:20px;text-align:center;opacity:.7;flex:none;font-weight:600;display:inline-grid;place-items:center}
-.vusers{padding:0 0 4px 40px}
+.vusers{padding:0 0 4px 38px}
 .vuser{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);padding:3px 0}
 .av{position:relative;width:32px;height:32px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:700;font-size:13px;color:#fff;background:#444 center/cover;transition:box-shadow .15s}
 .av.s{width:24px;height:24px;font-size:11px}
-.av.dot::after{content:"";position:absolute;right:-2px;bottom:-2px;width:30%;height:30%;min-width:9px;min-height:9px;border-radius:50%;background:var(--ok);border:2px solid var(--bg2)}
+.av.dot::after{content:"";position:absolute;right:-2px;bottom:-2px;width:30%;height:30%;min-width:9px;min-height:9px;border-radius:50%;background:var(--ok);border:2px solid var(--bg1)}
 .av.st-idle::after{background:#f0b232}.av.st-dnd::after{background:var(--bad)}.av.st-off::after{background:#80848e}
 .av.official{background-color:var(--acc)!important;color:#111!important}
-.voicePanel{padding:10px 8px 10px 12px;border-top:1px solid var(--line)}
+.pav{width:84px;height:84px;font-size:30px;margin:-44px 0 0 16px;border:5px solid var(--panel)}
+.voicePanel{padding:10px;border-top:1px solid var(--line)}
 .vOk{color:var(--ok);font-weight:700;font-size:13px}
 .vAvs{flex-wrap:wrap;margin-top:6px;gap:6px}
-.userBar{display:flex;align-items:center;gap:2px;padding:8px 6px 8px 8px;border-top:1px solid var(--line);background:rgba(0,0,0,.15)}
-.userBar .nm{font-size:14px;line-height:1.2}.userBar .nm b{display:block;overflow:hidden;text-overflow:ellipsis}
-.userBar .me{display:flex;align-items:center;gap:8px;flex:1;min-width:0;padding:3px 4px;border-radius:9px;text-align:left}
-.userBar .me:hover{background:rgba(255,255,255,.06)}
+.userBar{position:absolute;left:8px;bottom:8px;width:308px;z-index:6;display:flex;align-items:center;gap:2px;padding:7px 6px 7px 7px;border-radius:12px;background:var(--bg3);border:1px solid var(--line2);box-shadow:0 8px 28px rgba(0,0,0,.45)}
+.userBar .nm{font-size:14px;line-height:1.2}.userBar .nm b{display:block;overflow:hidden;text-overflow:ellipsis}.userBar .nm .sub{font-size:12px}
+.userBar .me{display:flex;align-items:center;gap:8px;flex:1;min-width:0;padding:3px 4px;border-radius:8px;text-align:left}
+.userBar .me:hover{background:var(--hov)}
 .userBar .ib{width:32px;height:32px}.userBar .ib.chev{width:16px;margin-left:-3px;border-radius:6px}
-.main{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0;gap:8px}
-.topbar{position:relative;height:52px;flex:none;display:flex;align-items:center;gap:8px;padding:0 8px 0 14px;border-radius:var(--r)}
-.chatWrap{flex:1;display:flex;min-height:0;border-radius:var(--r);overflow:hidden}
-.messages{flex:1;overflow-y:auto;padding:8px 6px 12px 0;overscroll-behavior:contain}
-.members{width:230px;flex:none;overflow-y:auto;padding:4px 8px;border-left:1px solid var(--line)}
+.userBar .av.dot::after,.sHead .av.dot::after{border-color:var(--bg3)}
+.main{grid-row:2;position:relative;display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--bg2);border-top:1px solid var(--line);border-left:1px solid var(--line)}
+.topbar{position:relative;height:48px;flex:none;display:flex;align-items:center;gap:8px;padding:0 10px 0 16px;border-bottom:1px solid var(--line)}
+.chatWrap{flex:1;display:flex;min-height:0}
+.messages{flex:1;overflow-y:auto;padding:8px 0 16px;overscroll-behavior:contain}
+.members{width:240px;flex:none;overflow-y:auto;padding:4px 8px;background:var(--bg1);border-left:1px solid var(--line)}
 body.hideMembers .members{display:none}
-.intro{padding:40px 18px 12px}.intro h2{font-size:26px}
+.intro{padding:36px 18px 12px}.intro h2{font-size:28px}
 .load{text-align:center;color:var(--mut);padding:12px;font-size:13px}
-.dateSep{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:12px;font-weight:600;margin:18px 14px 6px}
+.dateSep{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:12px;font-weight:600;margin:18px 16px 6px}
 .dateSep::before,.dateSep::after{content:"";flex:1;height:1px;background:var(--line)}
-.msg{position:relative;display:flex;gap:12px;padding:2px 44px 2px 14px;border-radius:10px}
-.msg.head{margin-top:14px}
-.msg:hover{background:rgba(255,255,255,.035)}
+.msg{position:relative;display:flex;gap:14px;padding:2px 48px 2px 16px}
+.msg.head{margin-top:16px}
+.msg:hover{background:rgba(255,255,255,.025)}
 .gut{width:40px;flex:none;display:flex;justify-content:center}
 .gut[data-prof],.name[data-prof]{cursor:pointer}.name[data-prof]:hover{text-decoration:underline}
 .gut .av{width:40px;height:40px;font-size:15px}
 .msg .c{flex:1;min-width:0}
 .meta{font-size:12px;color:var(--mut);line-height:1.6}
-.name{font-size:15px;font-weight:650;color:var(--txt);margin-right:8px}
+.name{font-size:1.05em;font-weight:600;color:var(--txt);margin-right:8px}
 .ht{font-size:10px;color:var(--mut);opacity:0;padding-top:4px}.msg:hover .ht{opacity:1}
-.body{white-space:pre-wrap;overflow-wrap:anywhere}
+.body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}
 .body.big{font-size:40px;line-height:1.2}.body.big .inlineEmoji{width:48px;height:48px}
 .locked{color:var(--mut);font-style:italic}
-.legacy{font-size:10px;color:var(--mut);border:1px solid var(--line);border-radius:5px;padding:0 4px;margin-left:4px;vertical-align:1px}
+.legacy{font-size:10px;color:var(--mut);border:1px solid var(--line2);border-radius:5px;padding:0 4px;margin-left:4px;vertical-align:1px}
 .msg.pending{opacity:.5}.msg.failed .body{color:var(--bad)}
-.msg.mention{background:rgba(255,121,0,.08);box-shadow:inset 3px 0 var(--acc)}
-.more{position:absolute;right:8px;top:4px;opacity:0;width:28px;height:28px;border-radius:8px;color:var(--mut);background:rgba(20,20,28,.85);display:grid;place-items:center}
+.msg.mention{background:rgba(255,121,0,.07);box-shadow:inset 2px 0 var(--acc)}
+.more{position:absolute;right:12px;top:-12px;opacity:0;width:30px;height:30px;border-radius:8px;color:var(--mut);background:var(--bg3);border:1px solid var(--line2);display:grid;place-items:center}
+.more:hover{color:var(--txt)}
 .msg:hover .more{opacity:1}
-.att{display:block;max-width:min(380px,100%);max-height:340px;border-radius:12px;margin-top:6px;cursor:zoom-in;background:rgba(255,255,255,.04)}
+html.compact .msg{padding-top:1px;padding-bottom:1px}html.compact .msg.head{margin-top:6px}html.compact .gut,html.compact .gut .av{width:28px}html.compact .gut .av{height:28px;font-size:12px}
+.att{display:block;max-width:min(400px,100%);max-height:340px;border-radius:8px;margin-top:6px;cursor:zoom-in;background:var(--hov)}
 .inlineEmoji{width:22px;height:22px;object-fit:contain;vertical-align:-5px}
-.link{color:#62b6ff;text-decoration:none}.link:hover{text-decoration:underline}
-.ment{background:rgba(255,121,0,.18);color:var(--acc2);padding:0 3px;border-radius:5px;font-weight:600}
+.link{color:#6cb6ff}
+.ment{background:rgba(255,121,0,.18);color:var(--acc2);padding:0 3px;border-radius:4px;font-weight:600}
 .spoil{background:#000;color:transparent;border-radius:4px;cursor:pointer}.spoil.on{background:rgba(255,255,255,.1);color:inherit}
-code{background:rgba(0,0,0,.35);padding:1px 5px;border-radius:6px;font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-pre{background:rgba(0,0,0,.4);padding:10px 12px;border-radius:10px;overflow-x:auto;margin:4px 0;white-space:pre}
+code{background:rgba(0,0,0,.4);padding:1px 5px;border-radius:5px;font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+pre{background:rgba(0,0,0,.45);padding:10px 12px;border-radius:8px;overflow-x:auto;margin:4px 0;white-space:pre;border:1px solid var(--line)}
 pre code{background:none;padding:0}
 .edited{font-size:11px;color:var(--mut)}
-.editBox .in{resize:vertical;margin-top:4px}
-.typing{height:18px;padding:0 16px;font-size:12px;color:var(--mut);margin-top:-6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.composer{position:relative;flex:none;display:flex;align-items:flex-end;gap:4px;padding:6px;border-radius:var(--r)}
-.composer textarea{flex:1;min-height:40px;max-height:200px;resize:none;background:transparent;border:0;outline:0;padding:9px 6px;line-height:1.4}
+.editBox .in{margin-top:4px}
+.typing{height:22px;flex:none;padding:2px 18px 0;font-size:12px;color:var(--mut);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.composer{position:relative;flex:none;display:flex;align-items:flex-end;gap:2px;margin:0 16px;padding:4px;border-radius:10px;background:var(--bg3);border:1px solid var(--line)}
+.composer:focus-within{border-color:var(--line2)}
+.composer textarea{flex:1;min-height:38px;max-height:200px;resize:none;background:transparent;border:0;outline:0;padding:8px 6px;line-height:1.4}
 .gifTxt{font-size:10px;font-weight:800;border:1.5px solid currentColor;border-radius:5px;padding:1px 3px}
-.main.drag::after{content:"Dépose ton image ici";position:absolute;inset:0;display:grid;place-items:center;border:2px dashed var(--acc);border-radius:var(--r);background:rgba(255,121,0,.1);font-weight:700;font-size:18px;z-index:9;pointer-events:none}
-.picker{position:absolute;right:0;bottom:calc(100% + 8px);width:min(370px,calc(100vw - 16px));height:400px;border-radius:18px;display:flex;flex-direction:column;padding:10px;z-index:25}
-.gifs{flex:1;overflow-y:auto;columns:2;column-gap:6px;margin-top:8px}.gifs img{width:100%;display:block;border-radius:8px;margin-bottom:6px;cursor:pointer;break-inside:avoid}
-.emojis{flex:1;display:grid;grid-template-columns:repeat(8,1fr);gap:2px;overflow-y:auto;align-content:start}.emojis button{font-size:22px;aspect-ratio:1;border-radius:8px;display:grid;place-items:center}.emojis button:hover{background:rgba(255,255,255,.1)}
+.main.drag::after{content:"Dépose ton image ici";position:absolute;inset:8px;display:grid;place-items:center;border:2px dashed var(--acc);border-radius:12px;background:rgba(255,121,0,.1);font-weight:700;font-size:18px;z-index:9;pointer-events:none}
+.picker{position:absolute;right:0;bottom:calc(100% + 8px);width:min(370px,calc(100vw - 16px));height:400px;border-radius:12px;display:flex;flex-direction:column;padding:10px;z-index:25}
+.gifs{flex:1;overflow-y:auto;columns:2;column-gap:6px;margin-top:8px}.gifs img{width:100%;display:block;border-radius:6px;margin-bottom:6px;cursor:pointer;break-inside:avoid}
+.emojis{flex:1;display:grid;grid-template-columns:repeat(8,1fr);gap:2px;overflow-y:auto;align-content:start}.emojis button{font-size:22px;aspect-ratio:1;border-radius:6px;display:grid;place-items:center}.emojis button:hover{background:var(--hov)}
+.reqBar{flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 16px 8px;padding:10px 12px;border-radius:10px;background:var(--bg3);border:1px solid var(--line)}
+.e2eBar{flex:none;display:flex;align-items:center;gap:10px;margin:8px 16px 0;padding:8px 12px;border-radius:8px;font-size:13px;color:#ffd9a8;background:rgba(255,121,0,.09);border:1px solid rgba(255,121,0,.28)}
 /* ---------- Accueil, amis, boutique, quêtes ---------- */
-.searchBtn{flex:1;height:32px;margin-right:10px;border-radius:9px;background:rgba(0,0,0,.3);color:var(--mut);font-size:13px;font-weight:600;text-align:left;padding:0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.searchBtn{flex:1;height:30px;margin-right:8px;border-radius:7px;background:var(--bg0);border:1px solid var(--line);color:var(--mut);font-size:13px;font-weight:500;text-align:left;padding:0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .searchBtn:hover{color:var(--txt)}
-.navI{font-weight:600;min-height:42px}.navI svg{flex:none}
-.pill{font-size:10px;font-weight:800;background:#fff;color:#111;border-radius:8px;padding:2px 6px;letter-spacing:.02em}
-.dmI{cursor:pointer}.dmI .x{width:24px;height:24px;border-radius:6px;opacity:0}.dmI:hover .x,.dmI .x.on{opacity:1}.dmI .x.on{color:var(--txt)}
-.page{flex:1;display:flex;min-height:0;border-radius:var(--r);overflow:hidden}
-.pageMain{flex:1;min-width:0;overflow-y:auto;padding:18px 22px 30px}
+.navI{font-weight:500;font-size:15px;min-height:42px}.navI svg{flex:none}
+.pill{font-size:10px;font-weight:800;background:var(--txt);color:#111;border-radius:8px;padding:2px 6px;letter-spacing:.02em}
+.dmI{cursor:pointer;min-height:44px}.dmI .x{width:24px;height:24px;border-radius:6px;opacity:0}.dmI:hover .x,.dmI .x.on{opacity:1}.dmI .x.on{color:var(--txt)}
+.page{flex:1;display:flex;min-height:0}
+.pageMain{flex:1;min-width:0;overflow-y:auto;padding:16px 24px 30px}
 .pageMain h3,.activeNow h3{font-size:18px;margin-bottom:6px}
-.activeNow{width:330px;flex:none;overflow-y:auto;padding:18px;border-left:1px solid var(--line)}
+.activeNow{width:340px;flex:none;overflow-y:auto;padding:16px;border-left:1px solid var(--line)}
 .calm{text-align:center;padding:20px 8px;color:var(--mut);font-size:14px}.calm b{display:block;color:var(--txt);font-size:16px;margin-bottom:6px}
 .tabs{display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none;min-width:0;flex:1}.tabs::-webkit-scrollbar{display:none}
-.tab{padding:5px 12px;border-radius:9px;color:var(--mut);font-weight:600;white-space:nowrap;display:flex;align-items:center;gap:6px}
-.tab:hover{background:rgba(255,255,255,.06);color:var(--txt)}.tab.on{background:rgba(255,255,255,.12);color:var(--txt)}
-.tab.add{background:var(--acc);color:#111}.tab.add.on{background:rgba(255,121,0,.15);color:var(--acc2)}
+.tab{padding:4px 12px;border-radius:8px;color:var(--mut);font-weight:500;font-size:15px;white-space:nowrap;display:flex;align-items:center;gap:6px}
+.tab:hover{background:var(--hov);color:var(--txt)}.tab.on{background:var(--sel);color:var(--txt)}
+.tab.add{background:var(--acc);color:#111;font-weight:600}.tab.add.on{background:rgba(255,121,0,.15);color:var(--acc2)}
 .dotSep{color:var(--mut);opacity:.5}
-.info{display:flex;align-items:center;gap:12px;padding:10px 12px 10px 16px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line);margin-bottom:16px;font-size:14px}.info span{flex:1}
-.frow{display:flex;align-items:center;gap:12px;padding:10px;border-top:1px solid var(--line);border-radius:12px;cursor:pointer}
-.frow:hover{background:rgba(255,255,255,.05)}
+.info{display:flex;align-items:center;gap:12px;padding:10px 12px 10px 16px;border-radius:10px;background:var(--bg3);border:1px solid var(--line);margin-bottom:16px;font-size:14px}.info span{flex:1}
+.frow{display:flex;align-items:center;gap:12px;padding:10px;border-top:1px solid var(--line);border-radius:8px;cursor:pointer}
+.frow:hover{background:var(--hov);border-top-color:transparent}
 .frow .nm b{display:block}.frow .nm small{display:block;font-size:13px;color:var(--mut)}
-.cbtn{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.07);display:grid;place-items:center;color:var(--mut);flex:none}
-.cbtn:hover{color:var(--txt);background:rgba(255,255,255,.14)}.cbtn.okc:hover{color:var(--ok)}.cbtn.noc:hover{color:var(--bad)}
-.addF{display:flex;gap:8px;padding:6px;border-radius:12px;background:rgba(0,0,0,.28);border:1px solid var(--line);margin-top:12px}.addF .in{border:0;background:none}
-.actCard{border:1px solid var(--line)!important;background:rgba(255,255,255,.04);margin-top:10px}
+.cbtn{width:36px;height:36px;border-radius:50%;background:var(--bg3);display:grid;place-items:center;color:var(--mut);flex:none}
+.cbtn:hover{color:var(--txt);background:var(--bg4)}.cbtn.okc:hover{color:var(--ok)}.cbtn.noc:hover{color:var(--bad)}
+.addF{display:flex;gap:8px;padding:6px;border-radius:10px;background:var(--bg0);border:1px solid var(--line2);margin-top:12px}.addF .in{border:0;background:none}
+.actCard{border:1px solid var(--line)!important;background:var(--bg3);margin-top:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-top:10px}
-.shopCard{border-radius:16px;padding:14px;background:rgba(255,255,255,.04);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.shopCard{border-radius:12px;padding:14px;background:var(--bg3);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.shopCard.off{opacity:.55}
 .shopCard .av{width:56px;height:56px;font-size:20px}
-.bnPrev{width:100%;height:56px;border-radius:10px}
+.bnPrev{width:100%;height:56px;border-radius:8px;background:var(--bg4)}
 .orbs{display:inline-flex;align-items:center;gap:5px;font-weight:700;color:#b9a3ff;white-space:nowrap}
-.quest{display:flex;align-items:center;gap:14px;padding:14px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--line);margin-top:10px}
+.quest{display:flex;align-items:center;gap:14px;padding:14px;border-radius:12px;background:var(--bg3);border:1px solid var(--line);margin-top:10px}
 .quest.done{opacity:.6}
-.reqBar{flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 12px;border-radius:var(--r)}
-.e2eBar{flex:none;display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;font-size:13px;color:#ffd9a8}
-.modal.pcard{padding:0}.pcard .banner{height:96px;background:linear-gradient(135deg,var(--acc),#7a2cff)}
-.pcard .pav{width:84px;height:84px;font-size:30px;margin:-44px 0 0 18px;border:5px solid #17171e}
-.tbl{width:100%;border-collapse:collapse;font-size:13px}.tbl th,.tbl td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;white-space:nowrap}.tbl th{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
-.tblWrap{overflow-x:auto}
-.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
-.stat{padding:12px;border-radius:12px;background:rgba(255,255,255,.04)}.stat b{display:block;font-size:22px}.stat span{font-size:12px;color:var(--mut)}
-/* ---------- Cosmétiques (boutique) ---------- */
-.nc-c-flame{color:#ff8a2a!important}.nc-c-neon{color:#2fe6ff!important}.nc-c-rose{color:#ff7cc0!important}.nc-c-mint{color:#5dffb0!important}
-.nc-c-gold{color:#ffd34d!important;text-shadow:0 0 8px rgba(255,211,77,.45)}
-.nc-c-rainbow{background:linear-gradient(90deg,#ff5f6d,#ffc371,#47e891,#2fb8ff,#b86bff);-webkit-background-clip:text;background-clip:text;color:transparent!important}
-.av.dc-d-halo{box-shadow:0 0 0 2px #ffd34d,0 0 14px 2px rgba(255,211,77,.55)}
-.av.dc-d-neon{box-shadow:0 0 0 2px #b86bff,0 0 16px 3px rgba(184,107,255,.6)}
-.av.dc-d-ice{box-shadow:0 0 0 2px #9be7ff,0 0 16px 3px rgba(155,231,255,.55)}
-.av.dc-d-fire{box-shadow:0 0 0 2px #ff6a00,0 0 18px 4px rgba(255,80,0,.55);animation:fire 1.6s ease-in-out infinite alternate}
-@keyframes fire{to{box-shadow:0 0 0 2px #ffb000,0 0 24px 6px rgba(255,140,0,.6)}}
+.hero{padding:18px;border-radius:14px;background:linear-gradient(135deg,rgba(255,121,0,.16),rgba(122,44,255,.14));border:1px solid var(--line2)}
+.modal.pcard{padding:0;overflow:hidden}.pcard .banner,.pPrev .banner{height:96px;background:linear-gradient(135deg,var(--acc),#7a2cff)}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}.tbl th,.tbl td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;white-space:nowrap}.tbl th{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+.tblWrap{overflow-x:auto;margin-top:12px}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.stat{padding:14px;border-radius:12px;background:var(--bg3);border:1px solid var(--line)}.stat b{display:block;font-size:24px}.stat span{font-size:12px;color:var(--mut)}
+.aRow{display:flex;align-items:center;gap:12px;padding:14px;border-radius:12px;background:var(--bg3);border:1px solid var(--line);margin-top:10px}.aRow.off{opacity:.6}
+.chip{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:6px;background:var(--bg4);color:var(--mut);vertical-align:2px;margin-left:4px}.chip.on{background:rgba(59,165,93,.18);color:#6fdc8c}
+.shPrev{display:grid;place-items:center;min-height:96px;border-radius:12px;background:var(--bg0);border:1px solid var(--line);padding:14px}
+.shPrev .av{width:56px;height:56px;font-size:20px}
+.colRow{display:flex;gap:16px;flex-wrap:wrap;align-items:center}.colRow label{display:flex;align-items:center;gap:6px}
+input[type=color]{width:38px;height:28px;border:1px solid var(--line2);border-radius:6px;background:none;padding:0;cursor:pointer}
+/* ---------- Cosmétiques de base (styles réels générés depuis la base) ---------- */
+@keyframes ncPulse{to{filter:brightness(1.45) saturate(1.2)}}
 .av.speaking{box-shadow:0 0 0 2px var(--bg2),0 0 0 4px var(--ok)!important}
-.bn-b-sunset{background:linear-gradient(135deg,#ff7900,#ff2d6f)!important}.bn-b-ocean{background:linear-gradient(135deg,#0061ff,#60efff)!important}
-.bn-b-aurora{background:linear-gradient(135deg,#00c9a7,#845ec2,#ff6f91)!important}.bn-b-night{background:linear-gradient(135deg,#0f0c29,#302b63,#24243e)!important}
+/* ---------- Paramètres (plein écran) ---------- */
+.settings{position:fixed;inset:0;z-index:45;display:grid;grid-template-columns:300px minmax(0,1fr);background:var(--bg2);animation:sIn .18s ease}
+@keyframes sIn{from{opacity:0;transform:scale(1.015)}}
+.sNav{background:var(--bg1);border-right:1px solid var(--line);overflow-y:auto;padding:calc(14px + var(--st)) 8px 24px;display:flex;flex-direction:column;gap:2px}
+.sHead{display:flex;align-items:center;gap:12px;padding:6px 8px 14px}.sHead .av{width:52px;height:52px;font-size:20px}.sHead .nm b{display:block;font-size:17px}.sHead .nm a,.sHead .nm small{color:var(--mut);font-size:13px;display:inline-flex;gap:4px;align-items:center}
+.sSearch{display:flex;align-items:center;gap:8px;margin:0 4px 8px;padding:0 10px;height:38px;border-radius:8px;border:1px solid var(--line2);background:var(--bg0);color:var(--mut)}.sSearch input{flex:1;background:none;border:0;outline:0;color:var(--txt);min-width:0}
+.sGrp{font-size:12px;font-weight:600;color:var(--mut);padding:14px 10px 6px}
+.sSep{height:1px;background:var(--line);margin:8px 6px}.sSep:first-child{display:none}
+.sNavI{display:flex;align-items:center;gap:12px;width:100%;padding:9px 10px;border-radius:8px;color:var(--mut);font-size:15px;font-weight:500;text-align:left}
+.sNavI:hover{background:var(--hov);color:var(--txt)}.sNavI.on{background:var(--sel);color:var(--txt)}.sNavI.d{color:#ff7a7c}.sNavI svg{flex:none}
+.sSubs{margin:2px 0 6px 20px;border-left:1px solid var(--line2)}
+.sSub{display:block;width:100%;text-align:left;padding:8px 14px;color:var(--mut);font-size:14px;margin-left:-1px;border-left:2px solid transparent}.sSub:hover{color:var(--txt)}.sSub.on{color:var(--txt);border-left-color:var(--txt)}
+.sMain{display:flex;flex-direction:column;min-width:0;min-height:0}
+.sTop{height:calc(52px + var(--st));padding:var(--st) 12px 0 24px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);font-size:16px;flex:none}
+.sTop .t{font-weight:500}
+.sScroll{flex:1;overflow-y:auto}
+.sInner{max-width:880px;margin:0 auto;padding:48px 40px 80px}
+.sTitle{font-size:24px;font-weight:600;margin-bottom:16px;scroll-margin-top:24px}
+.sRow{display:flex;align-items:center;gap:16px;min-height:72px;padding:10px 0}.sRow .lab{flex:1;min-width:0;font-weight:600;font-size:15px}.sRow .lab small{display:block;font-weight:400;color:var(--mut);font-size:13px;margin-top:2px}.sRow .val{text-align:right;font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shr{height:1px;background:var(--line);margin:28px 0}
+.sBtn{padding:9px 18px;border-radius:8px;background:var(--bg4);border:1px solid var(--line2);font-weight:600;white-space:nowrap;flex:none}.sBtn:hover{background:#2a2a31}.sBtn.danger{color:#ff7a7c}
+.sLink{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:15px;color:var(--txt)}
+.sCard{padding:16px;border-radius:12px;background:var(--bg3);border:1px solid var(--line)}
+.sCard.okc{border-color:rgba(59,165,93,.35);background:rgba(59,165,93,.08)}
+.pPrev{width:300px;border-radius:14px;overflow:hidden;background:var(--panel);border:1px solid var(--line2);flex:none}
+.back2{display:none}
+.qr{display:block;width:180px;height:180px;margin:12px auto;background:#fff;border-radius:10px;padding:8px}
 /* ---------- Superpositions ---------- */
-.modalBack{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.5);animation:fade .15s}
-.modal{position:relative;width:min(460px,100%);max-height:86dvh;overflow:auto;border-radius:22px;padding:22px}
+.modalBack{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.6);animation:fade .15s}
+.modal{position:relative;width:min(480px,100%);max-height:88dvh;overflow:auto;border-radius:14px;padding:22px;animation:pop .16s ease}
+@keyframes pop{from{opacity:0;transform:scale(.97)}}
 .modal h2{font-size:20px;margin-bottom:4px}
 .list{margin-top:8px;max-height:50vh;overflow:auto}
-.ctx{position:fixed;z-index:60;min-width:190px;padding:6px;border-radius:14px;animation:fade .1s}
-.ctx button{display:block;width:100%;text-align:left;padding:8px 10px;border-radius:9px;font-size:14px}.ctx button:hover{background:var(--acc);color:#111}.ctx .d{color:var(--bad)}.ctx .d:hover{background:var(--bad);color:#fff}
-#toasts{position:fixed;top:calc(12px + var(--st));left:50%;transform:translateX(-50%);z-index:100;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;max-width:92vw}
-.toast{padding:10px 16px;border-radius:14px;font-size:14px;animation:fade .2s}.toast.bad{color:#ffb3b4}
-.viewer{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.88);display:grid;place-items:center;cursor:zoom-out;padding:12px}.viewer img{max-width:100%;max-height:100%;border-radius:12px}
-.layer{position:fixed;inset:0;z-index:40;overflow-y:auto;background:rgba(8,8,12,.55);-webkit-backdrop-filter:blur(30px) saturate(150%);backdrop-filter:blur(30px) saturate(150%);transform:translateX(100%);visibility:hidden;transition:transform .3s cubic-bezier(.2,.8,.2,1),visibility 0s .3s;padding:max(16px,var(--st)) 16px calc(40px + var(--sb))}
-.layer.open{transform:none;visibility:visible;transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.ctx{position:fixed;z-index:60;min-width:200px;padding:6px;border-radius:10px;animation:fade .1s}
+.ctx button{display:block;width:100%;text-align:left;padding:7px 10px;border-radius:6px;font-size:14px}.ctx button:hover{background:var(--acc);color:#111}.ctx .d{color:#ff7a7c}.ctx .d:hover{background:var(--bad);color:#fff}
+#toasts{position:fixed;top:calc(44px + var(--st));left:50%;transform:translateX(-50%);z-index:100;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;max-width:92vw}
+.toast{padding:9px 16px;border-radius:10px;font-size:14px;animation:fade .2s}.toast.bad{color:#ffb3b4}
+.viewer{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.88);display:grid;place-items:center;cursor:zoom-out;padding:12px}.viewer img{max-width:100%;max-height:100%;border-radius:10px}
+.layer{position:fixed;inset:0;z-index:40;overflow-y:auto;background:var(--bg2);opacity:0;transform:scale(1.015);visibility:hidden;transition:opacity .18s,transform .18s,visibility 0s .18s;padding:max(20px,var(--st)) 20px calc(40px + var(--sb))}
+html.desktop.glass .layer{background:rgba(17,17,20,.92)}
+.layer.open{opacity:1;transform:none;visibility:visible;transition:opacity .18s,transform .18s}
 .layer .inner{max-width:760px;margin:0 auto}.layer h1{font-size:22px}
-.card{border-radius:18px;padding:16px 18px;margin-top:14px}
+.card{border-radius:12px;padding:16px 18px;margin-top:14px;box-shadow:none!important}
 .li{padding:6px 0;border-bottom:1px solid var(--line)}.li:last-child{border:0}
-.tag{font-size:10px;background:var(--acc);color:#111;border-radius:5px;padding:1px 5px;font-weight:700;margin-left:6px;vertical-align:1px}
-.tgl{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;cursor:pointer}.tgl input{display:none}.tgl i{width:42px;height:24px;border-radius:12px;background:rgba(255,255,255,.15);position:relative;transition:.2s;flex:none}.tgl i::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s}.tgl input:checked+i{background:var(--acc)}.tgl input:checked+i::after{left:21px}
+.tag{font-size:10px;background:var(--acc);color:#111;border-radius:4px;padding:1px 5px;font-weight:700;margin-left:6px;vertical-align:1px}
+.tgl{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;cursor:pointer}.tgl input{display:none}.tgl i{width:42px;height:24px;border-radius:12px;background:rgba(255,255,255,.15);position:relative;transition:.2s;flex:none}.tgl i::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s}.tgl input:checked+i{background:var(--acc)}.tgl input:checked+i::after{left:21px}
 .meter{flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden}.meter i{display:block;height:100%;width:0;background:var(--ok);transition:width .08s}
 .callBox{text-align:center;padding:8px 0}.callBox .av{width:88px;height:88px;font-size:32px;margin:14px auto;animation:pulse 1.5s infinite}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,121,0,.55)}70%{box-shadow:0 0 0 20px rgba(255,121,0,0)}100%{box-shadow:0 0 0 0 rgba(255,121,0,0)}}
 @keyframes fade{from{opacity:0;transform:translateY(-4px)}}
 .rot svg{transform:rotate(135deg)}
-.back,.mobileNav{display:none}
+.back,.mobileNav,.mobOnly{display:none}
 @media (pointer:coarse){.msg{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}}
 @media (max-width:1100px){.members,.activeNow{display:none}}
 /* ---------- Mobile ---------- */
 @media (max-width:768px){
-.app{grid-template-columns:72px minmax(0,1fr);gap:0;padding:0 0 calc(76px + var(--sb))}
-.rail,.sidebar{border-radius:0;border-top:0;border-bottom:0}
-.rail{padding-top:max(12px,var(--st))}
-.sideHead{padding-top:var(--st);height:calc(52px + var(--st))}
-.userBar{display:none}
-.main{position:fixed;inset:0;z-index:20;gap:0;background:var(--bg);transform:translateX(100%);visibility:hidden;transition:transform .3s cubic-bezier(.2,.8,.2,1),visibility 0s .3s;padding-bottom:var(--sb)}
+.app{grid-template-columns:72px minmax(0,1fr);grid-template-rows:minmax(0,1fr);padding:0 0 calc(76px + var(--sb))}
+.titlebar,.userBar{display:none}
+.rail,.sidebar{grid-row:1}
+.rail{padding-top:max(8px,var(--st))}
+.sidebar{border-radius:0;border:0;padding-bottom:0}
+.sideHead{padding-top:var(--st);height:calc(48px + var(--st))}
+.main{position:fixed;inset:0;z-index:20;background:var(--bg2);border:0;transform:translateX(100%);visibility:hidden;transition:transform .3s cubic-bezier(.2,.8,.2,1),visibility 0s .3s;padding-bottom:var(--sb)}
 body.chatOpen .main{transform:none;visibility:visible;transition:transform .3s cubic-bezier(.2,.8,.2,1)}
-.topbar{border-radius:0;border-width:0 0 1px;padding-top:var(--st);height:calc(52px + var(--st))}
-.chatWrap,.page{border-radius:0;border:0!important;box-shadow:none!important}
+.topbar{padding-top:var(--st);height:calc(48px + var(--st))}
 .pageMain{padding:14px}
-.composer{border-radius:0;border-width:1px 0 0}
-.reqBar,.e2eBar{border-radius:0}
-.typing{margin-top:0}
-.back{display:inline-grid}
+.composer{margin:0 8px}
+.reqBar,.e2eBar{margin-left:8px;margin-right:8px}
+.back,.mobOnly{display:inline-grid}
 .msg{padding:2px 12px 2px 10px}.gut,.gut .av{width:36px}.gut .av{height:36px}.more{display:none}
-.mobileNav{display:flex;position:fixed;left:10px;right:10px;bottom:calc(10px + var(--sb));height:58px;border-radius:20px;z-index:15;align-items:center;justify-content:space-around}
+.mobileNav{display:flex;position:fixed;left:10px;right:10px;bottom:calc(10px + var(--sb));height:58px;border-radius:16px;z-index:15;align-items:center;justify-content:space-around}
 .mobileNav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--mut)}.mobileNav button.on{color:var(--acc)}
 .picker{position:fixed;left:8px;right:8px;width:auto;bottom:calc(64px + var(--sb))}
+#toasts{top:calc(12px + var(--st))}
+.settings{grid-template-columns:1fr}.settings.showContent .sNav{display:none}.settings:not(.showContent) .sMain{display:none}.back2{display:inline-grid}.sInner{padding:20px 16px 60px}.sTop{padding-left:8px}.sRow{flex-wrap:wrap}.g2{grid-template-columns:1fr}.pPrev{width:100%}
 }
 </style>
+<style id="shopCss"></style>
 </head>
 <body>
-<div class="bg"><i></i><i></i><i></i></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="lg-refract" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".006 .009" numOctaves="2" seed="11" result="n"/><feGaussianBlur in="n" stdDeviation="3" result="nb"/><feDisplacementMap in="SourceGraphic" in2="nb" scale="26" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
 
 <div id="auth" class="auth hidden"><div class="card glass-panel">
@@ -257,16 +298,16 @@ body.chatOpen .main{transform:none;visibility:visible;transition:transform .3s c
 <div id="banned" class="auth hidden"></div>
 
 <div id="app" class="app hidden">
-  <nav class="rail glass-panel" id="rail"></nav>
-  <aside class="sidebar glass-panel"><header class="sideHead" id="sideHead"></header><div class="sideList" id="sideList"></div><div class="voicePanel hidden" id="voicePanel"></div><div class="userBar" id="userBar"></div></aside>
+  <header class="titlebar" id="titlebar"></header>
+  <nav class="rail" id="rail"></nav>
+  <aside class="sidebar"><header class="sideHead" id="sideHead"></header><div class="sideList" id="sideList"></div><div class="voicePanel hidden" id="voicePanel"></div></aside>
   <main class="main" id="main">
-    <header class="topbar glass-panel" id="topbar"></header>
-    <div class="e2eBar glass-panel hidden" id="e2eBar"></div>
-    <div class="chatWrap glass-panel" id="chatWrap"><div class="messages" id="messages"></div><aside class="members hidden" id="members"></aside></div>
-    <div class="page glass-panel hidden" id="page"></div>
-    <div class="typing" id="typing"></div>
-    <div class="reqBar glass-panel hidden" id="reqBar"></div>
-    <form class="composer glass-panel hidden" id="composer" autocomplete="off">
+    <header class="topbar" id="topbar"></header>
+    <div class="e2eBar hidden" id="e2eBar"></div>
+    <div class="chatWrap" id="chatWrap"><div class="messages" id="messages"></div><aside class="members hidden" id="members"></aside></div>
+    <div class="page hidden" id="page"></div>
+    <div class="reqBar hidden" id="reqBar"></div>
+    <form class="composer hidden" id="composer" autocomplete="off">
       <button type="button" class="ib" data-act="upload" title="Envoyer une image"><i data-ic="img"></i></button>
       <textarea id="input" rows="1" maxlength="4000" placeholder="Message"></textarea>
       <button type="button" class="ib" data-act="gif" title="GIF"><span class="gifTxt">GIF</span></button>
@@ -274,7 +315,9 @@ body.chatOpen .main{transform:none;visibility:visible;transition:transform .3s c
       <button type="submit" class="ib on" title="Envoyer"><i data-ic="send"></i></button>
       <input type="file" id="file" accept="image/*" hidden>
     </form>
+    <div class="typing" id="typing"></div>
   </main>
+  <div class="userBar" id="userBar"></div>
   <nav class="mobileNav glass-panel" id="mobileNav">
     <button data-act="navDms" id="nDms"><i data-ic="chat"></i>Accueil</button>
     <button data-act="navSrv" id="nSrv"><i data-ic="grid"></i>Serveurs</button>
@@ -284,6 +327,7 @@ body.chatOpen .main{transform:none;visibility:visible;transition:transform .3s c
   </nav>
 </div>
 <div id="layer" class="layer"></div>
+<div id="settings" class="settings hidden"></div>
 <div id="modal" class="modalBack hidden"></div>
 <div id="ctx" class="ctx glass-panel hidden"></div>
 <div id="viewer" class="viewer hidden"></div>
@@ -320,6 +364,8 @@ const hue=id=>{let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))%360;re
 const time=d=>d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
 function when(d){const t=new Date(),y=new Date();y.setDate(t.getDate()-1);const s=d.toDateString();return(s===t.toDateString()?"Aujourd'hui à ":s===y.toDateString()?"Hier à ":d.toLocaleDateString("fr-FR")+" ")+time(d)}
 const fmtDur=ms=>{const s=Math.floor(ms/1000),h=Math.floor(s/3600),p=n=>String(n).padStart(2,"0");return(h?h+":":"")+p(Math.floor(s/60)%60)+":"+p(s%60)};
+const fmtDate=d=>d?new Date(d).toLocaleDateString("fr-FR"):"—";
+const toLocalInput=d=>{const x=new Date(d);x.setMinutes(x.getMinutes()-x.getTimezoneOffset());return x.toISOString().slice(0,16)};
 const rpcId=d=>typeof d==="string"?d:Array.isArray(d)?d[0]?.id:d?.id;
 const TM={},debounce=(k,f,ms)=>{clearTimeout(TM[k]);TM[k]=setTimeout(f,ms)};
 const badge=n=>`<span class="badge">${n>99?"99+":n}</span>`;
@@ -334,7 +380,7 @@ smile:"M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 2a8 8 0 1 0 0 16 8 8 0 0 0 0-1
 mic:"M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5.3-3a5.3 5.3 0 0 1-10.6 0H5a7 7 0 0 0 6 6.72V21h2v-3.28A7 7 0 0 0 19 11z",
 head:"M12 3a9 9 0 0 0-9 9v7a2 2 0 0 0 2 2h3v-8H5v-1a7 7 0 0 1 14 0v1h-3v8h3a2 2 0 0 0 2-2v-7a9 9 0 0 0-9-9z",
 slash:"M3.3 2 2 3.3 20.7 22 22 20.7z",
-gear:"M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a7 7 0 0 0-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.47.47 0 0 0-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.48.48 0 0 0-.59.22L2.74 8.87a.47.47 0 0 0 .12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.030.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.47.47 0 0 0-.12-.61l-2.01-1.58zM12 15.6a3.6 3.6 0 1 1 0-7.2 3.6 3.6 0 0 1 0 7.2z",
+gear:"M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a7 7 0 0 0-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.47.47 0 0 0-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.48.48 0 0 0-.59.22L2.74 8.87a.47.47 0 0 0 .12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.47.47 0 0 0-.12-.61l-2.01-1.58zM12 15.6a3.6 3.6 0 1 1 0-7.2 3.6 3.6 0 0 1 0 7.2z",
 phone:"M6.62 10.79a15.1 15.1 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.02-.24c1.12.37 2.33.57 3.57.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02l-2.2 2.2z",
 back:"M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20z",
 plus:"M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z",
@@ -345,7 +391,7 @@ search:"M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 
 edit:"M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z",
 x:"M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z",
 invite:"M15 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z",
-members:"M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5C15 14.17 10.33 13 8 13zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.450V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z",
+members:"M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5C15 14.17 10.33 13 8 13zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z",
 dots:"M6 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm6 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm6 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4z",
 dotsV:"M12 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z",
 vol:"M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02z",
@@ -358,31 +404,47 @@ pin:"M16 9V4h1a1 1 0 0 0 0-2H7a1 1 0 0 0 0 2h1v5a3 3 0 0 1-3 3v2h5.97v7l1 1 1-1v
 inbox:"M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 12h-4a3 3 0 0 1-6 0H5V5h14v10z",
 check:"M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z",
 chev:"M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z",
+chevR:"M8.59 16.59 13.17 12 8.59 7.41 10 6l6 6-6 6z",
 lock:"M18 8h-1V6A5 5 0 0 0 7 6v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2zm-6 9a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm3.1-9H8.9V6a3.1 3.1 0 0 1 6.2 0v2z",
 info:"M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z",
+bell:"M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4a1.5 1.5 0 0 0-3 0v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z",
+palette:"M12 3a9 9 0 0 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16a5 5 0 0 0 5-5c0-4.42-4.03-8-9-8zm-5.5 9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3-4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3 4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z",
+logout:"M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8v-2H4V5z",
+chart:"M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z",
+mega:"M18 11v2h4v-2h-4zm-2 6.61c.96.71 2.21 1.65 3.2 2.39.4-.53.8-1.07 1.2-1.6-.99-.74-2.24-1.68-3.2-2.4-.4.54-.8 1.08-1.2 1.61zM20.4 5.6c-.4-.53-.8-1.07-1.2-1.6-.99.74-2.24 1.68-3.2 2.4.4.53.8 1.07 1.2 1.6.96-.72 2.21-1.65 3.2-2.4zM4 9a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h1v4h2v-4h1l5 3V6L8 9H4zm11.5 3c0-1.33-.58-2.53-1.5-3.35v6.69c.92-.81 1.5-2.01 1.5-3.34z",
 orb:"M12 2 4 9l8 13 8-13-8-7z"};
 IC.micoff=IC.mic+IC.slash;IC.headoff=IC.head+IC.slash;
 const ic=(n,s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
 
 /* ================= ÉTAT ================= */
 const S={user:null,me:null,started:false,banned:false,recovering:RECOVERY,servers:[],channels:{},members:{},assets:{},profiles:{},dms:[],serverId:null,cur:null,view:null,msgs:[],hasMore:false,loadingOld:false,stick:true,editing:null,editVal:"",online:new Map(),typing:{},unread:LS.get("unread",{}),drafts:LS.get("drafts",{}),subs:[],openToken:0,
-  friends:[],blocks:new Set(),admins:new Set(),isAdmin:false,ann:[],wallet:null,shop:[],ftab:"online",fq:"",addVal:"",idle:false,
-  settings:Object.assign({sounds:true,notifs:true,glass:true,refract:false,mic:"",out:"",presence:"online"},LS.get("settings",{}))};
+  friends:[],blocks:new Set(),admins:new Set(),isAdmin:false,ann:[],wallet:null,shop:[],shopMap:{},ftab:"online",fq:"",addVal:"",idle:false,
+  settings:Object.assign({sounds:true,notifs:true,glass:true,refract:false,compact:false,fs:"14",ns:true,mic:"",out:"",presence:"online"},LS.get("settings",{}))};
+const saveSettings=()=>LS.set("settings",S.settings);
 const V={peer:null,peerId:null,stream:null,muted:false,deaf:false,calls:new Map(),vch:new Map(),states:{},chanId:null,dm:null,joining:false,start:0,timer:null,ring:null,an:new Map(),lvl:null};
 
 /* ================= PROFILS, STATUTS & COSMÉTIQUES ================= */
-const SHOP={"c-flame":"color","c-neon":"color","c-rose":"color","c-mint":"color","c-gold":"color","c-rainbow":"color","d-halo":"deco","d-neon":"deco","d-ice":"deco","d-fire":"deco","b-sunset":"banner","b-ocean":"banner","b-aurora":"banner","b-night":"banner"};
-const nc=p=>{const c=p?.eq?.color;return c&&SHOP[c]?" nc-"+c:""};
+const KIND={color:"Couleurs de pseudo",deco:"Décorations d'avatar",banner:"Bannières de profil"};
+const HEX=/^#[0-9a-f]{6}$/i;
+// Règles CSS d'un article de la boutique, générées à partir de son style stocké en base (couleurs validées).
+function itemRules(it,cls){const s=it.style||{},c=[s.c1,s.c2,s.c3].filter(x=>HEX.test(x||"")),fx=s.fx||"none";if(!c.length||!/^[a-z0-9_-]+$/.test(cls))return"";
+  if(it.kind==="color"){let r=c.length>1?`background:linear-gradient(90deg,${c.join(",")});-webkit-background-clip:text;background-clip:text;color:transparent!important;`:`color:${c[0]}!important;`;if(fx==="glow"&&c.length===1)r+=`text-shadow:0 0 10px ${c[0]}99;`;if(fx==="pulse")r+="animation:ncPulse 1.6s ease-in-out infinite alternate;";return`.nc-${cls}{${r}}`}
+  if(it.kind==="deco"){const a=c[0],b=c[1]||c[0],g=fx==="glow"?"0 0 22px 5px":"0 0 14px 2px";let r=`.av.dc-${cls}{box-shadow:0 0 0 2px ${a},${g} ${a}8c}`;if(fx==="pulse")r+=`.av.dc-${cls}{animation:dk-${cls} 1.6s ease-in-out infinite alternate}@keyframes dk-${cls}{to{box-shadow:0 0 0 2px ${b},0 0 24px 6px ${b}99}}`;return r}
+  return`.bn-${cls}{background:${c.length>1?`linear-gradient(135deg,${c.join(",")})`:c[0]}!important}`}
+function buildShopCss(){$("#shopCss").textContent=S.shop.map(i=>itemRules(i,i.id)).join("\n")}
+function previewHTML(kind,cls){const me=S.me||{username:"Lapid"};return kind==="color"?`<b class="nc-${cls}" style="font-size:18px">${esc(me.username)}</b>`:kind==="deco"?avHTML({...me,eq:{}},"dc-"+cls):`<div class="bnPrev bn-${cls}"></div>`}
+const nc=p=>{const c=p?.eq?.color;return c&&S.shopMap[c]?" nc-"+c:""};
+const bnCls=p=>{const b=p?.eq?.banner;return b&&S.shopMap[b]?" bn-"+b:""};
 const ST_LABEL={online:"En ligne",idle:"Inactif",dnd:"Ne pas déranger",invisible:"Invisible"};
 const prof=id=>S.profiles[id]||{id,username:"Utilisateur",eq:{}};
 async function loadProfiles(ids,force=false){const miss=[...new Set(ids)].filter(i=>i&&(force||!S.profiles[i]));if(!miss.length)return;
-  const[a,b]=await Promise.all([sb.from("profiles").select("id,username,avatar_url,status,public_key").in("id",miss),sb.from("lapid_wallets").select("user_id,equipped").in("user_id",miss)]);
+  const[a,b]=await Promise.all([sb.from("profiles").select("id,username,avatar_url,status,bio,public_key").in("id",miss),sb.from("lapid_wallets").select("user_id,equipped").in("user_id",miss)]);
   const eq={};(b.data||[]).forEach(w=>eq[w.user_id]=w.equipped||{});
   (a.data||[]).forEach(p=>{p.eq=eq[p.id]||{};if(S.me&&p.id===S.me.id)Object.assign(S.me,p);else S.profiles[p.id]=p})}
 function myStatus(){const p=S.settings.presence||"online";return p==="online"&&S.idle?"idle":p}
 function stOf(id){if(S.user&&id===S.user.id){const s=myStatus();return s==="invisible"?null:s}return S.online.get(id)?.st||null}
 function statusText(id){const p=prof(id);if(S.user&&id===S.user.id)return p.status||ST_LABEL[myStatus()];const o=S.online.get(id);if(!o)return"Hors ligne";if(o.act?.k==="voice")return"En vocal · "+o.act.c;if(o.act?.k==="call")return"En appel";return p.status||ST_LABEL[o.st]||"En ligne"}
-function avHTML(p,cls="",off=false){const u=safeUrl(p?.avatar_url),st=stOf(p?.id),d=p?.eq?.deco&&SHOP[p.eq.deco]?" dc-"+p.eq.deco:"";return `<div class="av ${cls}${d}${st?" dot st-"+st:off?" dot st-off":""}" data-uid="${esc(p?.id||"")}"${off?' data-off="1"':""} style="${u?`background-image:url(&quot;${u}&quot;)`:`background-color:hsl(${hue(p?.id)} 50% 38%)`}">${u?"":esc((p?.username||"?")[0].toUpperCase())}</div>`}
+function avHTML(p,cls="",off=false){const u=safeUrl(p?.avatar_url),st=stOf(p?.id),dk=p?.eq?.deco,d=dk&&S.shopMap[dk]?" dc-"+dk:"";return `<div class="av ${cls}${d}${st?" dot st-"+st:off?" dot st-off":""}" data-uid="${esc(p?.id||"")}"${off?' data-off="1"':""} style="${u?`background-image:url(&quot;${u}&quot;)`:`background-color:hsl(${hue(p?.id)} 50% 38%)`}">${u?"":esc((p?.username||"?")[0].toUpperCase())}</div>`}
 function refreshDots(){$$(".av[data-uid]").forEach(a=>{const st=stOf(a.dataset.uid);a.classList.remove("dot","st-online","st-idle","st-dnd","st-off");if(st)a.classList.add("dot","st-"+st);else if(a.dataset.off)a.classList.add("dot","st-off")})}
 
 /* ================= UI GÉNÉRIQUE ================= */
@@ -397,7 +459,7 @@ function openViewer(src){const v=$("#viewer");v.innerHTML=`<img src="${esc(src)}
 function openLayer(title,html){const l=$("#layer");l.onclick=l.onchange=null;l.innerHTML=`<div class="inner"><div class="row"><button class="ib" data-act="closeLayer" title="Retour">${ic("back")}</button><h1>${esc(title)}</h1></div>${html}</div>`;l.classList.add("open");l.scrollTop=0;return l}
 function closeLayer(){$("#layer").classList.remove("open")}
 function copy(t){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast("Copié dans le presse-papiers ✔"),()=>toast("Copie impossible","bad"))}
-function applyLook(){const h=document.documentElement;h.classList.toggle("glass",!!S.settings.glass);h.classList.toggle("refract",!!S.settings.refract&&isDesktop);if(isDesktop)h.classList.add("desktop","platform-"+(window.lapidDesktop.platform||"web"))}
+function applyLook(){const h=document.documentElement;h.classList.toggle("glass",!!S.settings.glass);h.classList.toggle("refract",!!S.settings.refract&&isDesktop);h.classList.toggle("compact",!!S.settings.compact);h.style.setProperty("--fs",(parseInt(S.settings.fs,10)||14)+"px");if(isDesktop)h.classList.add("desktop","platform-"+(window.lapidDesktop.platform||"web"))}
 
 /* ================= SONS & NOTIFICATIONS ================= */
 let AC;const ac=()=>{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume().catch(()=>{});return AC};
@@ -542,7 +604,7 @@ function msgHTML(m,prev){const d=new Date(m.created_at),p=prof(m.user_id),blocke
   else if(m._locked)body=`<div class="body locked">🔒 ${m._locked==="wait"?"Message chiffré : clé pas encore disponible sur cet appareil":"Message chiffré illisible (clés changées)"}</div>`;
   else if(m.content)body=`<div class="body${isBig(m.content)?" big":""}">${md(m.content)}${m.edited_at?' <span class="edited">(modifié)</span>':""}${m._plain?'<span class="legacy" title="Ancien message encore stocké en clair">non chiffré</span>':""}</div>`;
   const img=m.image_url&&!blocked?`<img class="att" src="${esc(safeUrl(m.image_url))}" loading="lazy" alt="">`:"";
-  return h+`<div class="msg${grp?"":" head"}${m._pending?" pending":""}${m._failed?" failed":""}${m.user_id!==S.user.id&&isMention(m.content)?" mention":""}" data-id="${esc(m.id)}"><div class="gut"${grp?"":` data-prof="${esc(m.user_id)}"`}>${grp?`<span class="ht">${time(d)}</span>`:avHTML(p)}</div><div class="c">${grp?"":`<div class="meta"><span class="name${nc(p)}" data-prof="${esc(m.user_id)}">${esc(p.username)}</span>${when(d)}</div>`}${body}${img}${m._failed?'<div class="sub" style="color:var(--bad)">Non envoyé · menu ⋯ pour réessayer</div>':""}</div><button class="more" data-more title="Plus">${ic("dots",18)}</button></div>`}
+  return h+`<div class="msg${grp?"":" head"}${m._pending?" pending":""}${m._failed?" failed":""}${m.user_id!==S.user.id&&isMention(m.content)?" mention":""}" data-id="${esc(m.id)}"><div class="gut"${grp?"":` data-prof="${esc(m.user_id)}"`}>${grp?`<span class="ht">${time(d)}</span>`:avHTML(p)}</div><div class="c">${grp?"":`<div class="meta"><span class="name${nc(p)}" data-prof="${esc(m.user_id)}">${esc(p.username)}</span>${S.admins.has(m.user_id)?'<span class="tag" style="margin:0 8px 0 0">STAFF</span>':""}${when(d)}</div>`}${body}${img}${m._failed?'<div class="sub" style="color:var(--bad)">Non envoyé · menu ⋯ pour réessayer</div>':""}</div><button class="more" data-more title="Plus">${ic("dots",18)}</button></div>`}
 const nearBottom=()=>{const el=$("#messages");return el.scrollHeight-el.scrollTop-el.clientHeight<160};
 function renderMsgs(mode){if(!S.cur)return;const el=$("#messages"),c=S.cur,atB=mode==="bottom"||(mode!=="keep"&&nearBottom());
   let h=S.hasMore?'<div class="load">Chargement des anciens messages…</div>':`<div class="intro"><h2>${c.kind==="ch"?"#":"@"}${esc(c.name)}</h2><p class="sub">${c.kind==="ch"?`Bienvenue dans #${esc(c.name)} ! C'est le début du salon.`:`C'est le début de ta conversation avec ${esc(c.name)}.`}</p><p class="sub" style="margin-top:6px">${ic("lock",13)} Les messages sont chiffrés de bout en bout.</p></div>`;
@@ -626,15 +688,15 @@ function togglePicker(kind){let p=$("#picker");if(p&&p.dataset.kind===kind)retur
 function chanById(id){for(const k in S.channels){const c=S.channels[k].find(x=>x.id===id);if(c)return c}return null}
 const curServer=()=>S.servers.find(s=>s.id===S.serverId);
 function showPage(on){$("#page").classList.toggle("hidden",!on);$("#chatWrap").classList.toggle("hidden",on);if(on){$("#composer").classList.add("hidden");$("#reqBar").classList.add("hidden");$("#typing").textContent=""}}
-function selectServer(id,auto=true){S.serverId=id||null;LS.set("lastServer",S.serverId);if(S.serverId)S.view=null;syncVoiceObservers();if(S.serverId&&!S.members[S.serverId])loadMembers(S.serverId).then(renderMembers);renderRail();renderSide();setNav();if(!auto||isMobile())return;
+function selectServer(id,auto=true){S.serverId=id||null;LS.set("lastServer",S.serverId);if(S.serverId)S.view=null;syncVoiceObservers();if(S.serverId&&!S.members[S.serverId])loadMembers(S.serverId).then(renderMembers);renderRail();renderSide();setNav();renderTitle();if(!auto||isMobile())return;
   if(S.serverId){const chs=(S.channels[S.serverId]||[]).filter(c=>c.type!=="voice"),c=chs.find(x=>x.id===LS.get("lastCh:"+S.serverId))||chs[0];c?openChannel(c):renderEmpty()}
   else openHome(LS.get("lastHome","friends"))}
-function openHome(v="friends"){if(v==="official"&&!S.ann.length)v="friends";if(S.cur)saveDraft();$("#picker")?.remove();if(typingCh){sb.removeChannel(typingCh);typingCh=null}
+function openHome(v="friends"){if(v==="official"&&!S.ann.length)v="friends";if(v==="requests"&&!reqList().length)v="friends";if(S.cur)saveDraft();$("#picker")?.remove();if(typingCh){sb.removeChannel(typingCh);typingCh=null}
   if(S.serverId!==null){S.serverId=null;LS.set("lastServer",null);syncVoiceObservers();setNav()}
   S.cur=null;S.view=v;LS.set("lastHome",v);showPage(true);
   if(v==="official")LS.set("annSeen",S.ann[0]?.created_at||"");
   renderRail();renderSide();renderTop();renderPage();renderMembers();if(isMobile())document.body.classList.add("chatOpen");
-  if(v==="quests"||v==="shop")Promise.all([loadWallet(),S.shop.length?0:loadShop()]).then(()=>{if(S.view===v){renderTop();renderPage()}})}
+  if(v==="quests"||v==="shop")Promise.all([loadWallet(),loadShop()]).then(()=>{if(S.view===v&&!S.cur){renderTop();renderPage()}})}
 function openChannel(c){if(!c)return;if(c.type==="voice")return joinVoice(c.id);if(S.serverId!==c.server_id)selectServer(c.server_id,false);LS.set("lastCh:"+c.server_id,c.id);openChat({kind:"ch",id:c.id,name:c.name,serverId:c.server_id})}
 function openDm(d){if(!d)return;unhideDm(d.id);if(S.serverId!==null)selectServer(null,false);LS.set("lastDm",d.id);openChat({kind:"dm",id:d.id,name:prof(d.other).username,other:d.other,serverId:null})}
 async function openChat(c){const ta=$("#input");if(S.cur)saveDraft();$("#picker")?.remove();
@@ -654,30 +716,34 @@ function setNav(){$("#nDms").classList.toggle("on",S.serverId===null);$("#nSrv")
 /* ================= RENDU ================= */
 function renderRail(){const homeN=S.dms.filter(visibleDm).reduce((a,d)=>a+(S.unread[d.id]||0),0)+incoming().length+annUnread();
   $("#rail").innerHTML=`<button class="srv${S.serverId===null?" on":""}" data-s="" title="Accueil">${ic("chat",22)}${homeN?badge(homeN):""}</button><div class="sep"></div>`+S.servers.map(s=>{const n=(S.channels[s.id]||[]).reduce((a,c)=>a+(S.unread[c.id]||0),0),u=safeUrl(s.icon_url);return `<button class="srv${S.serverId===s.id?" on":""}${n?" unread":""}" data-s="${esc(s.id)}" title="${esc(s.name)}"${u?` style="background-image:url(&quot;${u}&quot;)"`:""}>${u?"":esc(initials(s.name))}${n?badge(n):""}</button>`}).join("")+`<button class="srv add" data-act="addsrv" title="Créer ou rejoindre un serveur">${ic("plus",24)}</button>`;updateTitle()}
-function renderHomeSide(){const reqN=S.dms.filter(d=>isRequest(d)&&visibleDm(d)).length,inN=incoming().length,qN=claimableQuests(),aN=annUnread(),pins=LS.get("pins",[]),hid=LS.get("hiddenDms",[]);
+function renderHomeSide(){const rq=reqList(),inN=incoming().length,qN=claimableQuests(),aN=annUnread(),pins=LS.get("pins",[]),hid=LS.get("hiddenDms",[]);
   $("#sideHead").innerHTML=`<button class="searchBtn" data-act="search">Recherche ou lance une conversation</button>`;
-  const nav=(v,i,l,x="")=>`<button class="item navI${S.view===v?" on":""}" data-act="home" data-v="${v}">${ic(i,22)}<span class="nm">${l}</span>${x}</button>`;
+  const nav=(v,i,l,x="")=>`<button class="item navI${S.view===v&&!S.cur?" on":""}" data-act="home" data-v="${v}">${ic(i,22)}<span class="nm">${l}</span>${x}</button>`;
   const list=S.dms.filter(d=>visibleDm(d)&&!isRequest(d)&&(!hid.includes(d.id)||S.cur?.id===d.id)).sort((a,b)=>(pins.includes(b.id)-pins.includes(a.id))||String(b.last).localeCompare(String(a.last)));
-  $("#sideList").innerHTML=nav("friends","wave","Amis",inN?badge(inN):"")+nav("requests","mail","Demandes de message",reqN?badge(reqN):"")+nav("shop","shop","Boutique",'<span class="pill">NOUVEAU</span>')+nav("quests","quest","Quêtes",qN?badge(qN):"")
+  $("#sideList").innerHTML=nav("friends","wave","Amis",inN?badge(inN):"")+(rq.length?nav("requests","mail","Demandes de message",badge(rq.length)):"")+nav("shop","shop","Boutique",'<span class="pill">NOUVEAU</span>')+nav("quests","quest","Quêtes",qN?badge(qN):"")
     +(S.isAdmin?`<button class="item navI" data-act="admin">${ic("shield",22)}<span class="nm">Administration</span></button>`:"")
-    +`<div class="sec"><span>Messages privés</span><button data-act="newdm" title="Créer un MP">${ic("plus",16)}</button></div>`
-    +(S.ann.length?`<div class="item dmI${S.view==="official"?" on":""}${aN?" unread":""}" data-act="home" data-v="official" role="button"><div class="av official">L</div><span class="nm">Lapid <span class="tag">✓ OFFICIEL</span><small>Message officiel de Lapid</small></span>${aN?badge(aN):""}</div>`:"")
+    +`<div class="grpH"><span>Messages privés</span><button data-act="newdm" title="Créer un MP">${ic("plus",16)}</button></div>`
+    +(S.ann.length?`<div class="item dmI${S.view==="official"&&!S.cur?" on":""}${aN?" unread":""}" data-act="home" data-v="official" role="button"><div class="av official">L</div><span class="nm">Lapid <span class="tag">✓ OFFICIEL</span><small>Message officiel de Lapid</small></span>${aN?badge(aN):""}</div>`:"")
     +(list.map(d=>{const p=prof(d.other),n=S.unread[d.id]||0,pin=pins.includes(d.id),o=S.online.get(d.other),sub=o?.act?.k==="voice"?"En vocal":p.status||"";return `<div class="item dmI${S.cur?.id===d.id?" on":""}${n?" unread":""}" data-dm="${esc(d.id)}" role="button" tabindex="0">${avHTML(p,"",true)}<span class="nm"><span class="${nc(p)}">${esc(p.username)}</span>${sub?`<small>${esc(sub)}</small>`:""}</span>${n?badge(n):""}<button class="ib x${pin?" on":""}" data-act="pin" data-id="${esc(d.id)}" title="${pin?"Désépingler":"Épingler"}">${ic("pin",15)}</button><button class="ib x" data-act="closeDm" data-id="${esc(d.id)}" title="Fermer la conversation">${ic("x",15)}</button></div>`}).join("")||'<p class="empty">Aucune conversation.<br>Clique sur + pour écrire à quelqu\'un.</p>')}
 function renderSide(){const s=curServer();if(!s)return renderHomeSide();
-  const own=s.owner_id===S.user.id,chs=S.channels[s.id]||[],sec=(t,type)=>`<div class="sec"><span>${t}</span>${own?`<button data-act="addch" data-type="${type}" title="Créer un salon">${ic("plus",16)}</button>`:""}</div>`;
+  const own=s.owner_id===S.user.id,chs=S.channels[s.id]||[],sec=(t,type)=>`<div class="grpH"><span>${t}</span>${own?`<button data-act="addch" data-type="${type}" title="Créer un salon">${ic("plus",16)}</button>`:""}</div>`;
   $("#sideHead").innerHTML=`<span class="t">${esc(s.name)}</span><button class="ib" data-act="invite" title="Inviter">${ic("invite",18)}</button><button class="ib" data-act="srvset" title="Paramètres du serveur">${ic("gear",18)}</button>`;
   $("#sideList").innerHTML=sec("Salons textuels","text")+chs.filter(c=>c.type!=="voice").map(c=>{const n=S.unread[c.id]||0;return `<button class="item${S.cur?.id===c.id?" on":""}${n?" unread":""}" data-ch="${esc(c.id)}"><span class="hash">#</span><span class="nm">${esc(c.name)}</span>${n?badge(n):""}</button>`}).join("")
    +sec("Salons vocaux","voice")+chs.filter(c=>c.type==="voice").map(c=>`<button class="item${V.chanId===c.id?" on":""}" data-vc="${esc(c.id)}"><span class="hash">${ic("vol",18)}</span><span class="nm">${esc(c.name)}</span></button><div class="vusers">${(V.states[c.id]||[]).map(u=>`<div class="vuser">${avHTML(prof(u.uid),"s")}<span class="nm">${esc(prof(u.uid).username)}</span>${u.muted||u.deaf?ic(u.deaf?"headoff":"micoff",14):""}</div>`).join("")}</div>`).join("")}
+const VIEW_T={friends:["wave","Amis"],requests:["mail","Demandes de message"],shop:["shop","Boutique"],quests:["quest","Quêtes"],official:["check","Lapid OFFICIEL"]};
+function renderTitle(){if(!S.started)return;const c=S.cur,s=curServer();let i="chat",t="Lapid";
+  if(c)[i,t]=c.kind==="ch"?["grid",s?.name||"Serveur"]:["user",c.name];else if(s)[i,t]=["grid",s.name];else if(S.view&&VIEW_T[S.view])[i,t]=VIEW_T[S.view];
+  $("#titlebar").innerHTML=`<span class="tbT">${ic(i,16)}<span>${esc(t)}</span></span><div class="tbR"><button class="ib sm" data-act="inbox" title="Boîte de réception">${ic("inbox",18)}${incoming().length?'<i class="dotB"></i>':""}</button><button class="ib sm" data-act="userset" title="Paramètres (Ctrl+,)">${ic("gear",18)}</button></div>`}
 function renderTop(){const c=S.cur,back=`<button class="ib back" data-act="back" title="Retour">${ic("back")}</button>`;
-  if(!c&&S.view){$("#topbar").innerHTML=back+pageTop();return}
-  $("#topbar").innerHTML=`${back}${c?c.kind==="ch"?'<span class="hash">#</span>':avHTML(prof(c.other),"s"):""}<span class="t">${c?esc(c.name):esc(curServer()?.name||"Lapid")}</span>${c?`<span class="sub" title="Chiffré de bout en bout" style="display:grid">${ic("lock",15)}</span>`:""}${c?.kind==="dm"?`<button class="ib" data-act="call" title="Appel vocal">${ic("phone")}</button><button class="ib" data-act="profileCur" title="Profil">${ic("user")}</button>`:""}${c?.kind==="ch"?`<button class="ib" data-act="members" title="Membres">${ic("members")}</button>`:""}<button class="ib" data-act="search" title="Recherche rapide (Ctrl+K)">${ic("search")}</button>`}
-function pageTop(){const inb=`<button class="ib" data-act="inbox" title="Boîte de réception">${ic("inbox")}</button>`;
+  if(!c&&S.view){$("#topbar").innerHTML=back+pageTop();renderTitle();return}
+  $("#topbar").innerHTML=`${back}${c?c.kind==="ch"?'<span class="hash">#</span>':avHTML(prof(c.other),"s"):""}<span class="t">${c?esc(c.name):esc(curServer()?.name||"Lapid")}</span>${c?`<span class="sub" title="Chiffré de bout en bout" style="display:grid">${ic("lock",15)}</span>`:""}${c?.kind==="dm"?`<button class="ib" data-act="call" title="Appel vocal">${ic("phone")}</button><button class="ib" data-act="profileCur" title="Profil">${ic("user")}</button>`:""}${c?.kind==="ch"?`<button class="ib" data-act="members" title="Membres">${ic("members")}</button>`:""}<button class="ib" data-act="search" title="Recherche rapide (Ctrl+K)">${ic("search")}</button>`;renderTitle()}
+function pageTop(){const inb=`<button class="ib mobOnly" data-act="inbox" title="Boîte de réception">${ic("inbox")}</button>`;
   if(S.view==="friends"){const n=incoming().length,tab=(t,l,x="")=>`<button class="tab${x}${S.ftab===t?" on":""}" data-act="ftab" data-t="${t}">${l}</button>`;return `<span class="hash">${ic("wave")}</span><b>Amis</b><span class="dotSep">•</span><div class="tabs">${tab("online","En ligne")}${tab("all","Tous")}${tab("pending","En attente"+(n?" "+badge(n):""))}${tab("blocked","Bloqués")}${tab("add","Ajouter"," add")}</div>${inb}`}
-  const T={requests:["mail","Demandes de message"],shop:["shop","Boutique"],quests:["quest","Quêtes"],official:["check","Lapid OFFICIEL"]}[S.view]||["chat","Lapid"];
+  const T=VIEW_T[S.view]||["chat","Lapid"];
   return `<span class="hash">${ic(T[0])}</span><span class="t">${T[1]}</span>${S.view==="shop"||S.view==="quests"?`<span class="orbs">${ic("orb",16)}${S.wallet?.orbs??0}</span>`:""}${inb}`}
 function renderUserBar(){if(!S.me)return;const lbl=V.chanId||V.dm?"En vocal":S.me.status||ST_LABEL[myStatus()];
   $("#userBar").innerHTML=`<button class="me" data-act="statusMenu" title="Changer de statut">${avHTML(S.me,"",true)}<div class="nm"><b class="${nc(S.me)}">${esc(S.me.username)}</b><span class="sub">${esc(lbl)}</span></div></button><button class="ib${V.muted?" red":""}" data-act="mute" title="${V.muted?"Réactiver le micro":"Couper le micro"}">${ic(V.muted?"micoff":"mic")}</button><button class="ib chev" data-act="micMenu" title="Choisir le micro">${ic("chev",16)}</button><button class="ib${V.deaf?" red":""}" data-act="deaf" title="${V.deaf?"Réactiver le son":"Couper le son"}">${ic(V.deaf?"headoff":"head")}</button><button class="ib chev" data-act="outMenu" title="Choisir la sortie audio">${ic("chev",16)}</button><button class="ib" data-act="userset" title="Paramètres">${ic("gear")}</button>`}
-function renderMembers(){const el=$("#members");if(!S.cur||S.cur.kind!=="ch"){el.classList.add("hidden");return}el.classList.remove("hidden");const mem=(S.members[S.cur.serverId]||[]).map(m=>prof(m.user_id)),on=mem.filter(p=>stOf(p.id)),off=mem.filter(p=>!stOf(p.id)),row=p=>`<div class="item" data-prof="${esc(p.id)}" style="cursor:pointer">${avHTML(p,"s")}<span class="nm${nc(p)}">${esc(p.username)}</span></div>`;el.innerHTML=`<div class="sec">En ligne — ${on.length}</div>${on.map(row).join("")}<div class="sec">Hors ligne — ${off.length}</div><div style="opacity:.5">${off.map(row).join("")}</div>`}
+function renderMembers(){const el=$("#members");if(!S.cur||S.cur.kind!=="ch"){el.classList.add("hidden");return}el.classList.remove("hidden");const mem=(S.members[S.cur.serverId]||[]).map(m=>prof(m.user_id)),on=mem.filter(p=>stOf(p.id)),off=mem.filter(p=>!stOf(p.id)),row=p=>`<div class="item" data-prof="${esc(p.id)}" style="cursor:pointer">${avHTML(p,"s")}<span class="nm${nc(p)}">${esc(p.username)}</span></div>`;el.innerHTML=`<div class="grpH">En ligne — ${on.length}</div>${on.map(row).join("")}<div class="grpH">Hors ligne — ${off.length}</div><div style="opacity:.5">${off.map(row).join("")}</div>`}
 function renderVoicePanel(){const p=$("#voicePanel");trackPresence();if(!V.chanId&&!V.dm){p.classList.add("hidden");p.innerHTML="";renderUserBar();return}p.classList.remove("hidden");let title,sub,users;
   if(V.chanId){title="Vocal connecté";sub=esc(chanById(V.chanId)?.name||"");users=(V.states[V.chanId]||[]).map(u=>u.uid)}else{title={out:"Appel en cours…",in:"Appel entrant",on:"En appel"}[V.dm.state];sub=esc(prof(V.dm.uid).username);users=V.dm.state==="on"?[S.user.id,V.dm.uid]:[]}
   p.innerHTML=`<div class="row"><div style="flex:1;min-width:0"><div class="vOk">${title}</div><div class="sub nm">${sub}${V.timer?` · <span id="vTime">${fmtDur(Date.now()-V.start)}</span>`:""}</div></div><button class="ib${V.muted?" red":""}" data-act="mute" title="Micro">${ic(V.muted?"micoff":"mic",18)}</button><button class="ib${V.deaf?" red":""}" data-act="deaf" title="Son">${ic(V.deaf?"headoff":"head",18)}</button><button class="ib red rot" data-act="hang" title="Raccrocher">${ic("phone",18)}</button></div>${users.length?`<div class="row vAvs">${users.map(u=>avHTML(prof(u),"s")).join("")}</div>`:""}`;renderUserBar()}
@@ -687,7 +753,7 @@ function renderPage(){const v=S.view,el=$("#page");if(!v)return;
   if(v==="friends")return renderFriendsPage();
   el.innerHTML=`<div class="pageMain">${v==="requests"?requestsHTML():v==="shop"?shopHTML():v==="quests"?questsHTML():officialHTML()}</div>`;
   const f=$("#annF",el);if(f)f.onsubmit=postAnn}
-function renderHomeAll(){renderRail();if(S.serverId===null)renderSide();if(!S.view||S.cur)return;renderTop();if(S.view==="friends"){if(S.ftab!=="add")renderFriendList();else{const an=$("#activeNow");if(an)an.innerHTML=activeNowHTML()}}else renderPage()}
+function renderHomeAll(){if(S.view==="requests"&&!S.cur&&S.serverId===null&&!reqList().length)return openHome("friends");renderRail();if(S.serverId===null)renderSide();renderTitle();if(!S.view||S.cur)return;renderTop();if(S.view==="friends"){if(S.ftab!=="add")renderFriendList();else{const an=$("#activeNow");if(an)an.innerHTML=activeNowHTML()}}else renderPage()}
 /* --- Amis --- */
 const otherOf=f=>f.requester===S.user.id?f.addressee:f.requester;
 const isFriend=uid=>S.friends.some(f=>f.status==="accepted"&&otherOf(f)===uid);
@@ -695,6 +761,7 @@ const friendRow=uid=>S.friends.find(f=>otherOf(f)===uid);
 const incoming=()=>S.user?S.friends.filter(f=>f.status==="pending"&&f.addressee===S.user.id):[];
 const isRequest=d=>!!d&&d.pending&&!isFriend(d.other);
 const visibleDm=d=>!S.blocks.has(d.other);
+const reqList=()=>{const hid=LS.get("hiddenDms",[]);return S.dms.filter(d=>isRequest(d)&&visibleDm(d)&&!hid.includes(d.id))};
 async function loadFriends(){const[a,b]=await Promise.all([sb.from("lapid_friendships").select("*"),sb.from("lapid_blocks").select("blocked")]);S.friends=a.data||[];S.blocks=new Set((b.data||[]).map(x=>x.blocked));await loadProfiles([...S.friends.map(otherOf),...S.blocks])}
 function renderFriendsPage(){const el=$("#page");
   if(S.ftab==="add"){el.innerHTML=`<div class="pageMain"><h3>Ajouter</h3><p class="sub">Tu peux ajouter des amis grâce à leur nom d'utilisateur Lapid.</p><form class="addF" id="addF" autocomplete="off"><input class="in" id="addIn" placeholder="Nom d'utilisateur" maxlength="32" value="${esc(S.addVal)}"><button class="btn" id="addBtn">Envoyer une demande d'ami</button></form></div><aside class="activeNow" id="activeNow"></aside>`;
@@ -708,7 +775,7 @@ function renderFriendList(){const el=$("#fList");if(el){const q=S.fq.toLowerCase
     else if(S.ftab==="pending"){rows=S.friends.filter(f=>f.status==="pending").map(f=>({u:otherOf(f),kind:f.requester===me?"out":"in",id:f.id}));title="En attente";empty="Aucune demande d'ami en attente."}
     else{rows=[...S.blocks].map(u=>({u,kind:"blocked"}));title="Bloqués";empty="Tu n'as bloqué personne."}
     rows=rows.filter(r=>prof(r.u).username.toLowerCase().includes(q)).sort((a,b)=>prof(a.u).username.localeCompare(prof(b.u).username));
-    el.innerHTML=`<div class="sec">${title} — ${rows.length}</div>`+(rows.map(friendRowHTML).join("")||`<p class="empty">${empty}</p>`)}
+    el.innerHTML=`<div class="grpH">${title} — ${rows.length}</div>`+(rows.map(friendRowHTML).join("")||`<p class="empty">${empty}</p>`)}
   const an=$("#activeNow");if(an)an.innerHTML=activeNowHTML()}
 function friendRowHTML(r){const p=prof(r.u),sub=r.kind==="in"?"Demande d'ami reçue":r.kind==="out"?"Demande d'ami envoyée":r.kind==="blocked"?"Bloqué":statusText(r.u);
   const acts=r.kind==="friend"?`<button class="cbtn" data-act="fMsg" data-u="${esc(r.u)}" title="Envoyer un message">${ic("chat",18)}</button><button class="cbtn" data-act="fMore" data-u="${esc(r.u)}" title="Plus">${ic("dotsV",18)}</button>`
@@ -728,46 +795,45 @@ async function blockUser(uid){if(!await confirmBox("Bloquer",`${prof(uid).userna
 async function unblockUser(uid){const{error}=await sb.from("lapid_blocks").delete().eq("blocker",S.user.id).eq("blocked",uid);if(error)return toast(error.message,"bad");await Promise.all([loadFriends(),loadDms()]);toast("Utilisateur débloqué");renderHomeAll();if(S.cur)renderMsgs("keep")}
 function friendMenu(uid,a){const r=a.getBoundingClientRect();showCtx(r.left-150,r.bottom+4,[{t:"Démarrer un appel vocal",f:()=>callUser(uid)},{t:"Voir le profil",f:()=>openProfile(uid)},{t:"Retirer l'ami",d:1,f:()=>removeFriend(uid)},{t:"Bloquer",d:1,f:()=>blockUser(uid)}])}
 async function callUser(uid){await startDm(uid);if(S.cur?.kind==="dm"&&S.cur.other===uid)startDmCall(S.cur)}
-/* --- Demandes de message --- */
-function requestsHTML(){const hid=LS.get("hiddenDms",[]),rq=S.dms.filter(d=>isRequest(d)&&visibleDm(d)&&!hid.includes(d.id));
-  return `<h3>Demandes de message</h3><p class="sub">Messages de personnes qui ne sont pas encore tes amies. Accepte pour pouvoir leur répondre.</p><div style="margin-top:10px">`+(rq.map(d=>{const p=prof(d.other),n=S.unread[d.id]||0;return `<div class="frow" data-dm="${esc(d.id)}">${avHTML(p,"",true)}<div class="nm"><b class="${nc(p)}">${esc(p.username)}</b><small>${n?n+" nouveau(x) message(s)":"Demande de message"}</small></div><button class="btn sm" data-act="dmAccept" data-id="${esc(d.id)}">Accepter</button><button class="btn sec sm" data-act="dmIgnore" data-id="${esc(d.id)}">Ignorer</button></div>`}).join("")||'<p class="empty">Aucune demande de message pour le moment.</p>')+"</div>"}
+/* --- Demandes de message (la section n'apparaît que s'il y en a) --- */
+function requestsHTML(){const rq=reqList();
+  return `<h3>Demandes de message</h3><p class="sub">Messages de personnes qui ne sont pas encore tes amies. Accepte pour pouvoir leur répondre.</p><div style="margin-top:10px">`+rq.map(d=>{const p=prof(d.other),n=S.unread[d.id]||0;return `<div class="frow" data-dm="${esc(d.id)}">${avHTML(p,"",true)}<div class="nm"><b class="${nc(p)}">${esc(p.username)}</b><small>${n?n+" nouveau(x) message(s)":"Demande de message"}</small></div><button class="btn sm" data-act="dmAccept" data-id="${esc(d.id)}">Accepter</button><button class="btn sec sm" data-act="dmIgnore" data-id="${esc(d.id)}">Ignorer</button></div>`}).join("")+"</div>"}
 async function acceptDm(id){const{error}=await sb.rpc("lapid_dm_accept",{p_conv:id});if(error)return toast(error.message,"bad");const d=S.dms.find(x=>x.id===id);if(d)d.pending=false;unhideDm(id);toast("Demande acceptée");d?openDm(d):renderHomeAll()}
 function togglePin(id){const p=LS.get("pins",[]),i=p.indexOf(id);i>-1?p.splice(i,1):p.push(id);LS.set("pins",p);renderSide()}
 function hideDm(id,go="friends"){const h=LS.get("hiddenDms",[]);if(!h.includes(id))h.push(id);LS.set("hiddenDms",h);if(S.cur?.id===id||S.view===go)openHome(go);else{renderSide();renderRail()}}
 function unhideDm(id){const h=LS.get("hiddenDms",[]),i=h.indexOf(id);if(i>-1){h.splice(i,1);LS.set("hiddenDms",h)}}
-/* --- Boutique & quêtes --- */
+/* --- Boutique & quêtes (définies dans la base, modifiables par les admins) --- */
 async function loadWallet(){const{data,error}=await sb.rpc("lapid_quests");if(error){console.warn(error);return}setWallet(data);if(S.serverId===null&&S.started)renderSide()}
 function setWallet(w){S.wallet=w;if(S.me)S.me.eq=w?.equipped||{}}
-async function loadShop(){const{data}=await sb.from("lapid_shop_items").select("*").order("sort");S.shop=data||[]}
+async function loadShop(){const{data,error}=await sb.from("lapid_shop_items").select("*").order("sort").order("created_at");if(error){console.warn(error);return}S.shop=data||[];S.shopMap=Object.fromEntries(S.shop.map(i=>[i.id,i]));buildShopCss()}
 function claimableQuests(){const w=S.wallet;if(!w)return 0;const cl=new Set(w.claimed||[]);return(w.quests||[]).filter(q=>!cl.has(q.id)&&+(w.progress?.[q.id]||0)>=q.target).length}
-function shopHTML(){const w=S.wallet;if(!w||!S.shop.length)return'<div class="load">Chargement…</div>';const me=S.me,owned=new Set(w.owned||[]),eq=w.equipped||{};
-  const sec=(k,title,desc)=>`<h3 style="margin-top:24px">${title}</h3><p class="sub">${desc}</p><div class="grid">${S.shop.filter(i=>i.kind===k&&SHOP[i.id]).map(i=>{const has=owned.has(i.id),on=eq[k]===i.id;
-      const prev=k==="color"?`<b class="nc-${i.id}" style="font-size:18px">${esc(me.username)}</b>`:k==="deco"?avHTML({...me,eq:{deco:i.id}}):`<div class="bnPrev bn-${i.id}"></div>`;
+function shopHTML(){const w=S.wallet;if(!w)return'<div class="load">Chargement…</div>';const owned=new Set(w.owned||[]),eq=w.equipped||{};
+  const sec=(k,desc)=>{const items=S.shop.filter(i=>i.kind===k&&(i.active||owned.has(i.id)));if(!items.length)return"";return `<h3 style="margin-top:24px">${KIND[k]}</h3><p class="sub">${desc}</p><div class="grid">${items.map(i=>{const has=owned.has(i.id),on=eq[k]===i.id;
       const btn=on?`<button class="btn sec sm" data-act="shopEquip" data-k="${k}" data-i="">Retirer</button>`:has?`<button class="btn sm" data-act="shopEquip" data-k="${k}" data-i="${esc(i.id)}">Équiper</button>`:`<button class="btn sm" data-act="shopBuy" data-i="${esc(i.id)}"${w.orbs<i.price?" disabled":""}>${ic("orb",13)} ${i.price}</button>`;
-      return `<div class="shopCard">${prev}<b>${esc(i.name)}</b>${btn}</div>`}).join("")}</div>`;
-  return `<section class="card glass-panel" style="margin-top:0"><div class="row"><div style="flex:1"><h3>Boutique Lapid</h3><p class="sub">Personnalise ton profil avec des orbes gagnées en accomplissant des <a href="#" data-act="home" data-v="quests">quêtes</a>. Tout est gratuit, pas d'argent réel.</p></div><span class="orbs" style="font-size:22px">${ic("orb",22)}${w.orbs}</span></div></section>`
-    +sec("color","Couleurs de pseudo","Ton nom s'affiche dans cette couleur dans les messages et les listes.")+sec("deco","Décorations d'avatar","Un contour lumineux autour de ta photo de profil.")+sec("banner","Bannières de profil","Le fond affiché en haut de ta carte de profil.")}
+      return `<div class="shopCard">${previewHTML(k,i.id)}<b>${esc(i.name)}</b>${!i.active?'<span class="sub">Plus en vente</span>':""}${btn}</div>`}).join("")}</div>`};
+  const body=sec("color","Ton nom s'affiche dans cette couleur dans les messages et les listes.")+sec("deco","Un contour lumineux autour de ta photo de profil.")+sec("banner","Le fond affiché en haut de ta carte de profil.");
+  return `<section class="hero"><div class="row"><div style="flex:1"><h3>Boutique Lapid</h3><p class="sub">Personnalise ton profil avec des orbes gagnées en accomplissant des <a href="#" data-act="home" data-v="quests">quêtes</a>. Tout est gratuit, pas d'argent réel.</p></div><span class="orbs" style="font-size:22px">${ic("orb",22)}${w.orbs}</span></div></section>`+(body||'<p class="empty">La boutique est vide pour le moment.</p>')}
 function questsHTML(){const w=S.wallet;if(!w)return'<div class="load">Chargement…</div>';const cl=new Set(w.claimed||[]);
-  return `<h3>Quêtes</h3><p class="sub">Accomplis des quêtes pour gagner des orbes à dépenser dans la <a href="#" data-act="home" data-v="shop">Boutique</a>.</p>`+(w.quests||[]).map(q=>{const p=Math.min(+(w.progress?.[q.id]||0),q.target),done=p>=q.target,c=cl.has(q.id);
-    return `<div class="quest${c?" done":""}"><div style="flex:1;min-width:0"><b>${esc(q.name)}</b> <span class="orbs" style="font-size:13px">${ic("orb",13)}${q.reward}</span><div class="sub">${esc(q.desc)}</div><div class="row" style="gap:10px;margin-top:8px"><div class="meter"><i style="width:${Math.round(p/q.target*100)}%"></i></div><span class="sub">${p}/${q.target}</span></div></div>${c?'<span class="sub">Récupérée ✓</span>':done?`<button class="btn sm" data-act="claimQuest" data-q="${esc(q.id)}">Récupérer</button>`:""}</div>`}).join("")}
-async function shopBuy(id){const it=S.shop.find(x=>x.id===id);if(!it)return;if(!await confirmBox("Acheter",`Acheter « ${it.name} » pour ${it.price} orbes ?`,"Acheter",""))return;const{data,error}=await sb.rpc("lapid_shop_buy",{p_item:id});if(error)return toast(error.message,"bad");setWallet(data);toast("Achat effectué ✔");renderTop();renderPage()}
+  return `<section class="hero"><h3>Quêtes</h3><p class="sub">Accomplis des quêtes pour gagner des orbes à dépenser dans la <a href="#" data-act="home" data-v="shop">Boutique</a>.</p></section>`+((w.quests||[]).map(q=>{const p=Math.min(+(w.progress?.[q.id]||0),q.target),done=p>=q.target,c=cl.has(q.id);
+    return `<div class="quest${c?" done":""}"><div style="flex:1;min-width:0"><b>${esc(q.name)}</b> <span class="orbs" style="font-size:13px">${ic("orb",13)}${q.reward}</span><div class="sub">${esc(q.desc)}${q.ends_at?` · se termine le ${new Date(q.ends_at).toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"})}`:""}</div><div class="row" style="gap:10px;margin-top:8px"><div class="meter"><i style="width:${Math.round(p/q.target*100)}%"></i></div><span class="sub">${p}/${q.target}</span></div></div>${c?'<span class="sub">Récupérée ✓</span>':done?`<button class="btn sm" data-act="claimQuest" data-q="${esc(q.id)}">Récupérer</button>`:""}</div>`}).join("")||'<p class="empty">Aucune quête disponible pour le moment.</p>')}
+async function shopBuy(id){const it=S.shopMap[id];if(!it)return;if(!await confirmBox("Acheter",`Acheter « ${it.name} » pour ${it.price} orbes ?`,"Acheter",""))return;const{data,error}=await sb.rpc("lapid_shop_buy",{p_item:id});if(error)return toast(error.message,"bad");setWallet(data);toast("Achat effectué ✔");renderTop();renderPage()}
 async function shopEquip(k,id){const{data,error}=await sb.rpc("lapid_shop_equip",{p_kind:k,p_item:id||null});if(error)return toast(error.message,"bad");setWallet(data);renderPage();renderUserBar()}
 async function claimQuest(q){const{data,error}=await sb.rpc("lapid_claim_quest",{p_quest:q});if(error)return toast(error.message,"bad");setWallet(data);toast("Récompense récupérée ✨");SND.join();renderTop();renderPage();renderSide()}
 /* --- Annonces officielles --- */
 async function loadAnn(){const{data}=await sb.from("lapid_announcements").select("*").order("created_at",{ascending:false}).limit(50);S.ann=data||[]}
 function annUnread(){const s=LS.get("annSeen","");return S.ann.filter(a=>a.created_at>s&&a.author!==S.user?.id).length}
-function officialHTML(){return (S.isAdmin?`<form id="annF" class="card glass-panel" style="margin-top:0"><label class="f" style="margin-top:0">Nouvelle annonce (visible par tous, non chiffrée)</label><textarea class="in" id="annIn" rows="3" maxlength="4000"></textarea><div class="row end"><button class="btn">Publier</button></div></form>`:"")
-  +(S.ann.map(a=>`<div class="msg head"><div class="gut"><div class="av official">L</div></div><div class="c"><div class="meta"><span class="name">Lapid</span><span class="tag">✓ OFFICIEL</span> ${when(new Date(a.created_at))}</div><div class="body">${md(a.content)}</div></div>${S.isAdmin?`<button class="more" data-act="annDel" data-id="${esc(a.id)}" title="Supprimer">${ic("x",16)}</button>`:""}</div>`).join("")||'<p class="empty">Aucune annonce pour le moment.</p>')}
+function officialHTML(){return (S.isAdmin?`<form id="annF" class="sCard" style="margin-bottom:12px"><label class="f" style="margin-top:0">Nouvelle annonce (visible par tous, non chiffrée)</label><textarea class="in" id="annIn" rows="3" maxlength="4000"></textarea><div class="row end"><button class="btn">Publier</button></div></form>`:"")
+  +(S.ann.map(a=>`<div class="msg head"><div class="gut"><div class="av official">L</div></div><div class="c"><div class="meta"><span class="name">Lapid</span><span class="tag" style="margin:0 8px 0 0">✓ OFFICIEL</span>${when(new Date(a.created_at))}</div><div class="body">${md(a.content)}</div></div>${S.isAdmin?`<button class="more" data-act="annDel" data-id="${esc(a.id)}" title="Supprimer">${ic("x",16)}</button>`:""}</div>`).join("")||'<p class="empty">Aucune annonce pour le moment.</p>')}
 async function postAnn(e){e.preventDefault();const t=$("#annIn"),v=t.value.trim();if(!v)return;const{error}=await sb.from("lapid_announcements").insert({content:v});if(error)return toast(error.message,"bad");t.value="";toast("Annonce publiée ✔");await loadAnn();renderHomeAll()}
-async function delAnn(id){if(!await confirmBox("Supprimer l'annonce","Elle disparaîtra pour tout le monde.","Supprimer"))return;const{error}=await sb.from("lapid_announcements").delete().eq("id",id);if(error)return toast(error.message,"bad");await loadAnn();if(!S.ann.length&&S.view==="official")openHome("friends");else renderHomeAll()}
+async function delAnn(id){if(!await confirmBox("Supprimer l'annonce","Elle disparaîtra pour tout le monde.","Supprimer"))return false;const{error}=await sb.from("lapid_announcements").delete().eq("id",id);if(error){toast(error.message,"bad");return false}await loadAnn();if(!S.ann.length&&S.view==="official")openHome("friends");else renderHomeAll();return true}
 /* --- Boîte de réception & profils --- */
 async function inboxModal(){const ms=LS.get("mentions:"+S.user.id,[]),inc=incoming();await loadProfiles(ms.map(x=>x.u));
   modal(`<h2>Boîte de réception</h2>${inc.length?`<label class="f">Demandes d'ami — ${inc.length}</label>${inc.map(f=>friendRowHTML({u:f.requester,kind:"in",id:f.id})).join("")}`:""}<label class="f">Mentions récentes</label><div class="list">${ms.map(x=>`<button class="item" data-act="goMention" data-c="${esc(x.c)}" data-k="${x.k}">${avHTML(prof(x.u),"s")}<span class="nm" style="white-space:normal">${esc(prof(x.u).username)} t'a mentionné ${x.k==="ch"?"dans #"+esc(x.n):"en message privé"}<small>${when(new Date(x.at))}</small></span></button>`).join("")||'<p class="empty">Rien de nouveau ici.</p>'}</div>`)}
-async function openProfile(uid){if(!uid)return;await loadProfiles([uid],true);const p=prof(uid),me=uid===S.user.id,f=friendRow(uid),bl=S.blocks.has(uid),bn=p.eq?.banner&&SHOP[p.eq.banner]?" bn-"+p.eq.banner:"",u=esc(uid);
-  let btns;if(me)btns='<button class="btn sec" data-act="userset">Modifier le profil</button>';
+async function openProfile(uid){if(!uid)return;await loadProfiles([uid],true);const p=prof(uid),me=uid===S.user.id,f=friendRow(uid),bl=S.blocks.has(uid),u=esc(uid);
+  let btns;if(me)btns='<button class="btn sec" data-act="editProfile">Modifier le profil</button>';
   else if(bl)btns=`<button class="btn sec" data-act="fUnblock" data-u="${u}">Débloquer</button>`;
   else btns=`<button class="btn" data-act="pMsg" data-u="${u}">Envoyer un message</button>`+(f?.status==="accepted"?`<button class="btn sec" data-act="pRemove" data-u="${u}">Retirer l'ami</button>`:f&&f.addressee===S.user.id?`<button class="btn ok" data-act="fAccept" data-id="${esc(f.id)}">Accepter la demande</button>`:f?'<button class="btn sec" disabled>Demande envoyée</button>':`<button class="btn sec" data-act="pAdd" data-u="${u}">Ajouter en ami</button>`)+`<button class="btn danger" data-act="pBlock" data-u="${u}">Bloquer</button>`;
-  const m=modal(`<div class="banner${bn}"></div>${avHTML(p,"pav")}<div style="padding:8px 20px 20px"><h2 class="${nc(p)}">${esc(p.username)}${S.admins.has(uid)?'<span class="tag">STAFF</span>':""}</h2><p class="sub">${esc(statusText(uid))}</p>${p.status&&!me?`<p style="margin-top:8px">${esc(p.status)}</p>`:""}<p class="sub" style="margin-top:10px">${p.public_key?"🔒 Chiffrement de bout en bout activé":"⚠️ Chiffrement pas encore activé (doit se reconnecter)"}</p><div class="row" style="margin-top:16px;flex-wrap:wrap">${btns}</div></div>`);m.classList.add("pcard")}
+  const m=modal(`<div class="banner${bnCls(p)}"></div>${avHTML(p,"pav")}<div style="padding:8px 20px 20px"><h2 class="${nc(p)}">${esc(p.username)}${S.admins.has(uid)?'<span class="tag">STAFF</span>':""}</h2><p class="sub">${esc(statusText(uid))}</p>${p.status&&!me?`<p style="margin-top:8px">${esc(p.status)}</p>`:""}${p.bio?`<label class="f">À propos de moi</label><p class="selectable" style="white-space:pre-wrap">${esc(p.bio)}</p>`:""}<p class="sub" style="margin-top:10px">${p.public_key?"🔒 Chiffrement de bout en bout activé":"⚠️ Chiffrement pas encore activé (doit se reconnecter)"}</p><div class="row" style="margin-top:16px;flex-wrap:wrap">${btns}</div></div>`);m.classList.add("pcard")}
 /* --- Statut, appareils audio --- */
 let onlineCh=null,lastPl="",lastAct=Date.now();
 function myActivity(){if(V.chanId){const c=chanById(V.chanId),s=S.servers.find(x=>x.id===c?.server_id);return{k:"voice",c:c?.name||"",s:s?.name||""}}if(V.dm?.state==="on")return{k:"call"};return null}
@@ -776,14 +842,14 @@ function trackPresence(force){if(!onlineCh?.joined)return;const st=myStatus(),ac
   refreshDots();renderUserBar()}
 function poke(){lastAct=Date.now();if(S.idle){S.idle=false;trackPresence()}}
 function statusMenu(a){const r=a.getBoundingClientRect(),cur=S.settings.presence||"online",mk=(v,e)=>({t:`${e} ${ST_LABEL[v]}${cur===v?" ✓":""}`,f:()=>setPresence(v)});
-  const it=[mk("online","🟢"),mk("idle","🌙"),mk("dnd","⛔"),mk("invisible","⚫"),{t:"✏️ Statut personnalisé…",f:editCustomStatus}];if(S.me.status)it.push({t:"🧹 Effacer le statut",f:()=>saveStatus(null)});it.push({t:"👤 Voir mon profil",f:()=>openProfile(S.user.id)});showCtx(r.left,r.top-300,it)}
-function setPresence(v){S.settings.presence=v;LS.set("settings",S.settings);S.idle=false;trackPresence(true);toast("Statut : "+ST_LABEL[v])}
+  const it=[mk("online","🟢"),mk("idle","🌙"),mk("dnd","⛔"),mk("invisible","⚫"),{t:"✏️ Statut personnalisé…",f:editCustomStatus}];if(S.me.status)it.push({t:"🧹 Effacer le statut",f:()=>saveStatus(null)});it.push({t:"👤 Voir mon profil",f:()=>openProfile(S.user.id)});it.push({t:"⚙️ Paramètres",f:()=>openShell("user","account")});showCtx(r.left,r.top-330,it)}
+function setPresence(v){S.settings.presence=v;saveSettings();S.idle=false;trackPresence(true);toast("Statut : "+ST_LABEL[v])}
 async function editCustomStatus(){const v=await ask("Statut personnalisé","Qu'est-ce que tu racontes ?",S.me.status||"","Enregistrer");if(v!==null)saveStatus(v)}
 async function saveStatus(v){v=(v||"").trim().slice(0,60)||null;const{error}=await sb.from("profiles").update({status:v}).eq("id",S.user.id);if(error)return toast(error.message,"bad");S.me.status=v;renderUserBar();toast(v?"Statut mis à jour ✔":"Statut effacé");debounce("wallet",loadWallet,500)}
 async function deviceMenu(kind,a){if(kind==="audiooutput"&&!("setSinkId" in HTMLMediaElement.prototype))return toast("Le choix de la sortie audio n'est pas pris en charge par ce navigateur","bad");let devs=[];try{devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind===kind&&d.deviceId&&d.deviceId!=="default")}catch{}
   const key=kind==="audioinput"?"mic":"out",cur=S.settings[key]||"",r=a.getBoundingClientRect();
   showCtx(r.left-140,r.top-44*(devs.length+1),[{t:(cur===""?"✓ ":"")+(key==="mic"?"Micro par défaut":"Sortie par défaut"),f:()=>setDev(key,"")},...devs.map((d,i)=>({t:(cur===d.deviceId?"✓ ":"")+(d.label||(key==="mic"?"Micro ":"Sortie ")+(i+1)),f:()=>setDev(key,d.deviceId)}))])}
-function setDev(key,id){S.settings[key]=id;LS.set("settings",S.settings);if(key==="mic"){if(V.stream)switchMic();else toast("Micro enregistré ✔")}else{applySink();toast("Sortie audio enregistrée ✔")}}
+function setDev(key,id){S.settings[key]=id;saveSettings();if(key==="mic"){if(V.stream)switchMic();else toast("Micro enregistré ✔")}else{applySink();toast("Sortie audio enregistrée ✔")}}
 function applySink(){const id=S.settings.out||"";$$("#audios audio").forEach(a=>{if(a.setSinkId)a.setSinkId(id).catch(()=>{})})}
 
 /* ================= SERVEURS ================= */
@@ -791,7 +857,7 @@ async function loadServers(){const{data:mem,error}=await sb.from("server_members
   const[a,b,c]=await Promise.all([sb.from("servers").select("*").in("id",ids),sb.from("server_channels").select("*").in("server_id",ids).order("position").order("created_at"),sb.from("server_assets").select("*").in("server_id",ids)]);
   if(a.error)toast("Serveurs : "+a.error.message,"bad");
   S.servers=(a.data||[]).sort((x,y)=>String(x.created_at).localeCompare(String(y.created_at)));(b.data||[]).forEach(ch=>(S.channels[ch.server_id]??=[]).push(ch));(c.data||[]).forEach(x=>(S.assets[x.server_id]??=[]).push(x))}
-async function reloadServers(){await loadServers();if(S.serverId&&!curServer())S.serverId=null;if(S.cur?.kind==="ch"&&!chanById(S.cur.id)){const chs=(S.channels[S.serverId]||[]).filter(c=>c.type!=="voice");chs[0]?openChannel(chs[0]):renderEmpty()}if(V.chanId&&!chanById(V.chanId))leaveVoice(true);syncVoiceObservers();renderRail();renderSide();if(!S.view)renderTop();setNav();debounce("share",shareAllKeys,1500)}
+async function reloadServers(){await loadServers();if(S.serverId&&!curServer())S.serverId=null;if(S.cur?.kind==="ch"&&!chanById(S.cur.id)){const chs=(S.channels[S.serverId]||[]).filter(c=>c.type!=="voice");chs[0]?openChannel(chs[0]):renderEmpty()}if(V.chanId&&!chanById(V.chanId))leaveVoice(true);syncVoiceObservers();renderRail();renderSide();if(!S.view)renderTop();else renderTitle();setNav();debounce("share",shareAllKeys,1500)}
 async function loadMembers(sid){const{data}=await sb.from("server_members").select("*").eq("server_id",sid);S.members[sid]=data||[];await loadProfiles(S.members[sid].map(m=>m.user_id))}
 const parseCode=v=>{v=(v||"").trim();try{return new URL(v).searchParams.get("join")||v}catch{return v}};
 const inviteLink=s=>`${location.origin}${location.pathname}?join=${encodeURIComponent(s.invite_code||"")}`;
@@ -802,12 +868,12 @@ async function joinByCode(code){const{data,error}=await sb.rpc("join_lapid_serve
 function inviteModal(){const s=curServer();if(!s)return;if(!s.invite_code)return toast("Ce serveur n'a pas de code d'invitation","bad");const m=modal(`<h2>Inviter sur ${esc(s.name)}</h2><label class="f">Lien d'invitation</label><div class="row"><input class="in" readonly value="${esc(inviteLink(s))}"><button class="btn" id="cp">Copier</button></div><p class="sub" style="margin-top:10px">Code : <b>${esc(s.invite_code)}</b></p>`);$("#cp",m).onclick=()=>copy(inviteLink(s))}
 async function createChannel(type="text"){const s=curServer();if(!s)return;let n=await ask(type==="voice"?"Nouveau salon vocal":"Nouveau salon textuel","Nom du salon","","Créer");if(!n)return;if(type!=="voice")n=n.toLowerCase().replace(/\s+/g,"-").replace(/[^\p{L}\p{N}_-]/gu,"");n=n.slice(0,40);if(!n)return;const{error}=await sb.from("server_channels").insert({server_id:s.id,name:n,type,position:(S.channels[s.id]||[]).length});if(error)return toast(error.message,"bad");await reloadServers()}
 async function serverSettings(){const s=curServer();if(!s)return;await loadMembers(s.id);const own=s.owner_id===S.user.id,chs=S.channels[s.id]||[],mem=S.members[s.id]||[],u=safeUrl(s.icon_url),hasKey=!!await ensureGroupKey(s.id,false);
-  const l=openLayer("Paramètres du serveur",`${own?`<section class="card glass-panel"><div class="row"><div class="srv big"${u?` style="background-image:url(&quot;${u}&quot;)"`:""}>${u?"":esc(initials(s.name))}</div><button class="btn sec" id="ssIcon">Changer l'icône</button></div><label class="f">Nom du serveur</label><div class="row"><input class="in" id="ssName" value="${esc(s.name)}" maxlength="50"><button class="btn" id="ssSave">Enregistrer</button></div></section>`:""}
-<section class="card glass-panel"><label class="f">Invitation</label><div class="row"><input class="in" readonly value="${esc(inviteLink(s))}"><button class="btn sec" id="ssCopy">Copier</button></div></section>
-<section class="card glass-panel"><label class="f">Chiffrement</label><p class="sub">${hasKey?"🔒 Les messages de ce serveur sont chiffrés de bout en bout. La clé est partagée automatiquement aux nouveaux membres par les membres en ligne.":"⏳ La clé de ce serveur n'est pas encore disponible sur cet appareil. Elle arrivera dès qu'un membre qui la possède sera en ligne."}</p>${own?'<button class="btn sec sm" id="ssRekey" style="margin-top:10px">Réinitialiser la clé</button>':""}</section>
-<section class="card glass-panel"><label class="f">Salons</label>${chs.map(c=>`<div class="row li"><span class="hash">${c.type==="voice"?ic("vol",16):"#"}</span><span class="nm">${esc(c.name)}</span>${own?`<button class="ib" data-rn="${esc(c.id)}" title="Renommer">${ic("edit",16)}</button><button class="ib red" data-del="${esc(c.id)}" title="Supprimer">${ic("x",16)}</button>`:""}</div>`).join("")}${own?'<div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn sec sm" id="ssAddT">+ Salon textuel</button><button class="btn sec sm" id="ssAddV">+ Salon vocal</button></div>':""}</section>
-<section class="card glass-panel"><label class="f">Membres — ${mem.length}</label>${mem.map(m=>{const p=prof(m.user_id);return `<div class="row li">${avHTML(p,"s")}<span class="nm${nc(p)}">${esc(p.username)}${m.user_id===s.owner_id?'<span class="tag">Propriétaire</span>':""}</span>${own&&m.user_id!==S.user.id?`<button class="btn sec sm" data-kick="${esc(m.user_id)}">Exclure</button>`:""}</div>`}).join("")}</section>
-<section class="card glass-panel">${own?'<button class="btn danger" id="ssDel">Supprimer le serveur</button>':'<button class="btn danger" id="ssLeave">Quitter le serveur</button>'}</section>`);
+  const l=openLayer("Paramètres du serveur",`${own?`<section class="card sCard"><div class="row"><div class="srv big"${u?` style="background-image:url(&quot;${u}&quot;)"`:""}>${u?"":esc(initials(s.name))}</div><button class="btn sec" id="ssIcon">Changer l'icône</button></div><label class="f">Nom du serveur</label><div class="row"><input class="in" id="ssName" value="${esc(s.name)}" maxlength="50"><button class="btn" id="ssSave">Enregistrer</button></div></section>`:""}
+<section class="card sCard"><label class="f" style="margin-top:0">Invitation</label><div class="row"><input class="in" readonly value="${esc(inviteLink(s))}"><button class="btn sec" id="ssCopy">Copier</button></div></section>
+<section class="card sCard"><label class="f" style="margin-top:0">Chiffrement</label><p class="sub">${hasKey?"🔒 Les messages de ce serveur sont chiffrés de bout en bout. La clé est partagée automatiquement aux nouveaux membres par les membres en ligne.":"⏳ La clé de ce serveur n'est pas encore disponible sur cet appareil. Elle arrivera dès qu'un membre qui la possède sera en ligne."}</p>${own?'<button class="btn sec sm" id="ssRekey" style="margin-top:10px">Réinitialiser la clé</button>':""}</section>
+<section class="card sCard"><label class="f" style="margin-top:0">Salons</label>${chs.map(c=>`<div class="row li"><span class="hash">${c.type==="voice"?ic("vol",16):"#"}</span><span class="nm">${esc(c.name)}</span>${own?`<button class="ib" data-rn="${esc(c.id)}" title="Renommer">${ic("edit",16)}</button><button class="ib red" data-del="${esc(c.id)}" title="Supprimer">${ic("x",16)}</button>`:""}</div>`).join("")}${own?'<div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn sec sm" id="ssAddT">+ Salon textuel</button><button class="btn sec sm" id="ssAddV">+ Salon vocal</button></div>':""}</section>
+<section class="card sCard"><label class="f" style="margin-top:0">Membres — ${mem.length}</label>${mem.map(m=>{const p=prof(m.user_id);return `<div class="row li">${avHTML(p,"s")}<span class="nm${nc(p)}">${esc(p.username)}${m.user_id===s.owner_id?'<span class="tag">Propriétaire</span>':""}</span>${own&&m.user_id!==S.user.id?`<button class="btn sec sm" data-kick="${esc(m.user_id)}">Exclure</button>`:""}</div>`}).join("")}</section>
+<section class="card sCard">${own?'<button class="btn danger" id="ssDel">Supprimer le serveur</button>':'<button class="btn danger" id="ssLeave">Quitter le serveur</button>'}</section>`);
   const redo=async()=>{await reloadServers();if(curServer()&&$("#layer").classList.contains("open"))serverSettings();else closeLayer()};
   l.onclick=async e=>{const b=e.target.closest("button");if(!b)return;const id=b.id,d=b.dataset;
     if(id==="ssCopy")copy(inviteLink(s));
@@ -824,19 +890,19 @@ async function serverSettings(){const s=curServer();if(!s)return;await loadMembe
 async function loadDms(){const{data,error}=await sb.from("dm_conversations").select("*").or(`user_a.eq.${S.user.id},user_b.eq.${S.user.id}`);if(error){console.warn(error);return}const last=LS.get("dmLast",{});S.dms=(data||[]).map(d=>({id:d.id,other:d.user_a===S.user.id?d.user_b:d.user_a,pending:d.pending_for===S.user.id,last:last[d.id]||d.updated_at||d.created_at||""}));await loadProfiles(S.dms.map(d=>d.other));S.dms.sort((a,b)=>String(b.last).localeCompare(String(a.last)))}
 function touchDm(id,at){const d=S.dms.find(x=>x.id===id);if(!d||!at)return;d.last=at;S.dms.sort((a,b)=>String(b.last).localeCompare(String(a.last)));const m=LS.get("dmLast",{});m[id]=at;LS.set("dmLast",m);if(S.serverId===null)renderSide()}
 function newDmModal(){const m=modal(`<h2>Nouveau message</h2><label class="f">Nom d'utilisateur</label><input class="in" id="dmQ" placeholder="Rechercher…" autocomplete="off"><div class="list" id="dmRes"></div>`),i=$("#dmQ",m),r=$("#dmRes",m);let t;i.focus();
-  const fr=S.friends.filter(f=>f.status==="accepted").map(otherOf);if(fr.length)r.innerHTML='<div class="sec">Amis</div>'+fr.map(u=>`<button class="item" data-start="${esc(u)}">${avHTML(prof(u),"s")}<span class="nm">${esc(prof(u).username)}</span></button>`).join("");
+  const fr=S.friends.filter(f=>f.status==="accepted").map(otherOf);if(fr.length)r.innerHTML='<div class="grpH">Amis</div>'+fr.map(u=>`<button class="item" data-start="${esc(u)}">${avHTML(prof(u),"s")}<span class="nm">${esc(prof(u).username)}</span></button>`).join("");
   i.oninput=()=>{clearTimeout(t);t=setTimeout(async()=>{const q=i.value.trim();if(q.length<2){return}const{data}=await sb.from("profiles").select("id,username,avatar_url").ilike("username",`%${q.replace(/[%_\\]/g,"\\$&")}%`).neq("id",S.user.id).limit(10);(data||[]).forEach(p=>{if(!S.profiles[p.id])S.profiles[p.id]={...p,eq:{}}});r.innerHTML=(data||[]).filter(p=>!S.blocks.has(p.id)).map(p=>`<button class="item" data-start="${esc(p.id)}">${avHTML(prof(p.id),"s")}<span class="nm">${esc(p.username)}</span></button>`).join("")||'<p class="empty">Aucun résultat</p>'},250)};
   r.onclick=e=>{const b=e.target.closest("[data-start]");if(b){closeModal();startDm(b.dataset.start)}}}
 async function startDm(uid){const{data,error}=await sb.rpc("get_or_create_lapid_dm",{p_other:uid});if(error)return toast(error.message,"bad");const id=rpcId(data);await loadDms();renderRail();const d=S.dms.find(x=>x.id===id);if(d)openDm(d)}
 
 /* ================= RECHERCHE RAPIDE ================= */
-function quickSwitch(){if(!S.started)return;const items=[{t:"👋 Amis",s:"Accueil",f:()=>openHome("friends")},{t:"✉️ Demandes de message",s:"Accueil",f:()=>openHome("requests")},{t:"🛍️ Boutique",s:"Accueil",f:()=>openHome("shop")},{t:"🧭 Quêtes",s:"Accueil",f:()=>openHome("quests")},
+function quickSwitch(){if(!S.started)return;const items=[{t:"👋 Amis",s:"Accueil",f:()=>openHome("friends")},...(reqList().length?[{t:"✉️ Demandes de message",s:"Accueil",f:()=>openHome("requests")}]:[]),{t:"🛍️ Boutique",s:"Accueil",f:()=>openHome("shop")},{t:"🧭 Quêtes",s:"Accueil",f:()=>openHome("quests")},{t:"⚙️ Paramètres",s:"Compte",f:()=>openShell("user","account")},...(S.isAdmin?[{t:"🛡️ Administration",s:"Staff",f:()=>openShell("admin","overview")}]:[]),
   ...S.servers.flatMap(s=>(S.channels[s.id]||[]).filter(c=>c.type!=="voice").map(c=>({t:"# "+c.name,s:s.name,f:()=>openChannel(c)}))),
   ...S.dms.filter(d=>visibleDm(d)&&!isRequest(d)).map(d=>({t:"@ "+prof(d.other).username,s:"Message privé",f:()=>openDm(d)})),
   ...S.friends.filter(f=>f.status==="accepted").map(otherOf).filter(u=>!S.dms.some(d=>d.other===u)).map(u=>({t:"@ "+prof(u).username,s:"Ami · nouvelle conversation",f:()=>startDm(u)}))];
   const m=modal(`<input class="in" id="qsIn" placeholder="Recherche ou lance une conversation…" autocomplete="off"><div class="list" id="qsRes"></div>`),i=$("#qsIn",m),r=$("#qsRes",m);let sel=0,res=[];
   const draw=()=>{const q=i.value.toLowerCase();res=items.filter(x=>(x.t+" "+x.s).toLowerCase().includes(q)).slice(0,12);sel=Math.max(0,Math.min(sel,res.length-1));r.innerHTML=res.map((x,k)=>`<button class="item${k===sel?" on":""}" data-k="${k}"><span class="nm">${esc(x.t)}</span><span class="sub">${esc(x.s)}</span></button>`).join("")||'<p class="empty">Aucun résultat</p>'};
-  const go=k=>{const x=res[k];if(x){closeModal();x.f()}};
+  const go=k=>{const x=res[k];if(x){closeModal();closeShell();x.f()}};
   draw();i.focus();i.oninput=()=>{sel=0;draw()};i.onkeydown=e=>{if(e.key==="ArrowDown"){sel++;draw();e.preventDefault()}else if(e.key==="ArrowUp"){sel--;draw();e.preventDefault()}else if(e.key==="Enter")go(sel)};r.onclick=e=>{const b=e.target.closest("[data-k]");if(b)go(+b.dataset.k)}}
 
 /* ================= PRÉSENCE ================= */
@@ -846,7 +912,7 @@ function setupOnline(){const ch=sb.channel("lapid-online",{config:{presence:{key
   .subscribe(s=>{if(s==="SUBSCRIBED"){ch.joined=true;trackPresence(true)}});S.subs.push(ch)}
 
 /* ================= VOCAL : COMMUN ================= */
-async function getMic(){if(V.stream)return V.stream;try{V.stream=await navigator.mediaDevices.getUserMedia({audio:{deviceId:S.settings.mic?{ideal:S.settings.mic}:undefined,echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false})}catch(e){toast("Micro inaccessible : "+(e.name==="NotAllowedError"?"autorisation refusée":e.name==="NotFoundError"?"aucun micro détecté":e.message),"bad");return null}applyMute(false);watchLevel(S.user.id,V.stream);return V.stream}
+async function getMic(){if(V.stream)return V.stream;const ns=S.settings.ns!==false;try{V.stream=await navigator.mediaDevices.getUserMedia({audio:{deviceId:S.settings.mic?{ideal:S.settings.mic}:undefined,echoCancellation:ns,noiseSuppression:ns,autoGainControl:true},video:false})}catch(e){toast("Micro inaccessible : "+(e.name==="NotAllowedError"?"autorisation refusée":e.name==="NotFoundError"?"aucun micro détecté":e.message),"bad");return null}applyMute(false);watchLevel(S.user.id,V.stream);return V.stream}
 function stopMic(){V.stream?.getTracks().forEach(t=>t.stop());V.stream=null;V.an.clear()}
 async function switchMic(){if(!V.stream)return;const old=V.stream;V.stream=null;const st=await getMic();if(!st){V.stream=old;return}const tr=st.getAudioTracks()[0];for(const c of V.calls.values()){const s=c.peerConnection?.getSenders().find(x=>x.track?.kind==="audio");s?.replaceTrack(tr).catch(()=>{})}old.getTracks().forEach(t=>t.stop());toast("Micro changé ✔")}
 function applyMute(sync=true){V.stream?.getAudioTracks().forEach(t=>t.enabled=!V.muted&&!V.deaf);$$("#audios audio").forEach(a=>a.muted=V.deaf);if(sync&&V.chanId){const ch=V.vch.get(V.chanId);if(ch)Promise.resolve(ch.track({uid:S.user.id,peerId:V.peerId,muted:V.muted,deaf:V.deaf})).catch(()=>{})}renderVoicePanel()}
@@ -921,54 +987,168 @@ function endDmCall(notifyPeer){const d=V.dm;if(!d)return;V.dm=null;if(notifyPeer
 function startRing(){stopRing();SND.ring();V.ring=setInterval(SND.ring,2200)}
 function stopRing(){clearInterval(V.ring);V.ring=null}
 
-/* ================= PARAMÈTRES UTILISATEUR ================= */
-async function userSettings(){if(!S.me)return;let devs=[];try{devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="audioinput")}catch{}
-  const me=S.me,fpr=E2E.pub?await keyFingerprint(E2E.pub).catch(()=>""):"",tg=(k,t,sub="")=>`<label class="tgl"><span>${t}${sub?`<br><span class="sub">${sub}</span>`:""}</span><input type="checkbox" data-set="${k}"${S.settings[k]?" checked":""}><i></i></label>`;
-  const l=openLayer("Paramètres",`<section class="card glass-panel"><div class="row">${avHTML(me,"",true)}<div style="flex:1;min-width:0"><b class="${nc(me)}">${esc(me.username)}</b><div class="sub nm">${esc(S.user.email||"")}</div></div><button class="btn sec sm" id="usAv">Changer l'avatar</button></div><label class="f">Nom d'utilisateur</label><div class="row"><input class="in" id="usName" value="${esc(me.username)}" maxlength="32"><button class="btn" id="usSave">Enregistrer</button></div><label class="f">Statut personnalisé</label><div class="row"><input class="in" id="usStatus" value="${esc(me.status||"")}" maxlength="60" placeholder="Qu'est-ce que tu racontes ?"><button class="btn" id="usStatusSave">Enregistrer</button></div></section>
-<section class="card glass-panel"><label class="f">Confidentialité et chiffrement</label><p>${E2E.state==="ready"?"🔒 Chiffrement de bout en bout actif sur cet appareil.":"⚠️ Clés de chiffrement verrouillées sur cet appareil."}</p>${fpr?`<p class="sub" style="margin-top:6px">Empreinte de ta clé : <code>${fpr}</code></p>`:""}<p class="sub" style="margin-top:6px">Tes messages sont chiffrés dans ton navigateur avant l'envoi : la base de données ne stocke que du texte illisible, même pour les administrateurs. Attention : les images envoyées restent hébergées publiquement sur ImgBB, seul leur lien est chiffré.</p><div class="row" style="margin-top:10px;flex-wrap:wrap">${E2E.state!=="ready"?'<button class="btn sm" id="usUnlock">Déverrouiller</button>':""}<button class="btn danger sm" id="usNewKeys">Créer de nouvelles clés</button></div></section>
-<section class="card glass-panel"><label class="f">Apparence et notifications</label>${tg("glass","Effet Liquid Glass","Transparence, flou et reflets sur les panneaux")}${isDesktop?tg("refract","Réfraction liquide","Expérimental : déforme légèrement l'arrière-plan"):""}${tg("sounds","Sons")}${tg("notifs","Notifications","Notification" in window?"Coupées automatiquement en mode « Ne pas déranger »":"Non prises en charge sur cet appareil")}</section>
-<section class="card glass-panel"><label class="f">Micro</label><select class="in" id="usMic"><option value="">Micro par défaut</option>${devs.map(d=>`<option value="${esc(d.deviceId)}"${d.deviceId===S.settings.mic?" selected":""}>${esc(d.label||"Micro "+d.deviceId.slice(0,6))}</option>`).join("")}</select><div class="row" style="margin-top:12px"><button class="btn sec sm" id="usTest">Tester le micro</button><div class="meter"><i id="usMeter"></i></div></div></section>
-${S.isAdmin?'<section class="card glass-panel"><label class="f">Administration</label><button class="btn" id="usAdmin">Ouvrir le panneau admin</button></section>':""}
-<section class="card glass-panel"><label class="f">Compte</label><div class="row" style="flex-wrap:wrap"><button class="btn sec" id="usPwd">Réinitialiser le mot de passe</button><button class="btn danger" id="usOut">Se déconnecter</button></div></section>
-<p class="sub" style="text-align:center;margin-top:18px">Lapid · ${isDesktop?"application de bureau":"web"}</p>`);
-  l.onchange=e=>{const t=e.target;if(t.dataset.set){S.settings[t.dataset.set]=t.checked;LS.set("settings",S.settings);applyLook();if(t.dataset.set==="notifs"&&t.checked)askNotif()}else if(t.id==="usMic"){S.settings.mic=t.value;LS.set("settings",S.settings);switchMic()}};
-  l.onclick=async e=>{const b=e.target.closest("button");if(!b)return;
-    if(b.id==="usSave"){const n=$("#usName",l).value.trim();if(!/^[\w.-]{2,32}$/.test(n))return toast("2 à 32 caractères : lettres, chiffres, . _ -","bad");const{error}=await sb.from("profiles").update({username:n}).eq("id",S.user.id);if(error)return toast(error.code==="23505"?"Ce nom est déjà pris":error.message,"bad");S.me.username=n;toast("Nom mis à jour ✔");renderUserBar();userSettings()}
-    else if(b.id==="usStatusSave")saveStatus($("#usStatus",l).value);
-    else if(b.id==="usAv"){const f=await pickImage(),url=f&&await uploadImage(f);if(!url)return;const{error}=await sb.from("profiles").update({avatar_url:url}).eq("id",S.user.id);if(error)return toast(error.message,"bad");S.me.avatar_url=url;renderUserBar();userSettings();debounce("wallet",loadWallet,500)}
-    else if(b.id==="usTest")micTest(b);
-    else if(b.id==="usUnlock")showUnlock();
-    else if(b.id==="usNewKeys")showNewKeys();
-    else if(b.id==="usAdmin")adminPanel();
-    else if(b.id==="usPwd"){const{error}=await sb.auth.resetPasswordForEmail(S.user.email,{redirectTo:location.origin+location.pathname});error?toast(error.message,"bad"):toast("Email de réinitialisation envoyé ✔")}
-    else if(b.id==="usOut"){if(await confirmBox("Se déconnecter","Tes clés de chiffrement seront retirées de cet appareil. Il faudra ton mot de passe pour te reconnecter.","Se déconnecter"))sb.auth.signOut()}}}
-async function micTest(b){b.disabled=true;let st;try{st=await navigator.mediaDevices.getUserMedia({audio:{deviceId:S.settings.mic?{exact:S.settings.mic}:undefined}})}catch(e){b.disabled=false;return toast("Micro inaccessible : "+e.message,"bad")}
-  const a=ac(),an=a.createAnalyser();an.fftSize=512;a.createMediaStreamSource(st).connect(an);const buf=new Uint8Array(512),bar=$("#usMeter"),end=Date.now()+6000;b.textContent="Parle…";
-  (function loop(){an.getByteTimeDomainData(buf);let m=0;for(const v of buf)m=Math.max(m,Math.abs(v-128));if(bar)bar.style.width=Math.min(100,m*1.6)+"%";if(Date.now()<end&&$("#layer").classList.contains("open"))requestAnimationFrame(loop);else{st.getTracks().forEach(t=>t.stop());b.disabled=false;b.textContent="Tester le micro";if(bar)bar.style.width="0"}})()}
+/* ================= COMPTE : MOT DE PASSE, E-MAIL, MFA ================= */
+async function mfaFactors(){try{const{data}=await sb.auth.mfa.listFactors();return(data?.totp||[]).filter(f=>f.status==="verified")}catch{return[]}}
+function codeModal(title,text,btn,cls,sticky,onOk,onCancel){const m=modal(`<h2>${esc(title)}</h2><p class="sub">${text}</p><label class="f">Code à 6 chiffres</label><input class="in" id="mfaC" inputmode="numeric" maxlength="6" autocomplete="one-time-code" style="letter-spacing:.3em;font-size:18px;text-align:center"><div class="row end"><button class="btn sec" data-x>${sticky?"Se déconnecter":"Annuler"}</button><button class="btn ${cls}" data-ok>${esc(btn)}</button></div>`,sticky),i=$("#mfaC",m);i.focus();
+  const go=async()=>{const code=i.value.replace(/\D/g,"");if(code.length!==6)return toast("Le code doit contenir 6 chiffres","bad");$("[data-ok]",m).disabled=true;try{await onOk(code)}finally{const b=$("[data-ok]",m);if(b)b.disabled=false}};
+  $("[data-ok]",m).onclick=go;i.onkeydown=e=>{if(e.key==="Enter")go()};$("[data-x]",m).onclick=()=>{closeModal();onCancel?.()};return m}
+// Vérification en deux étapes à la connexion (si activée sur le compte)
+async function mfaGate(){try{const{data}=await sb.auth.mfa.getAuthenticatorAssuranceLevel();if(!data||data.nextLevel!=="aal2"||data.currentLevel==="aal2")return true}catch{return true}
+  const fs=await mfaFactors();if(!fs.length)return true;
+  return new Promise(res=>codeModal("Vérification en deux étapes","Entre le code affiché dans ton application d'authentification.","Vérifier","",true,async code=>{const{error}=await sb.auth.mfa.challengeAndVerify({factorId:fs[0].id,code});if(error)return toast("Code incorrect","bad");closeModal();res(true)},()=>res(false)))}
+async function mfaModal(){const fs=await mfaFactors();
+  if(fs.length)return codeModal("Désactiver la double authentification","Entre un code de ton application d'authentification pour confirmer.","Désactiver","danger",false,async code=>{const f=fs[0];let r=await sb.auth.mfa.challengeAndVerify({factorId:f.id,code});if(r.error)return toast("Code incorrect","bad");r=await sb.auth.mfa.unenroll({factorId:f.id});if(r.error)return toast(r.error.message,"bad");closeModal();toast("Double authentification désactivée");refreshSec()});
+  try{const{data:l}=await sb.auth.mfa.listFactors();for(const f of(l?.all||[]).filter(f=>f.status!=="verified"))await sb.auth.mfa.unenroll({factorId:f.id}).catch(()=>{})}catch{}
+  const{data,error}=await sb.auth.mfa.enroll({factorType:"totp",friendlyName:"Lapid "+Date.now().toString(36)});if(error)return toast("Impossible d'activer la double authentification : "+error.message,"bad");
+  const m=codeModal("Activer la double authentification","Scanne ce QR code avec une application d'authentification (Google Authenticator, Authy, 2FAS…), puis entre le code affiché.","Activer","",false,async code=>{const{error:e}=await sb.auth.mfa.challengeAndVerify({factorId:data.id,code});if(e)return toast("Code incorrect","bad");closeModal();toast("🔐 Double authentification activée");refreshSec()},()=>sb.auth.mfa.unenroll({factorId:data.id}).catch(()=>{}));
+  const p=$("p.sub",m);p.insertAdjacentHTML("afterend",`<img class="qr" src="${esc(data.totp.qr_code)}" alt="QR code"><p class="sub" style="text-align:center">Clé manuelle : <code>${esc(data.totp.secret)}</code></p>`)}
+function pwdModal(){const m=modal(`<h2>Modifier ton mot de passe</h2><p class="sub">Tes clés de chiffrement seront automatiquement protégées par le nouveau mot de passe.</p><label class="f">Mot de passe actuel</label><input class="in" type="password" id="pwC" autocomplete="current-password"><label class="f">Nouveau mot de passe</label><input class="in" type="password" id="pwN" autocomplete="new-password"><label class="f">Confirme le nouveau mot de passe</label><input class="in" type="password" id="pwF" autocomplete="new-password"><div class="row end"><button class="btn sec" data-x>Annuler</button><button class="btn" data-ok>Terminé</button></div>`);$("#pwC",m).focus();
+  $("[data-x]",m).onclick=closeModal;
+  $("[data-ok]",m).onclick=async e=>{const cur=$("#pwC",m).value,nw=$("#pwN",m).value,cf=$("#pwF",m).value;if(nw.length<6)return toast("6 caractères minimum","bad");if(nw!==cf)return toast("Les deux mots de passe ne correspondent pas","bad");
+    e.target.disabled=true;try{if(!await verifyPassword(cur))return toast("Mot de passe actuel incorrect","bad");const bk=await getBackup(),j=bk?await openBackup(bk,cur):null;
+      const{error}=await sb.auth.updateUser({password:nw});if(error)return toast(error.message,"bad");
+      if(j)await saveBackup(j,nw).catch(er=>toast("Clés : "+er.message,"bad"));
+      closeModal();toast("Mot de passe modifié ✔"+(bk&&!j?" — tes clés restent protégées par l'ancien mot de passe":""))}finally{e.target.disabled=false}}}
+function mailModal(){const m=modal(`<h2>Modifier l'adresse e-mail</h2><p class="sub">Un lien de confirmation sera envoyé. Le changement ne prend effet qu'après confirmation.</p><label class="f">Nouvelle adresse e-mail</label><input class="in" type="email" id="emN" autocomplete="email"><div class="row end"><button class="btn sec" data-x>Annuler</button><button class="btn" data-ok>Envoyer le lien</button></div>`),i=$("#emN",m);i.focus();
+  $("[data-x]",m).onclick=closeModal;
+  $("[data-ok]",m).onclick=async e=>{const v=i.value.trim();if(!/^\S+@\S+\.\S+$/.test(v))return toast("Adresse invalide","bad");e.target.disabled=true;const{error}=await sb.auth.updateUser({email:v},{emailRedirectTo:location.origin+location.pathname});e.target.disabled=false;if(error)return toast(error.message,"bad");closeModal();toast("Lien de confirmation envoyé ✉️")}}
 
-/* ================= ADMINISTRATION (3 comptes, vérifié côté serveur) ================= */
-async function loadAdmins(){const{data}=await sb.from("lapid_admins").select("user_id");S.admins=new Set((data||[]).map(a=>a.user_id));S.isAdmin=S.admins.has(S.user.id)}
-async function adminPanel(){if(!S.isAdmin)return toast("Accès réservé aux administrateurs","bad");openLayer("Administration",'<div class="load">Chargement…</div>');
-  const[st,us,sv]=await Promise.all([sb.rpc("lapid_admin_stats"),sb.rpc("lapid_admin_users"),sb.rpc("lapid_admin_servers")]);const err=st.error||us.error||sv.error;if(err){closeLayer();return toast(err.message,"bad")}
-  const s=st.data||{},users=us.data||[],servers=sv.data||[],stat=(n,l)=>`<div class="stat"><b>${n??0}</b><span>${l}</span></div>`,fmt=d=>d?new Date(d).toLocaleDateString("fr-FR"):"—";
-  const L=openLayer("Administration",`<p class="sub" style="margin-top:6px">Visible uniquement par les comptes administrateurs (contrôle fait par la base de données). Le contenu des messages est chiffré : même les admins ne peuvent pas le lire.</p>
-<section class="card glass-panel"><label class="f" style="margin-top:0">Vue d'ensemble</label><div class="stats">${stat(s.users,"Utilisateurs")}${stat(s.messages,"Messages")}${stat(s.messages_24h,"Messages (24 h)")}${stat(s.encrypted,"Chiffrés 🔒")}${stat(s.plaintext,"En clair ⚠️")}${stat(s.e2e_users,"Comptes avec clés")}${stat(s.servers,"Serveurs")}${stat(s.dms,"Conversations privées")}${stat(s.friendships,"Amitiés")}${stat(s.bans,"Bannis")}</div></section>
-<section class="card glass-panel"><label class="f" style="margin-top:0">Sécurité</label>${s.plaintext?`<p>${s.plaintext} ancien(s) message(s) sont encore stockés en clair. Ils sont chiffrés automatiquement quand leur auteur se reconnecte. Tu peux aussi les supprimer définitivement.</p><button class="btn danger sm" data-adm="purge" style="margin-top:10px">Supprimer les messages en clair</button>`:"<p>✅ Aucun message stocké en clair.</p>"}</section>
-<section class="card glass-panel"><label class="f" style="margin-top:0">Annonce officielle</label><p class="sub">Publiée dans « Lapid OFFICIEL » pour tous les utilisateurs (publique, non chiffrée).</p><textarea class="in" id="admAnn" rows="3" maxlength="4000" style="margin-top:8px"></textarea><div class="row end"><button class="btn" data-adm="ann">Publier</button></div></section>
-<section class="card glass-panel"><label class="f" style="margin-top:0">Utilisateurs — ${users.length}</label><div class="tblWrap"><table class="tbl"><tr><th>Utilisateur</th><th>Email</th><th>Inscrit</th><th>Dernière connexion</th><th>Msg</th><th>Orbes</th><th></th></tr>${users.map(u=>`<tr><td><div class="row">${avHTML({id:u.id,username:u.username||"?",avatar_url:u.avatar_url},"s")}<span>${esc(u.username||"—")}${u.is_admin?'<span class="tag">ADMIN</span>':""}${u.banned?'<span class="tag" style="background:var(--bad);color:#fff">BANNI</span>':""}${u.e2e?" 🔒":""}</span></div></td><td>${esc(u.email||"")}</td><td>${fmt(u.created_at)}</td><td>${fmt(u.last_sign_in_at)}</td><td>${u.msgs}</td><td>${u.orbs}</td><td><button class="ib" data-adm="user" data-u="${esc(u.id)}" title="Actions">${ic("dots",18)}</button></td></tr>`).join("")}</table></div></section>
-<section class="card glass-panel"><label class="f" style="margin-top:0">Serveurs — ${servers.length}</label><div class="tblWrap"><table class="tbl"><tr><th>Serveur</th><th>Propriétaire</th><th>Membres</th><th>Salons</th><th>Msg</th><th>Créé</th><th></th></tr>${servers.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.owner_name||"—")}</td><td>${x.members}</td><td>${x.channels}</td><td>${x.msgs}</td><td>${fmt(x.created_at)}</td><td><button class="btn danger sm" data-adm="delsrv" data-id="${esc(x.id)}" data-n="${esc(x.name)}">Supprimer</button></td></tr>`).join("")}</table></div></section>`);
-  L.onclick=async e=>{const b=e.target.closest("[data-adm]");if(!b)return;const a=b.dataset.adm;
-    if(a==="user"){const u=users.find(x=>x.id===b.dataset.u);if(!u)return;const r=b.getBoundingClientRect(),it=[];
-      if(!u.is_admin)it.push(u.banned?{t:"Débannir",f:()=>admRpc("lapid_admin_unban",{p_user:u.id},"Utilisateur débanni")}:{t:"Bannir…",d:1,f:async()=>{const reason=await ask("Bannir "+(u.username||""),"Raison du bannissement","","Bannir");if(reason)admRpc("lapid_admin_ban",{p_user:u.id,p_reason:reason},"Utilisateur banni")}});
-      it.push({t:"Donner / retirer des orbes…",f:async()=>{const v=await ask("Orbes","Montant (négatif pour retirer)","100","Valider");const n=parseInt(v,10);if(n)admRpc("lapid_admin_grant_orbs",{p_user:u.id,p_amount:n},"Orbes mis à jour")}});
-      it.push({t:"Réinitialiser avatar et statut",f:()=>admRpc("lapid_admin_reset_profile",{p_user:u.id},"Profil réinitialisé")});
-      it.push({t:"Supprimer tous ses messages",d:1,f:async()=>{if(await confirmBox("Supprimer les messages",`Tous les messages de ${u.username||"cet utilisateur"} seront supprimés définitivement.`,"Supprimer"))admRpc("lapid_admin_delete_user_messages",{p_user:u.id},"Messages supprimés")}});
-      showCtx(r.left-230,r.bottom+4,it)}
-    else if(a==="purge"){if(await confirmBox("Supprimer les messages en clair",`${s.plaintext} message(s) seront définitivement supprimés.`,"Supprimer"))admRpc("lapid_admin_purge_plaintext",{},"Messages en clair supprimés")}
-    else if(a==="delsrv"){if(await confirmBox("Supprimer le serveur",`« ${b.dataset.n} » et tous ses messages seront supprimés.`,"Supprimer"))admRpc("lapid_admin_delete_server",{p_server:b.dataset.id},"Serveur supprimé")}
-    else if(a==="ann"){const t=$("#admAnn"),v=t.value.trim();if(!v)return;const{error}=await sb.from("lapid_announcements").insert({content:v});if(error)return toast(error.message,"bad");t.value="";toast("Annonce publiée ✔");await loadAnn();renderHomeAll()}}}
-async function admRpc(fn,args,ok){const{data,error}=await sb.rpc(fn,args);if(error)return toast(error.message,"bad");toast(ok+(typeof data==="number"?` (${data})`:""));adminPanel()}
+/* ================= FENÊTRE DE PARAMÈTRES (utilisateur & admin) ================= */
+const SET={kind:null,sec:null,anchor:null,tok:0};
+const sRow=(l,v,b="",sub="")=>`<div class="sRow"><div class="lab">${l}${sub?`<small>${sub}</small>`:""}</div>${v?`<div class="val">${v}</div>`:""}${b}</div>`;
+const tgl=(k,t,sub="")=>`<label class="tgl"><span>${t}${sub?`<br><span class="sub">${sub}</span>`:""}</span><input type="checkbox" data-set="${k}"${S.settings[k]?" checked":""}><i></i></label>`;
+function userNav(){return[
+  {items:[{id:"account",i:"user",l:"Compte",subs:[["acc-info","Infos du compte"],["acc-sec","Mot de passe et sécurité"],["acc-status","Statut du compte"]]},{id:"profile",i:"edit",l:"Profils"},{id:"privacy",i:"lock",l:"Données et confidentialité"},{id:"notifs",i:"bell",l:"Notifications"}]},
+  {t:"Paramètres de l'application",items:[{id:"voice",i:"mic",l:"Voix et audio"},{id:"look",i:"palette",l:"Apparence"}]},
+  {t:"Lapid",items:[{id:"#shop",i:"shop",l:"Boutique"},{id:"#quests",i:"quest",l:"Quêtes"},...(S.isAdmin?[{id:"#admin",i:"shield",l:"Administration"}]:[])]},
+  {items:[{id:"#logout",i:"logout",l:"Se déconnecter",d:1}]}]}
+const adminNav=()=>[{t:"Administration",items:[{id:"overview",i:"chart",l:"Vue d'ensemble"},{id:"users",i:"members",l:"Utilisateurs"},{id:"servers",i:"grid",l:"Serveurs"},{id:"quests",i:"quest",l:"Quêtes"},{id:"shop",i:"shop",l:"Boutique"},{id:"ann",i:"mega",l:"Annonces"}]},{items:[{id:"#user",i:"back",l:"Paramètres utilisateur"}]}];
+function navHTML(){const q=($("#sSearch")?.value||"").trim().toLowerCase(),groups=SET.kind==="admin"?adminNav():userNav();
+  return groups.map(g=>{const its=g.items.filter(i=>!q||i.l.toLowerCase().includes(q)||(i.subs||[]).some(s=>s[1].toLowerCase().includes(q)));if(!its.length)return"";
+    return(g.t?`<div class="sGrp">${esc(g.t)}</div>`:'<div class="sSep"></div>')+its.map(i=>`<button class="sNavI${SET.sec===i.id?" on":""}${i.d?" d":""}" data-nav="${i.id}">${ic(i.i,20)}<span>${esc(i.l)}</span></button>`+(i.subs&&(SET.sec===i.id||q)?`<div class="sSubs">${i.subs.map(s=>`<button class="sSub${SET.sec===i.id&&SET.anchor===s[0]?" on":""}" data-nav="${i.id}" data-anchor="${s[0]}">${esc(s[1])}</button>`).join("")}</div>`:"")).join("")}).join("")}
+function openShell(kind,sec){if(kind==="admin"&&!S.isAdmin)return toast("Accès réservé aux administrateurs","bad");closeLayer();hideCtx();SET.kind=kind;SET.sec=null;const el=$("#settings"),me=S.me;
+  el.innerHTML=`<aside class="sNav">${kind==="admin"?`<div class="sHead"><div class="av official" style="width:52px;height:52px;font-size:20px">L</div><div class="nm"><b>Administration</b><small>Réservé aux admins</small></div></div>`:`<div class="sHead">${avHTML(me,"",true)}<div class="nm"><b class="${nc(me)}">${esc(me.username)}</b><a href="#" data-nav="profile">Modifier les profils ${ic("edit",13)}</a></div></div>`}<div class="sSearch">${ic("search",16)}<input id="sSearch" placeholder="Rechercher" autocomplete="off"></div><div id="sNavList"></div></aside><section class="sMain"><header class="sTop"><button class="ib back2" data-sa="back" title="Retour">${ic("back")}</button><span class="t" id="sTitle"></span><button class="ib" data-sa="close" title="Fermer (Échap)">${ic("x")}</button></header><div class="sScroll" id="sScroll"><div class="sInner" id="sInner"></div></div></section>`;
+  el.classList.remove("hidden");navShell(sec||(kind==="admin"?"overview":"account"))}
+function closeShell(){if(SET.kind===null)return;SET.kind=null;SET.tok++;const el=$("#settings");el.classList.add("hidden");el.innerHTML=""}
+async function navShell(id,anchor){
+  if(id.startsWith("#")){const k=id.slice(1);if(k==="shop"||k==="quests"){closeShell();openHome(k)}else if(k==="admin")openShell("admin","overview");else if(k==="user")openShell("user","account");else if(k==="logout"){if(await confirmBox("Se déconnecter","Tes clés de chiffrement seront retirées de cet appareil. Il faudra ton mot de passe pour te reconnecter.","Se déconnecter"))sb.auth.signOut()}return}
+  const R=SET.kind==="admin"?ADM_SEC:USER_SEC,sec=R[id];if(!sec)return;const same=SET.sec===id&&anchor;
+  SET.sec=id;SET.anchor=anchor||null;$("#settings").classList.add("showContent");$("#sNavList").innerHTML=navHTML();$("#sTitle").textContent=sec.t;
+  if(!same){const tok=++SET.tok;$("#sInner").innerHTML='<div class="load">Chargement…</div>';let h;try{h=await sec.r()}catch(e){h=`<p class="empty">Erreur : ${esc(e.message)}</p>`}if(tok!==SET.tok||SET.kind===null)return;$("#sInner").innerHTML=h;$("#sScroll").scrollTop=0}
+  if(anchor)$("#"+anchor)?.scrollIntoView({block:"start",behavior:same?"smooth":"auto"})}
+async function refreshSec(){if(SET.kind===null||!SET.sec)return;const sc=$("#sScroll")?.scrollTop||0,R=SET.kind==="admin"?ADM_SEC:USER_SEC,tok=++SET.tok;let h;try{h=await R[SET.sec].r()}catch(e){h=`<p class="empty">Erreur : ${esc(e.message)}</p>`}if(tok!==SET.tok||SET.kind===null)return;$("#sInner").innerHTML=h;$("#sScroll").scrollTop=sc}
+/* --- sections utilisateur --- */
+const USER_SEC={
+  account:{t:"Compte",r:async()=>{const me=S.me,em=S.user.email||"",at=em.indexOf("@"),masked=at>0?"*".repeat(Math.min(12,Math.max(4,at)))+em.slice(at):em,mf=(await mfaFactors()).length>0,since=S.user.created_at?new Date(S.user.created_at).toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"}):"—";
+    return `<h2 class="sTitle" id="acc-info">Infos du compte</h2>`
+      +sRow("Nom d'utilisateur",esc(me.username),'<button class="sBtn" data-sa="editName">Modifier</button>')
+      +sRow("E-mail",`<span id="mailV">${esc(masked)}</span> <a href="#" data-sa="showMail">Afficher</a>`,'<button class="sBtn" data-sa="editMail">Modifier</button>')
+      +sRow("Membre depuis",esc(since))
+      +`<div class="shr"></div><h2 class="sTitle" id="acc-sec">Mot de passe et sécurité</h2>`
+      +sRow("Mot de passe","",'<button class="sBtn" data-sa="editPwd">Modifier</button>',"Tes clés de chiffrement sont protégées par ce mot de passe.")
+      +sRow("Authentification multi-facteurs",`<button class="sLink" data-sa="mfa">${mf?"Activé":"Désactivé"} ${ic("chevR",22)}</button>`,"","Un code à 6 chiffres sera demandé à chaque connexion.")
+      +sRow("Sessions","",'<button class="sBtn" data-sa="signOutAll">Déconnecter tous les appareils</button>',"Ferme ta session partout, y compris ici.")
+      +`<div class="shr"></div><h2 class="sTitle" id="acc-status">Statut du compte</h2><div class="sCard okc"><b>✓ Ton compte est en règle</b><p class="sub" style="margin-top:4px">Aucune restriction n'est appliquée à ton compte.${S.isAdmin?" Tu fais partie de l'équipe Lapid (administrateur).":""}</p></div>`}},
+  profile:{t:"Profils",r:async()=>{const me=S.me;return `<h2 class="sTitle">Profils</h2><div class="row" style="align-items:flex-start;gap:32px;flex-wrap:wrap"><div style="flex:1;min-width:260px">
+    <label class="f" style="margin-top:0">Avatar</label><div class="row"><button class="btn sm" data-sa="avatar">Changer l'avatar</button>${me.avatar_url?'<button class="btn sec sm" data-sa="avatarDel">Retirer</button>':""}</div>
+    <label class="f">Statut personnalisé</label><input class="in" id="pfStatus" maxlength="60" value="${esc(me.status||"")}" placeholder="Qu'est-ce que tu racontes ?">
+    <label class="f">À propos de moi</label><textarea class="in" id="pfBio" rows="4" maxlength="190" placeholder="Parle un peu de toi…">${esc(me.bio||"")}</textarea>
+    <div class="row end"><button class="btn" data-sa="saveProfile">Enregistrer</button></div>
+    <label class="f">Cosmétiques</label><p class="sub">Couleur de pseudo, décoration d'avatar et bannière s'équipent dans la <a href="#" data-nav="#shop">Boutique</a>.</p></div>
+    <div class="pPrev"><div class="banner${bnCls(me)}"></div>${avHTML(me,"pav")}<div style="padding:8px 16px 16px"><b class="${nc(me)}" style="font-size:18px">${esc(me.username)}</b><p class="sub">${esc(me.status||ST_LABEL[myStatus()])}</p>${me.bio?`<p style="margin-top:8px;white-space:pre-wrap">${esc(me.bio)}</p>`:""}</div></div></div>`}},
+  privacy:{t:"Données et confidentialité",r:async()=>{const fpr=E2E.pub?await keyFingerprint(E2E.pub).catch(()=>""):"";return `<h2 class="sTitle">Chiffrement de bout en bout</h2><div class="sCard${E2E.state==="ready"?" okc":""}"><b>${E2E.state==="ready"?"🔒 Actif sur cet appareil":"⚠️ Clés verrouillées sur cet appareil"}</b>${fpr?`<p class="sub" style="margin-top:6px">Empreinte de ta clé : <code>${fpr}</code></p>`:""}</div><p class="sub" style="margin-top:12px">Tes messages sont chiffrés dans ton navigateur avant l'envoi : la base de données ne stocke que du texte illisible, même pour les administrateurs.</p>`
+    +(E2E.state!=="ready"?sRow("Déverrouiller mes clés","",'<button class="sBtn" data-sa="unlock">Déverrouiller</button>',"Avec ton mot de passe Lapid."):"")
+    +sRow("Créer de nouvelles clés","",'<button class="sBtn danger" data-sa="newKeys">Recommencer</button>',"Tes anciens messages privés deviendront illisibles pour toi.")
+    +`<div class="shr"></div><h2 class="sTitle">Ce qui n'est pas chiffré</h2><p class="sub">Les images envoyées restent hébergées publiquement sur ImgBB (seul leur lien est chiffré). Ton nom, ton avatar, ton statut, ta bio et les annonces officielles sont publics.</p>`}},
+  notifs:{t:"Notifications",r:async()=>{const perm="Notification" in window?{granted:"Autorisées",denied:"Bloquées par le navigateur",default:"Pas encore demandées"}[Notification.permission]:"Non prises en charge";return `<h2 class="sTitle">Notifications</h2>`+tgl("notifs","Notifications de bureau","Coupées automatiquement en mode « Ne pas déranger »")+tgl("sounds","Sons","Nouveaux messages, appels, entrée et sortie du vocal")+sRow("État des autorisations",esc(perm),'<button class="sBtn" data-sa="notifTest">Tester</button>')}},
+  voice:{t:"Voix et audio",r:async()=>{let devs=[];try{devs=await navigator.mediaDevices.enumerateDevices()}catch{}const ins=devs.filter(d=>d.kind==="audioinput"&&d.deviceId&&d.deviceId!=="default"),outs=devs.filter(d=>d.kind==="audiooutput"&&d.deviceId&&d.deviceId!=="default"),sink="setSinkId" in HTMLMediaElement.prototype;
+    return `<h2 class="sTitle">Voix et audio</h2><div class="g2"><div><label class="f" style="margin-top:0">Périphérique d'entrée</label><select class="in" id="usMic"><option value="">Micro par défaut</option>${ins.map((d,i)=>`<option value="${esc(d.deviceId)}"${d.deviceId===S.settings.mic?" selected":""}>${esc(d.label||"Micro "+(i+1))}</option>`).join("")}</select></div><div><label class="f" style="margin-top:0">Périphérique de sortie</label><select class="in" id="usOut"${sink?"":" disabled"}><option value="">Sortie par défaut</option>${outs.map((d,i)=>`<option value="${esc(d.deviceId)}"${d.deviceId===S.settings.out?" selected":""}>${esc(d.label||"Sortie "+(i+1))}</option>`).join("")}</select></div></div>
+    <label class="f">Test du micro</label><div class="row"><button class="btn sec sm" data-sa="micTest">Tester le micro</button><div class="meter"><i id="usMeter"></i></div></div><div class="shr"></div>`+tgl("ns","Suppression du bruit et de l'écho","Recommandé, sauf si tu utilises un micro de studio")}},
+  look:{t:"Apparence",r:async()=>`<h2 class="sTitle">Apparence</h2>`+tgl("glass","Effet Liquid Glass","Transparence et flou sur les menus et fenêtres")+(isDesktop?tgl("refract","Réfraction liquide","Expérimental : déforme légèrement l'arrière-plan"):"")+tgl("compact","Mode compact","Affiche plus de messages à l'écran")+`<label class="f">Taille du texte</label><select class="in" data-set="fs" style="max-width:220px">${[13,14,15,16,17].map(n=>`<option value="${n}"${+S.settings.fs===n?" selected":""}>${n} px${n===14?" (par défaut)":""}</option>`).join("")}</select><p class="sub" style="margin-top:24px">Lapid · ${isDesktop?"application de bureau":"web"} · v4</p>`}};
+/* --- sections admin (droits vérifiés par la base de données) --- */
+const ADM={users:[],servers:[],quests:[],stats:{}};
+const METRICS={messages:"Messages envoyés",friends:"Nombre d'amis",servers:"Serveurs rejoints",servers_owned:"Serveurs créés",avatar:"Photo de profil ajoutée (1)",custom_status:"Statut personnalisé défini (1)",dms:"Conversations privées",account_days:"Ancienneté du compte (jours)"};
+function usersRows(q){q=(q||"").toLowerCase();return`<tr><th>Utilisateur</th><th>Email</th><th>Inscrit</th><th>Dernière connexion</th><th>Msg</th><th>Orbes</th><th></th></tr>`+ADM.users.filter(u=>!q||(u.username||"").toLowerCase().includes(q)||(u.email||"").toLowerCase().includes(q)).map(u=>`<tr><td><div class="row">${avHTML({id:u.id,username:u.username||"?",avatar_url:u.avatar_url},"s")}<span>${esc(u.username||"—")}${u.is_admin?'<span class="tag">ADMIN</span>':""}${u.banned?'<span class="tag" style="background:var(--bad);color:#fff">BANNI</span>':""}${u.e2e?" 🔒":""}</span></div></td><td class="selectable">${esc(u.email||"")}</td><td>${fmtDate(u.created_at)}</td><td>${fmtDate(u.last_sign_in_at)}</td><td>${u.msgs}</td><td>${u.orbs}</td><td><button class="ib" data-sa="admUser" data-u="${esc(u.id)}" title="Actions">${ic("dots",18)}</button></td></tr>`).join("")}
+const ADM_SEC={
+  overview:{t:"Vue d'ensemble",r:async()=>{const{data:s,error}=await sb.rpc("lapid_admin_stats");if(error)throw error;ADM.stats=s||{};const st=(n,l)=>`<div class="stat"><b>${n??0}</b><span>${l}</span></div>`;
+    return `<h2 class="sTitle">Vue d'ensemble</h2><p class="sub" style="margin-bottom:14px">Visible uniquement par les administrateurs (contrôle fait par la base de données). Le contenu des messages est chiffré : même les admins ne peuvent pas le lire.</p><div class="stats">${st(s.users,"Utilisateurs")}${st(s.messages,"Messages")}${st(s.messages_24h,"Messages (24 h)")}${st(s.encrypted,"Chiffrés 🔒")}${st(s.plaintext,"En clair ⚠️")}${st(s.e2e_users,"Comptes avec clés")}${st(s.servers,"Serveurs")}${st(s.dms,"Conversations privées")}${st(s.friendships,"Amitiés")}${st(s.bans,"Bannis")}</div>
+    <div class="shr"></div><h2 class="sTitle">Sécurité</h2>${s.plaintext?`<div class="sCard"><p>${s.plaintext} ancien(s) message(s) sont encore stockés en clair. Ils sont chiffrés automatiquement quand leur auteur se reconnecte. Tu peux aussi les supprimer définitivement.</p><button class="btn danger sm" data-sa="purge" style="margin-top:10px">Supprimer les messages en clair</button></div>`:'<div class="sCard okc">✅ Aucun message stocké en clair.</div>'}`}},
+  users:{t:"Utilisateurs",r:async()=>{const{data,error}=await sb.rpc("lapid_admin_users");if(error)throw error;ADM.users=data||[];return `<h2 class="sTitle">Utilisateurs — ${ADM.users.length}</h2><input class="in" id="admQ" placeholder="Rechercher un nom ou un e-mail" autocomplete="off"><div class="tblWrap"><table class="tbl" id="admUsers">${usersRows("")}</table></div>`}},
+  servers:{t:"Serveurs",r:async()=>{const{data,error}=await sb.rpc("lapid_admin_servers");if(error)throw error;ADM.servers=data||[];return `<h2 class="sTitle">Serveurs — ${ADM.servers.length}</h2><div class="tblWrap"><table class="tbl"><tr><th>Serveur</th><th>Propriétaire</th><th>Membres</th><th>Salons</th><th>Msg</th><th>Créé</th><th></th></tr>${ADM.servers.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.owner_name||"—")}</td><td>${x.members}</td><td>${x.channels}</td><td>${x.msgs}</td><td>${fmtDate(x.created_at)}</td><td><button class="btn danger sm" data-sa="delSrv" data-id="${esc(x.id)}" data-n="${esc(x.name)}">Supprimer</button></td></tr>`).join("")}</table></div>`}},
+  quests:{t:"Quêtes",r:async()=>{const{data,error}=await sb.from("lapid_quest_list").select("*").order("sort").order("created_at");if(error)throw error;ADM.quests=data||[];const now=Date.now();
+    return `<div class="row" style="margin-bottom:8px"><h2 class="sTitle" style="flex:1;margin:0">Quêtes — ${ADM.quests.length}</h2><button class="btn" data-sa="questNew">+ Nouvelle quête</button></div><p class="sub">Les quêtes actives apparaissent dans l'onglet Quêtes de tout le monde. La progression est calculée par la base de données : impossible de tricher depuis le navigateur.</p>`
+      +(ADM.quests.map(q=>{const ended=q.ends_at&&new Date(q.ends_at)<now,st=!q.active?'<span class="chip">Désactivée</span>':ended?'<span class="chip">Terminée</span>':'<span class="chip on">Active</span>';
+        return `<div class="aRow${q.active&&!ended?"":" off"}"><div style="flex:1;min-width:0"><b>${esc(q.name)}</b>${st}<div class="sub">${esc(q.description||"")}</div><div class="sub" style="margin-top:4px">${esc(METRICS[q.metric]||q.metric)} ≥ ${q.target} · <span class="orbs">${ic("orb",12)}${q.reward}</span>${q.ends_at?" · fin le "+new Date(q.ends_at).toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"}):""} · <code>${esc(q.id)}</code></div></div><button class="sBtn" data-sa="questEdit" data-id="${esc(q.id)}">Modifier</button><button class="ib red" data-sa="questDel" data-id="${esc(q.id)}" title="Supprimer">${ic("x",18)}</button></div>`}).join("")||'<p class="empty">Aucune quête.</p>')}},
+  shop:{t:"Boutique",r:async()=>{await loadShop();return `<div class="row" style="margin-bottom:8px"><h2 class="sTitle" style="flex:1;margin:0">Boutique — ${S.shop.length} articles</h2><button class="btn" data-sa="shopNew">+ Nouvel article</button></div><p class="sub">Les prix sont en orbes. Masquer un article le retire de la vente sans l'enlever à ceux qui l'ont. Le supprimer rembourse automatiquement ses acheteurs.</p>`
+    +["color","deco","banner"].map(k=>`<h3 style="margin-top:22px">${KIND[k]}</h3><div class="grid">${S.shop.filter(i=>i.kind===k).map(i=>`<div class="shopCard${i.active?"":" off"}">${previewHTML(k,i.id)}<b>${esc(i.name)}</b><span class="sub"><span class="orbs">${ic("orb",12)}${i.price}</span> · ${i.active?"En vente":"Masqué"}</span><div class="row"><button class="sBtn" data-sa="shopEdit" data-id="${esc(i.id)}">Modifier</button><button class="ib red" data-sa="shopDel" data-id="${esc(i.id)}" title="Supprimer">${ic("x",18)}</button></div></div>`).join("")||'<p class="sub">Aucun article.</p>'}</div>`).join("")}},
+  ann:{t:"Annonces",r:async()=>{await loadAnn();return `<h2 class="sTitle">Annonces officielles</h2><p class="sub">Publiées dans « Lapid OFFICIEL » pour tous les utilisateurs. Elles sont publiques et non chiffrées.</p><textarea class="in" id="admAnn" rows="4" maxlength="4000" style="margin-top:12px" placeholder="Écris ton annonce… (markdown accepté)"></textarea><div class="row end"><button class="btn" data-sa="annPost">Publier</button></div><div class="shr"></div>`
+    +(S.ann.map(a=>`<div class="aRow"><div style="flex:1;min-width:0"><div class="sub">${when(new Date(a.created_at))}</div><div class="body">${md(a.content)}</div></div><button class="ib red" data-sa="annDel" data-id="${esc(a.id)}" title="Supprimer">${ic("x",18)}</button></div>`).join("")||'<p class="empty">Aucune annonce.</p>')}}};
+async function admRpc(fn,args,ok){const{data,error}=await sb.rpc(fn,args);if(error)return toast(error.message,"bad");toast(ok+(typeof data==="number"?` (${data})`:""));refreshSec()}
+function questForm(q){const isNew=!q;q=q||{id:"",name:"",description:"",metric:"messages",target:1,reward:100,active:true,ends_at:null,sort:(ADM.quests.length+1)*10};
+  const m=modal(`<h2>${isNew?"Nouvelle quête":"Modifier la quête"}</h2>${isNew?`<label class="f">Identifiant</label><input class="in" id="qId" placeholder="ex. bavard_2" maxlength="40"><p class="sub">Minuscules, chiffres, _ ou -. Ne peut plus être changé ensuite.</p>`:`<p class="sub">Identifiant : <code>${esc(q.id)}</code></p>`}
+  <label class="f">Nom</label><input class="in" id="qName" maxlength="60" value="${esc(q.name)}">
+  <label class="f">Description</label><input class="in" id="qDesc" maxlength="200" value="${esc(q.description||"")}">
+  <div class="g2"><div><label class="f">Objectif mesuré</label><select class="in" id="qMetric">${Object.entries(METRICS).map(([k,l])=>`<option value="${k}"${q.metric===k?" selected":""}>${esc(l)}</option>`).join("")}</select></div><div><label class="f">Valeur à atteindre</label><input class="in" type="number" min="1" max="1000000" id="qTarget" value="${q.target}"></div></div>
+  <div class="g2"><div><label class="f">Récompense (orbes)</label><input class="in" type="number" min="0" max="1000000" id="qReward" value="${q.reward}"></div><div><label class="f">Ordre d'affichage</label><input class="in" type="number" id="qSort" value="${q.sort}"></div></div>
+  <label class="f">Date de fin (optionnelle)</label><input class="in" type="datetime-local" id="qEnd" value="${q.ends_at?toLocalInput(q.ends_at):""}">
+  <label class="tgl"><span>Active<br><span class="sub">Décochée : la quête disparaît de l'onglet Quêtes.</span></span><input type="checkbox" id="qActive"${q.active?" checked":""}><i></i></label>
+  <div class="row end"><button class="btn sec" data-x>Annuler</button><button class="btn" data-ok>${isNew?"Créer":"Enregistrer"}</button></div>`),v=id=>$("#"+id,m);v(isNew?"qId":"qName").focus();
+  $("[data-x]",m).onclick=closeModal;
+  $("[data-ok]",m).onclick=async e=>{const end=v("qEnd").value,row={name:v("qName").value.trim(),description:v("qDesc").value.trim(),metric:v("qMetric").value,target:parseInt(v("qTarget").value,10),reward:parseInt(v("qReward").value,10),sort:parseInt(v("qSort").value,10)||0,active:v("qActive").checked,ends_at:end?new Date(end).toISOString():null};
+    if(!row.name)return toast("Donne un nom à la quête","bad");if(!(row.target>=1))return toast("La valeur à atteindre doit être au moins 1","bad");if(!(row.reward>=0))return toast("Récompense invalide","bad");
+    let r;e.target.disabled=true;if(isNew){const id=v("qId").value.trim().toLowerCase();if(!/^[a-z0-9_-]{2,40}$/.test(id)){e.target.disabled=false;return toast("Identifiant invalide (2 à 40 caractères : a-z, 0-9, _ ou -)","bad")}r=await sb.from("lapid_quest_list").insert({id,...row})}else r=await sb.from("lapid_quest_list").update(row).eq("id",q.id);
+    e.target.disabled=false;if(r.error)return toast(r.error.code==="23505"?"Cet identifiant existe déjà":r.error.message,"bad");closeModal();toast(isNew?"Quête créée ✔":"Quête mise à jour ✔");refreshSec();loadWallet()}}
+function shopForm(it){const isNew=!it;it=it||{id:"",kind:"color",name:"",price:200,sort:(S.shop.length+1)*10,active:true,style:{c1:"#ff7900"}};const s=it.style||{};
+  const m=modal(`<h2>${isNew?"Nouvel article":"Modifier l'article"}</h2>${isNew?`<label class="f">Identifiant</label><input class="in" id="shId" placeholder="ex. c-lave" maxlength="40"><p class="sub">Minuscules, chiffres, _ ou -. Ne peut plus être changé ensuite.</p>`:`<p class="sub">Identifiant : <code>${esc(it.id)}</code></p>`}
+  <div class="g2"><div><label class="f">Type</label><select class="in" id="shKind"${isNew?"":" disabled"}>${Object.entries(KIND).map(([k,l])=>`<option value="${k}"${it.kind===k?" selected":""}>${l}</option>`).join("")}</select></div><div><label class="f">Nom</label><input class="in" id="shName" maxlength="40" value="${esc(it.name)}"></div></div>
+  <div class="g2"><div><label class="f">Prix (orbes)</label><input class="in" type="number" min="0" max="1000000" id="shPrice" value="${it.price}"></div><div><label class="f">Ordre d'affichage</label><input class="in" type="number" id="shSort" value="${it.sort}"></div></div>
+  <label class="f">Couleurs</label><div class="colRow"><label>1 <input type="color" id="shC1" value="${HEX.test(s.c1||"")?s.c1:"#ff7900"}"></label><label><input type="checkbox" id="shC2on"${s.c2?" checked":""}> 2 <input type="color" id="shC2" value="${HEX.test(s.c2||"")?s.c2:"#7a2cff"}"></label><label><input type="checkbox" id="shC3on"${s.c3?" checked":""}> 3 <input type="color" id="shC3" value="${HEX.test(s.c3||"")?s.c3:"#2fb8ff"}"></label></div><p class="sub" style="margin-top:4px">Plusieurs couleurs = dégradé (la couleur 3 nécessite la 2).</p>
+  <label class="f">Effet</label><select class="in" id="shFx"><option value="none">Aucun</option><option value="glow"${s.fx==="glow"?" selected":""}>Lueur</option><option value="pulse"${s.fx==="pulse"?" selected":""}>Pulsation</option></select>
+  <label class="tgl"><span>En vente<br><span class="sub">Décoché : masqué de la boutique, ceux qui l'ont le gardent.</span></span><input type="checkbox" id="shActive"${it.active?" checked":""}><i></i></label>
+  <label class="f">Aperçu</label><div class="shPrev" id="shPrev"></div>
+  <div class="row end"><button class="btn sec" data-x>Annuler</button><button class="btn" data-ok>${isNew?"Créer":"Enregistrer"}</button></div>`),v=id=>$("#"+id,m);
+  const style=()=>{const o={c1:v("shC1").value};if(v("shC2on").checked){o.c2=v("shC2").value;if(v("shC3on").checked)o.c3=v("shC3").value}const fx=v("shFx").value;if(fx!=="none")o.fx=fx;return o};
+  const upd=()=>{const k=v("shKind").value;let st=$("#shPrevCss");if(!st){st=document.createElement("style");st.id="shPrevCss";document.head.append(st)}st.textContent=itemRules({kind:k,style:style()},"zz-prev");v("shPrev").innerHTML=previewHTML(k,"zz-prev")};
+  m.addEventListener("input",upd);m.addEventListener("change",upd);upd();
+  $("[data-x]",m).onclick=closeModal;
+  $("[data-ok]",m).onclick=async e=>{const row={name:v("shName").value.trim(),price:parseInt(v("shPrice").value,10),sort:parseInt(v("shSort").value,10)||0,active:v("shActive").checked,style:style()};
+    if(!row.name)return toast("Donne un nom à l'article","bad");if(!(row.price>=0))return toast("Prix invalide","bad");
+    let r;e.target.disabled=true;if(isNew){const id=v("shId").value.trim().toLowerCase();if(!/^[a-z0-9_-]{2,40}$/.test(id)){e.target.disabled=false;return toast("Identifiant invalide (2 à 40 caractères : a-z, 0-9, _ ou -)","bad")}r=await sb.from("lapid_shop_items").insert({id,kind:v("shKind").value,...row})}else r=await sb.from("lapid_shop_items").update(row).eq("id",it.id);
+    e.target.disabled=false;if(r.error)return toast(r.error.code==="23505"?"Cet identifiant existe déjà":r.error.message,"bad");closeModal();toast(isNew?"Article créé ✔":"Article mis à jour ✔");refreshSec()}}
+/* --- actions des paramètres (data-sa) --- */
+const SA={
+  back:()=>$("#settings").classList.remove("showContent"),
+  close:closeShell,
+  editName:async()=>{const n=await ask("Modifier le nom d'utilisateur","Nom d'utilisateur",S.me.username,"Enregistrer");if(!n||n===S.me.username)return;if(!/^[\w.-]{2,32}$/.test(n))return toast("2 à 32 caractères : lettres, chiffres, . _ -","bad");const{error}=await sb.from("profiles").update({username:n}).eq("id",S.user.id);if(error)return toast(error.code==="23505"?"Ce nom est déjà pris":error.message,"bad");S.me.username=n;toast("Nom mis à jour ✔");renderUserBar();openShell("user","account")},
+  showMail:b=>{const v=$("#mailV");if(v)v.textContent=S.user.email||"";b.remove()},
+  editMail:()=>mailModal(),editPwd:()=>pwdModal(),mfa:()=>mfaModal(),
+  signOutAll:async()=>{if(await confirmBox("Déconnecter tous les appareils","Tu seras déconnecté partout, y compris sur cet appareil.","Déconnecter"))sb.auth.signOut({scope:"global"})},
+  avatar:async()=>{const f=await pickImage(),url=f&&await uploadImage(f);if(!url)return;const{error}=await sb.from("profiles").update({avatar_url:url}).eq("id",S.user.id);if(error)return toast(error.message,"bad");S.me.avatar_url=url;renderUserBar();openShell("user","profile");debounce("wallet",loadWallet,500)},
+  avatarDel:async()=>{const{error}=await sb.from("profiles").update({avatar_url:null}).eq("id",S.user.id);if(error)return toast(error.message,"bad");S.me.avatar_url=null;renderUserBar();openShell("user","profile")},
+  saveProfile:async b=>{const status=$("#pfStatus").value.trim().slice(0,60)||null,bio=$("#pfBio").value.trim().slice(0,190);b.disabled=true;const{error}=await sb.from("profiles").update({status,bio}).eq("id",S.user.id);b.disabled=false;if(error)return toast(error.message,"bad");Object.assign(S.me,{status,bio});renderUserBar();toast("Profil enregistré ✔");refreshSec();debounce("wallet",loadWallet,500)},
+  unlock:()=>showUnlock(),newKeys:()=>showNewKeys(),
+  micTest:b=>micTest(b),
+  notifTest:async()=>{if(!("Notification" in window))return toast("Notifications non prises en charge","bad");if(Notification.permission==="default")await Notification.requestPermission().catch(()=>{});SND.msg();if(Notification.permission!=="granted")return toast("Le navigateur bloque les notifications","bad");if(!S.settings.notifs)return toast("Active d'abord les notifications de bureau","bad");notify("Lapid","Ceci est une notification de test ✔");refreshSec()},
+  admUser:b=>{const u=ADM.users.find(x=>x.id===b.dataset.u);if(!u)return;const r=b.getBoundingClientRect(),it=[];
+    if(!u.is_admin)it.push(u.banned?{t:"Débannir",f:()=>admRpc("lapid_admin_unban",{p_user:u.id},"Utilisateur débanni")}:{t:"Bannir…",d:1,f:async()=>{const reason=await ask("Bannir "+(u.username||""),"Raison du bannissement","","Bannir");if(reason)admRpc("lapid_admin_ban",{p_user:u.id,p_reason:reason},"Utilisateur banni")}});
+    it.push({t:"Donner / retirer des orbes…",f:async()=>{const v=await ask("Orbes","Montant (négatif pour retirer)","100","Valider");const n=parseInt(v,10);if(n)admRpc("lapid_admin_grant_orbs",{p_user:u.id,p_amount:n},"Orbes mis à jour")}});
+    it.push({t:"Réinitialiser avatar et statut",f:()=>admRpc("lapid_admin_reset_profile",{p_user:u.id},"Profil réinitialisé")});
+    it.push({t:"Supprimer tous ses messages",d:1,f:async()=>{if(await confirmBox("Supprimer les messages",`Tous les messages de ${u.username||"cet utilisateur"} seront supprimés définitivement.`,"Supprimer"))admRpc("lapid_admin_delete_user_messages",{p_user:u.id},"Messages supprimés")}});
+    showCtx(r.left-230,r.bottom+4,it)},
+  purge:async()=>{if(await confirmBox("Supprimer les messages en clair",`${ADM.stats.plaintext||0} message(s) seront définitivement supprimés.`,"Supprimer"))admRpc("lapid_admin_purge_plaintext",{},"Messages en clair supprimés")},
+  delSrv:async b=>{if(await confirmBox("Supprimer le serveur",`« ${b.dataset.n} » et tous ses messages seront supprimés.`,"Supprimer"))admRpc("lapid_admin_delete_server",{p_server:b.dataset.id},"Serveur supprimé")},
+  questNew:()=>questForm(),questEdit:b=>questForm(ADM.quests.find(q=>q.id===b.dataset.id)),
+  questDel:async b=>{const q=ADM.quests.find(x=>x.id===b.dataset.id);if(!q||!await confirmBox("Supprimer la quête",`« ${q.name} » sera supprimée. Les orbes déjà gagnées restent acquises.`,"Supprimer"))return;const{error}=await sb.from("lapid_quest_list").delete().eq("id",q.id);if(error)return toast(error.message,"bad");toast("Quête supprimée");refreshSec();loadWallet()},
+  shopNew:()=>shopForm(),shopEdit:b=>shopForm(S.shopMap[b.dataset.id]),
+  shopDel:async b=>{const it=S.shopMap[b.dataset.id];if(!it||!await confirmBox("Supprimer l'article",`« ${it.name} » sera supprimé et ses acheteurs remboursés (${it.price} orbes chacun). Si tu veux juste le retirer de la vente, modifie-le et décoche « En vente ».`,"Supprimer"))return;const{data,error}=await sb.rpc("lapid_admin_shop_delete",{p_item:it.id});if(error)return toast(error.message,"bad");toast(`Article supprimé · ${data||0} acheteur(s) remboursé(s)`);await loadWallet();refreshSec();renderUserBar()},
+  annPost:async b=>{const t=$("#admAnn"),v=t.value.trim();if(!v)return;b.disabled=true;const{error}=await sb.from("lapid_announcements").insert({content:v});b.disabled=false;if(error)return toast(error.message,"bad");toast("Annonce publiée ✔");await loadAnn();renderHomeAll();refreshSec()},
+  annDel:async b=>{if(await delAnn(b.dataset.id))refreshSec()}};
+let micTestStream=null;
+async function micTest(b){if(micTestStream)return;b.disabled=true;let st;try{st=await navigator.mediaDevices.getUserMedia({audio:{deviceId:S.settings.mic?{exact:S.settings.mic}:undefined,noiseSuppression:S.settings.ns!==false,echoCancellation:S.settings.ns!==false}})}catch(e){b.disabled=false;return toast("Micro inaccessible : "+e.message,"bad")}micTestStream=st;
+  const a=ac(),an=a.createAnalyser();an.fftSize=512;a.createMediaStreamSource(st).connect(an);const buf=new Uint8Array(512),bar=$("#usMeter"),end=Date.now()+6000;b.textContent="Parle…";
+  (function loop(){an.getByteTimeDomainData(buf);let m=0;for(const v of buf)m=Math.max(m,Math.abs(v-128));if(bar)bar.style.width=Math.min(100,m*1.6)+"%";if(Date.now()<end&&bar&&document.body.contains(bar))requestAnimationFrame(loop);else{st.getTracks().forEach(t=>t.stop());micTestStream=null;b.disabled=false;b.textContent="Tester le micro";if(bar)bar.style.width="0"}})()}
 function showBanned(b){S.banned=true;if(S.started)cleanup();$("#app").classList.add("hidden");$("#auth").classList.add("hidden");const el=$("#banned");el.innerHTML=`<div class="card glass-panel"><div class="logo">Lap<b>id</b></div><h2 style="margin-top:12px">Compte suspendu</h2><p class="sub" style="margin-top:6px">Ton compte a été suspendu par l'équipe Lapid.${b?.reason?`<br>Raison : ${esc(b.reason)}`:""}</p><button class="btn" style="width:100%;margin-top:18px" data-act="logout">Se déconnecter</button></div>`;el.classList.remove("hidden")}
+async function loadAdmins(){const{data}=await sb.from("lapid_admins").select("user_id");S.admins=new Set((data||[]).map(a=>a.user_id));S.isAdmin=S.admins.has(S.user.id)}
 
 /* ================= AUTHENTIFICATION ================= */
 let authMode="login";
@@ -1001,6 +1181,7 @@ function setupRealtime(){const me=S.user.id,ch=sb.channel("db-"+me)
   .on("postgres_changes",{event:"INSERT",schema:"public",table:"lapid_bans",filter:`user_id=eq.${me}`},p=>showBanned(p.new))
   .subscribe(s=>{if(s==="CHANNEL_ERROR")console.warn("Realtime indisponible")});S.subs.push(ch)}
 async function enterApp(user){if(S.started||S.recovering||S.banned)return;S.started=true;S.user=user;
+  if(!await mfaGate()){S.started=false;E2E.pass=null;await sb.auth.signOut();return}
   $("#auth").classList.add("hidden");$("#app").classList.remove("hidden");$("#sideList").innerHTML='<div class="load">Chargement…</div>';
   try{await ensureProfile();
     const{data:ban}=await sb.from("lapid_bans").select("reason").eq("user_id",user.id).maybeSingle();if(ban){E2E.pass=null;return showBanned(ban)}
@@ -1017,13 +1198,13 @@ function cleanup(){S.started=false;try{if(V.dm)endDmCall(true);if(V.chanId)leave
   try{V.peer?.destroy()}catch{}V.peer=null;V.peerId=null;stopMic();onlineCh=null;lastPl="";
   Object.assign(E2E,{priv:null,pub:null,state:"off"});E2E.grp.clear();E2E.dm.clear();E2E.miss.clear();E2E.nokey.clear();E2E.loading.clear();
   Object.assign(S,{me:null,servers:[],channels:{},members:{},assets:{},dms:[],cur:null,view:null,msgs:[],serverId:null,profiles:{},online:new Map(),friends:[],blocks:new Set(),admins:new Set(),isAdmin:false,ann:[],wallet:null});
-  closeLayer();closeModal();hideCtx();document.body.classList.remove("chatOpen");$("#composer").classList.add("hidden");$("#reqBar").classList.add("hidden");$("#e2eBar").classList.add("hidden");showPage(false)}
+  closeShell();closeLayer();closeModal();hideCtx();document.body.classList.remove("chatOpen");$("#composer").classList.add("hidden");$("#reqBar").classList.add("hidden");$("#e2eBar").classList.add("hidden");showPage(false)}
 function initUI(){
   $$("[data-ic]").forEach(e=>e.outerHTML=ic(e.dataset.ic));applyLook();
   $("#authForm").onsubmit=onAuthSubmit;
   $("#aSwitch").onclick=e=>{e.preventDefault();setAuthMode(authMode==="login"?"signup":"login")};
   $("#aForgot").onclick=e=>{e.preventDefault();setAuthMode("forgot")};
-  const ta=$("#input"),msgEl=$("#messages"),main=$("#main");
+  const ta=$("#input"),msgEl=$("#messages"),main=$("#main"),se=$("#settings");
   ta.addEventListener("input",()=>{autosize();sendTyping();debounce("draft",saveDraft,500)});
   ta.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&!matchMedia("(pointer:coarse)").matches){e.preventDefault();submit()}else if(e.key==="ArrowUp"&&!ta.value){const m=[...S.msgs].reverse().find(m=>m.user_id===S.user.id&&!m._pending&&!m._failed&&!m._locked);if(m){e.preventDefault();startEdit(m.id)}}});
   ta.addEventListener("paste",e=>{const f=[...(e.clipboardData?.files||[])].find(f=>f.type.startsWith("image/"));if(f){e.preventDefault();sendImage(f)}});
@@ -1036,14 +1217,21 @@ function initUI(){
   main.addEventListener("drop",e=>{e.preventDefault();dragN=0;main.classList.remove("drag");const f=[...(e.dataTransfer?.files||[])].find(f=>f.type.startsWith("image/"));if(f)sendImage(f)});
   msgEl.addEventListener("scroll",()=>{S.stick=nearBottom();if(msgEl.scrollTop<200&&S.hasMore&&!S.loadingOld&&S.cur&&S.msgs.length)loadOlder()},{passive:true});
   msgEl.addEventListener("load",e=>{if(e.target.tagName==="IMG"&&S.stick)msgEl.scrollTop=msgEl.scrollHeight},true);
-  msgEl.addEventListener("contextmenu",e=>{const el=e.target.closest(".msg");if(!el||e.target.closest("a,[data-edit]"))return;e.preventDefault();msgMenu(el.dataset.id,e.clientX,e.clientY)});
+  msgEl.addEventListener("contextmenu",e=>{const el=e.target.closest(".msg");if(!el||e.target.closest("a,[data-edit]")||!S.cur)return;e.preventDefault();msgMenu(el.dataset.id,e.clientX,e.clientY)});
   msgEl.addEventListener("input",e=>{if(e.target.matches("[data-edit]"))S.editVal=e.target.value});
   msgEl.addEventListener("keydown",e=>{if(!e.target.matches("[data-edit]"))return;if(e.key==="Escape"){e.stopPropagation();S.editing=null;renderMsgs("keep")}else if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();const m=S.msgs.find(x=>x.id===S.editing);S.editing=null;m?saveEdit(m,e.target.value):renderMsgs("keep")}});
   let lp,lpFired=false;
-  msgEl.addEventListener("touchstart",e=>{const el=e.target.closest(".msg");lpFired=false;if(!el)return;const t=e.touches[0];lp=setTimeout(()=>{lpFired=true;navigator.vibrate?.(15);msgMenu(el.dataset.id,t.clientX,t.clientY)},480)},{passive:true});
+  msgEl.addEventListener("touchstart",e=>{const el=e.target.closest(".msg");lpFired=false;if(!el||!S.cur)return;const t=e.touches[0];lp=setTimeout(()=>{lpFired=true;navigator.vibrate?.(15);msgMenu(el.dataset.id,t.clientX,t.clientY)},480)},{passive:true});
   msgEl.addEventListener("touchmove",()=>clearTimeout(lp),{passive:true});
   msgEl.addEventListener("touchend",e=>{clearTimeout(lp);if(lpFired){e.preventDefault();lpFired=false}},{passive:false});
-  document.addEventListener("click",e=>{const t=e.target;if(!t.closest("#ctx,[data-adm]"))hideCtx();if(!t.closest("#picker,[data-act=gif],[data-act=emoji]"))$("#picker")?.remove();
+  // Pas de menu contextuel « navigateur » sur l'interface (comme une application) — sauf champs de saisie, liens, images et texte sélectionné
+  document.addEventListener("contextmenu",e=>{if(e.defaultPrevented||e.target.closest("input,textarea,a,img.att,.selectable,.body,code,pre")||String(getSelection()))return;e.preventDefault()});
+  // Fenêtre de paramètres
+  se.addEventListener("click",e=>{const n=e.target.closest("[data-nav]");if(n){e.preventDefault();navShell(n.dataset.nav,n.dataset.anchor);return}const b=e.target.closest("[data-sa]");if(b){e.preventDefault();SA[b.dataset.sa]?.(b,e)}});
+  se.addEventListener("change",e=>{const t=e.target;if(t.dataset.set){S.settings[t.dataset.set]=t.type==="checkbox"?t.checked:t.value;saveSettings();applyLook();if(t.dataset.set==="notifs"&&t.checked)askNotif();if(t.dataset.set==="ns"&&V.stream)switchMic()}else if(t.id==="usMic"){S.settings.mic=t.value;saveSettings();if(V.stream)switchMic();else toast("Micro enregistré ✔")}else if(t.id==="usOut"){S.settings.out=t.value;saveSettings();applySink();toast("Sortie audio enregistrée ✔")}});
+  se.addEventListener("input",e=>{if(e.target.id==="sSearch")$("#sNavList").innerHTML=navHTML();else if(e.target.id==="admQ"){const t=$("#admUsers");if(t)t.innerHTML=usersRows(e.target.value)}});
+  document.addEventListener("click",e=>{const t=e.target;if(!t.closest("#ctx,[data-sa=admUser]"))hideCtx();if(!t.closest("#picker,[data-act=gif],[data-act=emoji]"))$("#picker")?.remove();
+    if(t.closest("#settings"))return;
     const a=t.closest("[data-act],[data-ch],[data-dm],[data-vc],[data-s],[data-more],[data-prof],img.att");if(!a)return;const d=a.dataset;
     if(a.matches("img.att"))openViewer(a.src);
     else if(d.more!==undefined){const r=a.getBoundingClientRect();msgMenu(a.closest(".msg").dataset.id,r.left-160,r.bottom+4)}
@@ -1053,9 +1241,10 @@ function initUI(){
     else if(d.vc)joinVoice(d.vc);
     else if(d.s!==undefined)selectServer(d.s||null);
     else if(d.prof){if(a.closest("#modal"))closeModal();openProfile(d.prof)}});
-  document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"&&S.started){e.preventDefault();quickSwitch()}
+  document.addEventListener("keydown",e=>{const mod=e.ctrlKey||e.metaKey;if(mod&&e.key.toLowerCase()==="k"&&S.started){e.preventDefault();quickSwitch()}
+    else if(mod&&e.key===","&&S.started){e.preventDefault();SET.kind?closeShell():openShell("user","account")}
     else if(e.key==="Enter"&&e.target.matches?.(".dmI[data-dm]"))openDm(S.dms.find(x=>x.id===e.target.dataset.dm));
-    else if(e.key==="Escape"){if(!$("#viewer").classList.contains("hidden"))$("#viewer").classList.add("hidden");else if($("#picker"))$("#picker").remove();else if(!$("#ctx").classList.contains("hidden"))hideCtx();else if(!$("#modal").classList.contains("hidden")){if(!$("#modal .callBox"))closeModal()}else if($("#layer").classList.contains("open"))closeLayer();else if(isMobile()&&document.body.classList.contains("chatOpen"))document.body.classList.remove("chatOpen")}});
+    else if(e.key==="Escape"){if(!$("#viewer").classList.contains("hidden"))$("#viewer").classList.add("hidden");else if($("#picker"))$("#picker").remove();else if(!$("#ctx").classList.contains("hidden"))hideCtx();else if(!$("#modal").classList.contains("hidden")){if(!$("#modal .callBox")&&!$("#modal #mfaC"))closeModal()}else if(SET.kind)closeShell();else if($("#layer").classList.contains("open"))closeLayer();else if(isMobile()&&document.body.classList.contains("chatOpen"))document.body.classList.remove("chatOpen")}});
   document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S.started){catchUp();poke()}});
   window.addEventListener("online",()=>{if(S.started)catchUp()});
   window.addEventListener("pagehide",saveDraft);
@@ -1065,7 +1254,8 @@ function initUI(){
 const ACT={
   back:()=>document.body.classList.remove("chatOpen"),
   addsrv:serverModal,newdm:newDmModal,invite:inviteModal,srvset:serverSettings,
-  userset:()=>{closeModal();userSettings()},
+  userset:()=>{closeModal();openShell("user","account")},
+  editProfile:()=>{closeModal();openShell("user","profile")},
   addch:a=>createChannel(a.dataset.type),
   mute:toggleMute,deaf:toggleDeaf,hang:hangup,call:()=>startDmCall(S.cur),
   members:()=>document.body.classList.toggle("hideMembers"),
@@ -1073,8 +1263,8 @@ const ACT={
   search:quickSwitch,upload:()=>$("#file").click(),
   gif:()=>togglePicker("gif"),emoji:()=>togglePicker("emoji"),
   closeLayer,
-  navDms:()=>{closeLayer();document.body.classList.remove("chatOpen");selectServer(null)},
-  navSrv:()=>{closeLayer();document.body.classList.remove("chatOpen");const s=S.servers.find(x=>x.id===LS.get("lastServer",null))||S.servers[0];s?selectServer(s.id):serverModal()},
+  navDms:()=>{closeLayer();closeShell();document.body.classList.remove("chatOpen");selectServer(null)},
+  navSrv:()=>{closeLayer();closeShell();document.body.classList.remove("chatOpen");const s=S.servers.find(x=>x.id===LS.get("lastServer",null))||S.servers[0];s?selectServer(s.id):serverModal()},
   home:(a,e)=>{e?.preventDefault?.();closeLayer();closeModal();openHome(a.dataset.v)},
   ftab:(a,e)=>{e?.preventDefault?.();S.ftab=a.dataset.t;renderTop();renderPage()},
   hideTip:()=>{LS.set("hideTip",true);renderPage()},
@@ -1089,7 +1279,7 @@ const ACT={
   pBlock:a=>{closeModal();blockUser(a.dataset.u)},
   statusMenu:a=>statusMenu(a),
   micMenu:a=>deviceMenu("audioinput",a),outMenu:a=>deviceMenu("audiooutput",a),
-  admin:()=>{closeModal();adminPanel()},unlock:()=>showUnlock(),inbox:()=>inboxModal(),
+  admin:()=>{closeModal();openShell("admin","overview")},unlock:()=>showUnlock(),inbox:()=>inboxModal(),
   pin:a=>togglePin(a.dataset.id),closeDm:a=>hideDm(a.dataset.id),
   dmAccept:a=>acceptDm(a.dataset.id),dmIgnore:a=>hideDm(a.dataset.id,"requests"),dmBlock:a=>blockUser(a.dataset.u),
   shopBuy:a=>shopBuy(a.dataset.i),shopEquip:a=>shopEquip(a.dataset.k,a.dataset.i),claimQuest:a=>claimQuest(a.dataset.q),

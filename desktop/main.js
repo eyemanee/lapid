@@ -5,7 +5,7 @@
  *
  * Charge l'application web (https://lapid.gt.tc/app) dans une fenêtre native :
  *   • vibrancy macOS / acrylic Windows 11 derrière l'effet Liquid Glass du site
- *   • barre de titre intégrée, état de fenêtre mémorisé, instance unique
+ *   • barre de titre intégrée (.titlebar de l'app, 36 px), état de fenêtre mémorisé, instance unique
  *   • micro / notifications autorisés uniquement pour l'origine de l'app
  *   • liens externes ouverts dans le navigateur, page hors ligne
  *   • badge de messages non lus (window.lapidDesktop.setBadge)
@@ -107,30 +107,30 @@ function onScreen(b) {
 function desktopCSS() {
   const css = [];
   if (useGlass) {
-    // Laisse apparaître la vibrancy / l'acrylic derrière les panneaux en verre
-    css.push(
-      "html, body, .bg { background: transparent !important; }",
-      ".bg i { opacity: .16 !important; }"
-    );
+    // Laisse apparaître la vibrancy / l'acrylic derrière l'interface
+    css.push("html, body { background: transparent !important; }");
   }
   if (isMac || isWin) {
-    // Barre de titre masquée : ces zones servent à déplacer la fenêtre.
-    // Les éléments cliquables restent cliquables (voir aussi preload.js).
+    // Barre de titre système masquée : la barre .titlebar de l'app (et l'en-tête des paramètres)
+    // sert à déplacer la fenêtre. Les éléments cliquables restent cliquables (voir aussi preload.js).
     css.push(
-      ".sideHead, .topbar, .rail, .auth { -webkit-app-region: drag; }",
-      ".rail *, :is(.sideHead, .topbar, .auth) :is(button, a, input, textarea, select, label, img, video, [contenteditable], [role=button], [tabindex]) { -webkit-app-region: no-drag; }"
+      ".titlebar, .sTop, .auth { -webkit-app-region: drag; }",
+      ":is(.titlebar, .sTop, .auth) :is(button, a, input, textarea, select, label, img, [role=button], [tabindex]) { -webkit-app-region: no-drag; }"
     );
   }
   if (isMac) {
     // Place pour les feux tricolores
     css.push(
-      ".rail { padding-top: 46px !important; }",
-      "@media (max-width: 760px) { .topbar { padding-left: 80px !important; } }"
+      ".titlebar { padding-left: 84px !important; }",
+      ".settings .sNav { padding-top: 44px !important; }"
     );
   }
   if (isWin) {
-    // Place pour les boutons réduire / agrandir / fermer
-    css.push(".topbar { padding-right: 150px !important; }");
+    // Place pour les boutons réduire / agrandir / fermer (titleBarOverlay de 36 px)
+    css.push(
+      ".tbR { right: 150px !important; }",
+      ".sTop { padding-right: 150px !important; }"
+    );
   }
   return css.join("\n");
 }
@@ -272,7 +272,7 @@ function createWindow() {
     show: false,
     title: "Lapid",
     autoHideMenuBar: !isMac,
-    backgroundColor: useGlass ? "#00000000" : "#0b0b0f",
+    backgroundColor: useGlass ? "#00000000" : "#070709",
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
@@ -292,7 +292,7 @@ function createWindow() {
   if (isMac) {
     Object.assign(opts, {
       titleBarStyle: "hidden",
-      trafficLightPosition: { x: 18, y: 18 },
+      trafficLightPosition: { x: 14, y: 11 },
       vibrancy: "under-window",
       visualEffectState: "active"
     });
