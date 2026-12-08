@@ -6,7 +6,7 @@
  * Charge l'application web (https://lapid.gt.tc/app) dans une fenêtre native :
  *   • vibrancy macOS / acrylic Windows 11 derrière l'effet Liquid Glass du site
  *   • barre de titre intégrée (.titlebar de l'app, 36 px), état de fenêtre mémorisé, instance unique
- *   • micro / notifications autorisés uniquement pour l'origine de l'app
+ *   • micro, caméra, partage d'écran et notifications autorisés uniquement pour l'origine de l'app
  *   • liens externes ouverts dans le navigateur, page hors ligne
  *   • badge de messages non lus (window.lapidDesktop.setBadge)
  *
@@ -14,7 +14,7 @@
  */
 
 const {
-  app, BrowserWindow, Menu, shell, session, ipcMain,
+  app, BrowserWindow, Menu, shell, session, ipcMain, desktopCapturer,
   nativeTheme, systemPreferences, screen, clipboard
 } = require("electron");
 const path = require("path");
@@ -38,6 +38,7 @@ const useGlass = isMac || winGlass;
 
 const ALLOWED_PERMISSIONS = new Set([
   "media",
+  "display-capture",
   "notifications",
   "clipboard-read",
   "clipboard-sanitized-write",
@@ -136,7 +137,7 @@ function desktopCSS() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Permissions (micro, notifications, presse-papiers)                  */
+/* Permissions (micro, caméra, écran, notifications, presse-papiers)   */
 /* ------------------------------------------------------------------ */
 
 function setupPermissions() {
@@ -161,6 +162,19 @@ function setupPermissions() {
 
   ses.setPermissionCheckHandler((wc, permission, requestingOrigin) =>
     originOf(requestingOrigin) === APP_ORIGIN && ALLOWED_PERMISSIONS.has(permission));
+
+  // Partage d'écran (navigator.mediaDevices.getDisplayMedia) :
+  // sélecteur du système quand il existe (macOS 15+), sinon l'écran principal.
+  ses.setDisplayMediaRequestHandler((request, callback) => {
+    const origin = originOf(request.securityOrigin || (request.frame && request.frame.url) || "");
+    if (origin !== APP_ORIGIN) return callback({});
+    desktopCapturer.getSources({ types: ["screen", "window"] })
+      .then((sources) => {
+        const pick = sources.find((s) => s.id.startsWith("screen:")) || sources[0];
+        callback(pick ? { video: pick } : {});
+      })
+      .catch(() => callback({}));
+  }, { useSystemPicker: true });
 }
 
 /* ------------------------------------------------------------------ */
