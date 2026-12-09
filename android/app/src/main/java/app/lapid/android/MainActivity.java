@@ -34,6 +34,11 @@ public class MainActivity extends Activity {
     private static final int REQ_PERM = 1;
     private static final int REQ_FILE = 2;
 
+    // Renvoie true si un élément de l'interface (chat mobile, fenêtre, paramètres, écran d'appel…) était ouvert, puis le ferme avec Échap.
+    private static final String BACK_JS = "(function(){var b=document.body,h=function(id){var e=document.getElementById(id);return e&&!e.classList.contains('hidden')};"
+            + "var open=b.classList.contains('chatOpen')||h('modal')||h('settings')||h('viewer')||(document.getElementById('layer')||{classList:{contains:function(){return false}}}).classList.contains('open');"
+            + "if(open)document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));return open})()";
+
     private WebView web;
     private FrameLayout root;
     private PermissionRequest pendingPerm;
@@ -188,7 +193,7 @@ public class MainActivity extends Activity {
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
         if (customView != null) { web.getWebChromeClient().onHideCustomView(); return; }
-        web.evaluateJavascript("(function(){var e=new KeyboardEvent('keydown',{key:'Escape',bubbles:true});document.dispatchEvent(e);return document.body.classList.contains('chatOpen')})()", r -> {
+        web.evaluateJavascript(BACK_JS, r -> {
             if ("true".equals(r)) return;
             if (web.canGoBack()) web.goBack(); else moveTaskToBack(true);
         });
