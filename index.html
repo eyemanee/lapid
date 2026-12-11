@@ -2042,8 +2042,7 @@ label.f{text-transform:none;letter-spacing:0;font-size:13px;font-weight:500;marg
 .chip{font-weight:500}
 .tag,.appTag{font-weight:600;background:var(--bg4);color:var(--txt);border:1px solid var(--line2)}
 .pcName{font-weight:600}
-.pc5 .pcBan{background-color:var(--bg4);background-image:none}
-.pc5 .pcBan[style*=url]{background-image:inherit}
+.pc5 .pcBan:not([class*=bn-]){background:var(--bg4)}
 .pcBadge,.pcBub>*{border-color:var(--line)}
 .pcTip{border-color:var(--line2);background:var(--bg3)}
 .cl5Head{background:var(--bg3);border-bottom:1px solid var(--line)}
