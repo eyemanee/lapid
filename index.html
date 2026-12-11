@@ -1850,5 +1850,136 @@ console.info("Lapid v5 chargé");
 })();
 
 </script>
+<script>
+/* ===== Lapid V6 : logo, thèmes de l'app, thèmes de profil (boutique), bannières gratuites,
+   création de salons via la RPC lapid_create_channel, diagnostic caméra, sonnerie originale (assets/sounds/lapid-ring.mp3) ===== */
+(function(){"use strict";
+if(typeof S==="undefined"||typeof ACT==="undefined"){console.error("Lapid v6 : script principal introuvable");return}
+const LOGO_PATHS='<path fill="url(#lpGa)" d="M5 14 17 9C27 5 38 9 46 18L52 26 60 47 48 52C38 56 27 52 19 43L13 35Z"/><path fill="url(#lpGb)" d="M51 10 56 23C59 32 55 43 44 51 37 56 28 59 20 62L15 62 9 48C6 39 10 28 21 20 28 15 37 12 45 9Z"/>';
+const LOGO_DEFS='<defs><linearGradient id="lpGa" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff2d2d"/><stop offset="1" stop-color="#ff9a4d"/></linearGradient><linearGradient id="lpGb" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#ff9a4d"/><stop offset="1" stop-color="#ff2d2d"/></linearGradient></defs>';
+const logo=(s=24)=>`<svg class="lpLogo" width="${s}" height="${s}" viewBox="0 0 64 64" aria-hidden="true">${LOGO_DEFS}${LOGO_PATHS}</svg>`;
+try{const fav=document.querySelector('link[rel="icon"]');if(fav)fav.href="data:image/svg+xml,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${LOGO_DEFS}${LOGO_PATHS}</svg>`)}catch{}
+
+/* ---------- CSS ---------- */
+const CSS6=`
+.lpLogo{flex:none;display:inline-block;vertical-align:middle;filter:drop-shadow(0 2px 8px rgba(255,80,40,.35))}
+.logo.lp6{display:inline-flex;align-items:center;gap:10px}
+.tbLogo{display:inline-flex;align-items:center;margin-right:8px}
+.lpH{margin:18px 0 10px;font-size:15px}
+.lpThemes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:18px}
+.lpTh{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:var(--bg3);border:2px solid transparent;color:var(--txt);cursor:pointer;text-align:left;font:inherit}
+.lpTh:hover{background:var(--bg4)}.lpTh.on{border-color:var(--acc)}
+.lpTh .sw{width:34px;height:34px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)}
+.pc5.pth{background:linear-gradient(170deg,var(--th1) 0%,var(--th2) 60%,var(--th3) 100%)!important;box-shadow:inset 0 0 0 2px rgba(255,255,255,.12)}
+.pc5.pth .pcBody{background:rgba(0,0,0,.42);border-radius:12px;margin:0 10px 10px;padding-top:10px}
+#pop5 .pop:has(.pc5.pth){background:transparent!important;border-color:transparent!important}
+.lpThPrev{height:70px;border-radius:10px;position:relative;overflow:hidden;background:linear-gradient(170deg,var(--th1),var(--th2) 60%,var(--th3))}
+.lpThPrev .a{position:absolute;left:10px;top:14px;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 0 0 3px rgba(0,0,0,.35)}
+.lpThPrev .l{position:absolute;left:48px;height:7px;border-radius:4px;background:rgba(255,255,255,.7)}
+.lpThPrev .l1{top:20px;width:52%}.lpThPrev .l2{top:34px;width:34%;opacity:.6}
+.lpThPrev .b{position:absolute;left:8px;right:8px;bottom:8px;height:14px;border-radius:6px;background:rgba(0,0,0,.35)}
+`;
+const st6=document.createElement("style");st6.id="lapidV6Css";st6.textContent=CSS6;document.head.append(st6);
+const thSt=document.createElement("style");thSt.id="lapidV6Theme";document.head.append(thSt);
+const pthSt=document.createElement("style");pthSt.id="lapidV6ProfileThemes";document.head.append(pthSt);
+
+/* ---------- Thèmes de l'application (Paramètres → Apparence) ---------- */
+const THEMES={
+  lapid:{n:"Lapid (par défaut)",sw:["#070709","#ff7900"],v:null},
+  braise:{n:"Braise",sw:["#170c0a","#ff3b2f"],v:{bg0:"#0b0605",bg1:"#120908",bg2:"#170c0a",bg3:"#21110e",bg4:"#2c1712",acc:"#ff3b2f",acc2:"#ff9a4d"}},
+  minuit:{n:"Minuit",sw:["#0c111d","#4d8dff"],v:{bg0:"#05070d",bg1:"#090d17",bg2:"#0c111d",bg3:"#131a2a",bg4:"#1b2438",acc:"#4d8dff",acc2:"#7fb0ff"}},
+  amethyste:{n:"Améthyste",sw:["#130b1d","#a66bff"],v:{bg0:"#08050d",bg1:"#0e0916",bg2:"#130b1d",bg3:"#1c1229",bg4:"#261936",acc:"#a66bff",acc2:"#c9a2ff"}},
+  foret:{n:"Forêt",sw:["#0b1410","#2fd38a"],v:{bg0:"#050a08",bg1:"#08100c",bg2:"#0b1410",bg3:"#111e18",bg4:"#182921",acc:"#2fd38a",acc2:"#7af0bd"}},
+  sakura:{n:"Sakura",sw:["#170c12","#ff6fae"],v:{bg0:"#0b0609",bg1:"#12090e",bg2:"#170c12",bg3:"#22121b",bg4:"#2d1824",acc:"#ff6fae",acc2:"#ffa6cd"}},
+  oled:{n:"Noir OLED",sw:["#000000","#ff7900"],v:{bg0:"#000000",bg1:"#000000",bg2:"#000000",bg3:"#0b0b0d",bg4:"#151518",acc:"#ff7900",acc2:"#ff9a3d"}}};
+function applyTheme(){const t=THEMES[S.settings.appTheme]||THEMES.lapid;
+  thSt.textContent=t.v?`:root{${Object.entries(t.v).map(([k,v])=>`--${k}:${v}`).join(";")}}html,body{background:var(--bg0)}`:"";
+  try{document.querySelector('meta[name="theme-color"]')?.setAttribute("content",t.v?t.v.bg0:"#070709")}catch{}}
+applyTheme();
+if(USER_SEC&&USER_SEC.look){const _lk=USER_SEC.look.r;USER_SEC.look.r=async()=>{const h=String(await _lk()).replace("· v5","· v6"),cur=S.settings.appTheme||"lapid";
+  const grid=`<h3 class="lpH">Thème de l'application</h3><div class="lpThemes">${Object.entries(THEMES).map(([k,t])=>`<button type="button" class="lpTh${cur===k?" on":""}" data-lpth="${k}"><span class="sw" style="background:linear-gradient(135deg,${t.sw[0]} 0 50%,${t.sw[1]} 50% 100%)"></span><span>${esc(t.n)}</span></button>`).join("")}</div>`;
+  const i=h.indexOf("</h2>");return i>-1?h.slice(0,i+5)+grid+h.slice(i+5):grid+h}}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-lpth]");if(!b)return;e.preventDefault();e.stopPropagation();
+  S.settings.appTheme=b.dataset.lpth;saveSettings();applyTheme();$$("[data-lpth]").forEach(x=>x.classList.toggle("on",x===b));toast("Thème appliqué ✔")},true);
+
+/* ---------- Thèmes de profil (articles « theme » de la boutique) ---------- */
+KIND.theme="Thèmes de profil";
+function themeVars(it){const s=it.style||{},c=[s.c1,s.c2,s.c3].filter(x=>HEX.test(x||""));if(!c.length)return"";const a=c[0],b=c[1]||c[0],d=c[2]||"#0b0b0e";return`--th1:${a};--th2:${b};--th3:${d}`}
+function buildThemeCss(){pthSt.textContent=(S.shop||[]).filter(i=>i.kind==="theme"&&/^[a-z0-9_-]+$/.test(i.id)).map(i=>`.pth-${i.id}{${themeVars(i)}}`).join("\n")}
+const _bsc=buildShopCss;buildShopCss=function(){_bsc();buildThemeCss()};
+buildThemeCss();
+function themeOf(uid){const p=S.user&&uid===S.user.id?S.me:S.profiles[uid];const t=p&&p.eq&&p.eq.theme;return t&&S.shopMap[t]?t:null}
+function decorate(root){
+  root.querySelectorAll(".pc5:not([data-lpt])").forEach(c=>{c.dataset.lpt="1";const a=c.querySelector(".av[data-uid]"),t=a&&themeOf(a.dataset.uid);if(t)c.classList.add("pth","pth-"+t)});
+  root.querySelectorAll(".logo:not(.lp6)").forEach(l=>{l.classList.add("lp6");l.innerHTML=logo(Math.round(parseFloat(getComputedStyle(l).fontSize)||30)*1.15)+`<span>Lap<b>id</b></span>`});
+  const tb=$("#titlebar");if(tb&&tb.firstElementChild&&!tb.querySelector(".tbLogo"))tb.insertAdjacentHTML("afterbegin",`<span class="tbLogo">${logo(18)}</span>`)}
+let decoQ=false;new MutationObserver(()=>{if(decoQ)return;decoQ=true;requestAnimationFrame(()=>{decoQ=false;try{decorate(document)}catch(e){console.warn("v6",e)}})}).observe(document.body,{childList:true,subtree:true});
+decorate(document);
+
+/* ---------- Boutique : thèmes de profil + articles gratuits ---------- */
+const _shopHTML=shopHTML;shopHTML=function(){let h=_shopHTML();const w=S.wallet;if(!w)return h;
+  h=h.replace(/<button class="btn sm" data-act="shopBuy" data-i="([^"]+)"[^>]*>[\s\S]*?<\/button>/g,(m,id)=>S.shopMap[id]&&+S.shopMap[id].price===0?`<button class="btn sm" data-act="shopBuy" data-i="${esc(id)}">Gratuit · Équiper</button>`:m);
+  const owned=new Set(w.owned||[]),eq=w.equipped||{},items=(S.shop||[]).filter(i=>i.kind==="theme"&&(i.active||owned.has(i.id)));if(!items.length)return h;
+  const cards=items.map(i=>{const has=owned.has(i.id)||+i.price===0,on=eq.theme===i.id;
+    const btn=on?`<button class="btn sec sm" data-act="shopEquip" data-k="theme" data-i="">Retirer</button>`:has?`<button class="btn sm" data-act="${+i.price===0&&!owned.has(i.id)?"shopBuy":"shopEquip"}" data-k="theme" data-i="${esc(i.id)}">${+i.price===0&&!owned.has(i.id)?"Gratuit · Équiper":"Équiper"}</button>`:`<button class="btn sm" data-act="shopBuy" data-i="${esc(i.id)}"${w.orbs<i.price?" disabled":""}>${ic("orb",13)} ${i.price}</button>`;
+    return`<div class="shopCard"><div class="lpThPrev pth-${esc(i.id)}"><div class="a"></div><div class="l l1"></div><div class="l l2"></div><div class="b"></div></div><b>${esc(i.name)}</b>${!i.active?'<span class="sub">Plus en vente</span>':""}${btn}</div>`}).join("");
+  return h+`<h3 style="margin-top:24px">Thèmes de profil</h3><p class="sub">Un dégradé sur toute ta carte de profil, visible par tout le monde.</p><div class="grid">${cards}</div>`};
+const _buy=ACT.shopBuy;ACT.shopBuy=async a=>{const it=S.shopMap[a.dataset.i];if(it&&+it.price===0){await shopEquip(it.kind,it.id);toast("Équipé ✔");return}return _buy(a)};
+if(typeof ADM_SEC!=="undefined"&&ADM_SEC.shop){const _as=ADM_SEC.shop.r;ADM_SEC.shop.r=async()=>{const h=await _as(),list=(S.shop||[]).filter(i=>i.kind==="theme");
+  return h+`<h3 style="margin-top:22px">${KIND.theme}</h3><div class="grid">${list.map(i=>`<div class="shopCard${i.active?"":" off"}"><div class="lpThPrev pth-${esc(i.id)}"><div class="a"></div><div class="l l1"></div><div class="l l2"></div><div class="b"></div></div><b>${esc(i.name)}</b><span class="sub"><span class="orbs">${ic("orb",12)}${i.price}</span> · ${i.active?"En vente":"Masqué"}</span><div class="row"><button class="sBtn" data-sa="shopEdit" data-id="${esc(i.id)}">Modifier</button><button class="ib red" data-sa="shopDel" data-id="${esc(i.id)}" title="Supprimer">${ic("x",18)}</button></div></div>`).join("")||'<p class="sub">Aucun thème. Crée un article de type « Thèmes de profil » (2 ou 3 couleurs).</p>'}</div>`}}
+
+/* ---------- Création de salons (RPC côté serveur) ---------- */
+createChannel=function(type="text",cat=""){const s=curServer();if(!s){toast("Ouvre d'abord un serveur","bad");return Promise.resolve(false)}
+  if(s.owner_id!==S.user.id&&!S.isAdmin){toast("Seul le propriétaire du serveur peut créer des salons","bad");return Promise.resolve(false)}
+  const cats=[...new Set((S.channels[s.id]||[]).map(c=>c.category).filter(Boolean))];
+  return new Promise(res=>{let m;try{m=modal(`<h2>Créer un salon</h2><p class="sub">dans ${esc(cat||s.name)}</p><label class="f">Type de salon</label>
+    <label class="ctype"><input type="radio" name="ct6" value="text"${type!=="voice"?" checked":""}><span class="hash" style="font-size:22px">#</span><span class="nm"><b>Texte</b><small>Messages, images, GIF, embeds et vidéos</small></span></label>
+    <label class="ctype"><input type="radio" name="ct6" value="voice"${type==="voice"?" checked":""}><span class="hash">${ic("vol",22)}</span><span class="nm"><b>Vocal</b><small>Voix, caméra, partage d'écran et soundboard</small></span></label>
+    <label class="f">Nom du salon</label><input class="in" id="c6N" maxlength="40" placeholder="nouveau-salon" autocomplete="off">
+    <label class="f">Catégorie (optionnelle)</label><input class="in" id="c6C" maxlength="32" list="c6Cats" value="${esc(cat||"")}" placeholder="ex. Gaming" autocomplete="off"><datalist id="c6Cats">${cats.map(c=>`<option value="${esc(c)}">`).join("")}</datalist>
+    <div class="row end"><button type="button" class="btn sec" data-c6x>Annuler</button><button type="button" class="btn" data-c6ok>Créer le salon</button></div>`)}catch(e){console.error("création de salon",e);toast("Impossible d'ouvrir la fenêtre : "+e.message,"bad");return res(false)}
+    const n=$("#c6N",m),ok=$("[data-c6ok]",m);setTimeout(()=>n&&n.focus(),30);
+    const go=async()=>{if(ok.disabled)return;const t=($("input[name=ct6]:checked",m)||{}).value||"text",name=n.value.trim(),category=$("#c6C",m).value.trim()||null;if(!name)return toast("Donne un nom au salon","bad");
+      ok.disabled=true;ok.textContent="Création…";
+      try{const{data,error}=await sb.rpc("lapid_create_channel",{p_server:s.id,p_name:name,p_type:t,p_category:category});if(error)throw error;
+        closeModal();toast(t==="voice"?"Salon vocal créé 🔊":"Salon créé ✔");await reloadServers();const c=data&&chanById(data.id);if(c&&t!=="voice")openChannel(c);res(true)}
+      catch(e){console.error("lapid_create_channel",e);toast("Création impossible : "+(e.message||e),"bad");ok.disabled=false;ok.textContent="Créer le salon"}};
+    ok.onclick=go;n.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();go()}};$("[data-c6x]",m).onclick=()=>{closeModal();res(false)}})};
+ACT.addch=a=>createChannel(a.dataset.type||"text",a.dataset.cat||"");
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest('[data-act="addch"]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();createChannel(b.dataset.type||"text",b.dataset.cat||"")},true);
+
+/* ---------- Caméra : demande d'autorisation explicite + messages clairs ---------- */
+let framed=false;try{framed=window.top!==window.self}catch{framed=true}
+function camErr(e){const n=e&&e.name;
+  if(n==="NotAllowedError"||n==="SecurityError"){if(framed)return"La caméra est bloquée car Lapid est affiché dans un cadre (iframe) par l'hébergeur. Ouvre l'adresse directe du site.";return"Caméra refusée : clique sur le cadenas à gauche de l'adresse, autorise la caméra, puis réessaie."}
+  if(n==="NotFoundError"||n==="OverconstrainedError")return"Aucune caméra détectée sur cet appareil.";
+  if(n==="NotReadableError"||n==="AbortError")return"La caméra est déjà utilisée par une autre application (Discord, Teams, OBS…). Ferme-la puis réessaie.";
+  return"Caméra inaccessible : "+(e&&e.message||n||"erreur inconnue")}
+const _cam=ACT.cam;
+if(_cam)ACT.cam=async(a,e)=>{const v5=window.LapidV5;if(v5&&v5.vid&&v5.vid.cam)return _cam(a,e);
+  if(!(V.chanId||(V.dm&&V.dm.state==="on")))return toast("Rejoins d'abord un salon vocal ou un appel pour activer ta caméra","bad");
+  if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return toast("Caméra indisponible : le site doit être ouvert en HTTPS.","bad");
+  try{const pol=document.permissionsPolicy||document.featurePolicy;if(pol&&pol.allowsFeature&&!pol.allowsFeature("camera"))return toast("La caméra est bloquée par l'hébergeur du site (Permissions-Policy"+(framed?" / iframe":"")+"). Ouvre l'adresse directe du site.","bad")}catch{}
+  try{const s=await navigator.mediaDevices.getUserMedia({video:true,audio:false});s.getTracks().forEach(t=>t.stop())}catch(err){console.warn("caméra",err);return toast(camErr(err),"bad")}
+  return _cam(a,e)};
+
+/* ---------- Sonnerie originale (MP3 du dépôt, avec repli WebAudio) ---------- */
+const RING_SRC=["assets/sounds/lapid-ring.mp3","https://cdn.jsdelivr.net/gh/eyemanee/lapid@main/assets/sounds/lapid-ring.mp3"];
+const NOTES=[[0,659.26],[.15,987.77],[.3,830.61],[.45,1318.51],[.95,739.99],[1.1,1108.73],[1.25,987.77]];
+function quiet(){return!S.settings.sounds||myStatus()==="dnd"}
+function synthRing(){if(quiet())return;try{const a=ac(),t0=a.currentTime+.02;NOTES.forEach(([d,f])=>{const o=a.createOscillator(),o2=a.createOscillator(),g=a.createGain(),g2=a.createGain(),t=t0+d;o.type="sine";o2.type="sine";o.frequency.value=f;o2.frequency.value=f*2;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.085,t+.008);g.gain.exponentialRampToValueAtTime(1e-4,t+.9);g2.gain.setValueAtTime(0,t);g2.gain.linearRampToValueAtTime(.03,t+.008);g2.gain.exponentialRampToValueAtTime(1e-4,t+.35);
+  o.connect(g).connect(a.destination);o2.connect(g2).connect(a.destination);o.start(t);o2.start(t);o.stop(t+.95);o2.stop(t+.4)})}catch{}}
+let ringEl=null,ringOk=null,ringI=0;
+function loadRing(){if(ringEl)return;ringEl=new Audio();ringEl.preload="auto";ringEl.onerror=()=>{ringI++;if(ringI<RING_SRC.length)ringEl.src=RING_SRC[ringI];else ringOk=false};ringEl.oncanplaythrough=()=>{ringOk=true};ringEl.src=RING_SRC[0];try{ringEl.load()}catch{}}
+function playRing(){if(quiet())return;loadRing();if(ringOk!==true)return synthRing();ringEl.volume=.65;try{ringEl.currentTime=0}catch{}const p=ringEl.play();if(p&&p.catch)p.catch(()=>synthRing())}
+loadRing();
+SND.ring=playRing;
+const _stopRing=stopRing;stopRing=function(){_stopRing();if(ringEl){try{ringEl.pause();ringEl.currentTime=0}catch{}}};
+
+window.LapidV6={THEMES,applyTheme,playRing,createChannel};
+console.info("Lapid v6 chargé");
+})();
+</script>
 </body>
 </html>
