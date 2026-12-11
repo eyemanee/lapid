@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
 Génère les sons originaux de Lapid (WAV 16 bits mono, 44,1 kHz).
-Le workflow .github/workflows/sounds.yml les convertit ensuite en MP3 dans assets/sounds/.
+assets/sounds/lapid-ring.mp3 a été généré avec ces mêmes notes. Pour le refaire :
+  python tools/make_sounds.py build/sounds && ffmpeg -i build/sounds/lapid-ring.wav -b:a 128k assets/sounds/lapid-ring.mp3
 
 Sonnerie « lapid-ring » : deux petites phrases de cloches (mi majeur puis fa# majeur),
 2 secondes, pensée pour boucler toutes les 2,2 s pendant un appel entrant.
