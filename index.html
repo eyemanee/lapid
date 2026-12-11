@@ -1806,6 +1806,46 @@ const _enterApp=enterApp;enterApp=async function(u){await _enterApp(u);v5Start()
 const _cleanup=cleanup;cleanup=function(){_cleanup();stopAllVid();dropRemote();V5.stage=false;$("#stage")?.remove();$("#pip")?.remove();sigOut.forEach(c=>sb.removeChannel(c));sigOut.clear();V5.started=null};
 injectComposer();
 if(S.started&&S.user)v5Start();
+/* ================= V5.1 : CARTES DE PROFIL EN POPOUT ================= */
+const PCSS=`
+#pop5{position:fixed;inset:0;z-index:55}
+#pop5 .pop{position:fixed;width:340px;max-height:calc(100dvh - 24px);overflow:auto;border-radius:16px;background:var(--panel);border:1px solid var(--line2);box-shadow:0 18px 50px rgba(0,0,0,.6);animation:pop .14s ease}
+#pop5 .pc5{background:transparent}
+.pcSt{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}
+.pcSt button{display:flex;align-items:center;gap:10px;width:100%;padding:7px 8px;border-radius:8px;font-size:14px;text-align:left;color:var(--txt)}
+.pcSt button:hover{background:var(--hov)}
+.pcSt button.on{background:var(--sel)}
+.pcSt .dotS{width:10px;height:10px;border-radius:50%;flex:none}
+.userBar .me{cursor:pointer}
+@media (max-width:768px){#pop5 .pop{left:8px!important;right:8px;width:auto;top:auto!important;bottom:calc(8px + var(--sb))!important}}
+`;
+const pst=document.createElement("style");pst.id="lapidV51Css";pst.textContent=PCSS;document.head.append(pst);
+const PRES_COL={online:"var(--ok)",idle:"#f0b232",dnd:"var(--bad)",invisible:"#80848e"};
+function closePop(){const w=$("#pop5");if(w)w.remove()}
+async function popProfile(uid,anchor,place){if(!uid||!S.user)return;closePop();
+  try{await loadProfiles([uid],true)}catch(e){console.warn("profil",e)}
+  let h;try{h=pcardHTML(uid,false)}catch(e){console.error("carte de profil",e);return toast("Impossible d'afficher ce profil","bad")}
+  if(uid===S.user.id){const cur=S.settings.presence||"online";
+    const st=`<div class="pcSt">${["online","idle","dnd","invisible"].map(v=>`<button data-act="pcPres" data-v="${v}" class="${cur===v?"on":""}"><span class="dotS" style="background:${PRES_COL[v]}"></span>${ST_LABEL[v]}</button>`).join("")}<button data-act="pcStatus">${ic("edit",16)} ${S.me&&S.me.status?"Modifier le statut":"Ajouter un statut"}</button>${S.me&&S.me.status?`<button data-act="pcClearSt">${ic("x",16)} Effacer le statut</button>`:""}<button data-act="userset">${ic("gear",16)} Paramètres</button></div>`;
+    const k=h.lastIndexOf("</div></div>");if(k>0)h=h.slice(0,k)+st+h.slice(k)}
+  const w=document.createElement("div");w.id="pop5";w.innerHTML=`<div class="pop">${h}</div>`;document.body.append(w);
+  const p=w.firstElementChild,r=anchor&&anchor.getBoundingClientRect?anchor.getBoundingClientRect():null,pw=p.offsetWidth,ph=p.offsetHeight;let x,y;
+  if(r&&place==="up"){x=r.left;y=r.top-ph-8}
+  else if(r){x=r.right+10;y=r.top;if(x+pw>innerWidth-8)x=r.left-pw-10}
+  else{x=(innerWidth-pw)/2;y=(innerHeight-ph)/2}
+  p.style.left=Math.max(8,Math.min(x,innerWidth-pw-8))+"px";p.style.top=Math.max(8,Math.min(y,innerHeight-ph-8))+"px";
+  w.addEventListener("click",e=>{if(e.target===w)closePop()})}
+let lastEl=null;
+document.addEventListener("pointerdown",e=>{const t=e.target;if(!t||!t.closest||t.closest("#pop5"))return;lastEl=t.closest("[data-prof],[data-act],.item,.vuser,.gut,.name")||null},true);
+document.addEventListener("click",e=>{const w=$("#pop5");if(!w)return;const a=e.target.closest&&e.target.closest("[data-act],[data-prof],[data-nav],a");if(a&&w.contains(a)&&!["pcMore","pcTipX","pcPres"].includes(a.dataset.act))setTimeout(closePop,0)});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closePop()});
+openProfile=function(uid,anchor){const a=anchor||(lastEl&&document.body.contains(lastEl)&&!lastEl.closest("#ctx,#modal,.hidden")?lastEl:null);if($("#modal")&&!$("#modal").classList.contains("hidden"))closeModal();return popProfile(uid,a)};
+Object.assign(ACT,{
+  statusMenu:a=>{const b=$("#userBar .me")||a;if($("#pop5"))return closePop();popProfile(S.user.id,b,"up")},
+  pcPres:a=>{setPresence(a.dataset.v);popProfile(S.user.id,$("#userBar .me"),"up")},
+  pcClearSt:()=>{closePop();saveStatus(null)},
+  pcStatus:()=>{closePop();closeModal();editCustomStatus()}});
+const _cleanup51=cleanup;cleanup=function(){closePop();_cleanup51()};
 console.info("Lapid v5 chargé");
 })();
 
