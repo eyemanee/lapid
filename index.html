@@ -2522,5 +2522,111 @@ label.f{font-size:12.5px;font-weight:650;color:var(--mut);letter-spacing:.005em}
 .msg{transition:background-color .1s}
 @media (max-width:768px){.intro h2{font-size:28px}.sTitle{font-size:24px}.composer{margin:0 10px 2px}}
 </style>
+<script>
+/* ===== Lapid v9 : creation de salons autonome (ne depend plus de modal()), erreurs affichees dans la fenetre, bouton + pour proprietaires et admins ===== */
+(function(){'use strict';if(typeof S==='undefined'||typeof sb==='undefined'){console.error('Lapid v9 : script principal introuvable');return}
+const cs=()=>{try{if(typeof curServer==='function'){const x=curServer();if(x)return x}}catch(e){}return (S.servers||[]).find(x=>x.id===S.serverId)||null};
+const can=s=>!!(s&&S.user&&(s.owner_id===S.user.id||S.isAdmin));
+const say=(t,k)=>{try{toast(t,k)}catch(e){alert(t)}};
+function close9(){const o=document.getElementById('lp9ch');if(o)o.remove()}
+function open9(type,cat){const s=cs();if(!s){say('Ouvre d’abord un serveur','bad');return}if(!can(s)){say('Seul le propriétaire du serveur peut créer des salons','bad');return}close9();
+  const cats=[...new Set((S.channels[s.id]||[]).map(c=>c.category).filter(Boolean))];const o=document.createElement('div');o.id='lp9ch';o.className='lp9Back';
+  o.innerHTML=`<form class='lp9Dlg' autocomplete='off' novalidate><header><div><h2>Créer un salon</h2><p>dans ${esc(cat||s.name)}</p></div><button type='button' class='lp9X' data-x aria-label='Fermer'>×</button></header><div class='lp9Types'><label><input type='radio' name='t' value='text' ${type!=='voice'?'checked':''}><span class='lp9Ic'>#</span><span class='lp9Tx'><b>Textuel</b><small>Messages, images, GIF et liens</small></span></label><label><input type='radio' name='t' value='voice' ${type==='voice'?'checked':''}><span class='lp9Ic'>${typeof ic==='function'?ic('vol',18):'🔊'}</span><span class='lp9Tx'><b>Vocal</b><small>Voix, caméra et partage d’écran</small></span></label></div><label class='lp9L'>Nom du salon<input name='n' maxlength='40' placeholder='nouveau-salon'></label><label class='lp9L'>Catégorie <i>facultatif</i><input name='c' maxlength='32' list='lp9Cats' value='${esc(cat||'')}' placeholder='ex. Gaming'></label><datalist id='lp9Cats'>${cats.map(c=>`<option value='${esc(c)}'>`).join('')}</datalist><p class='lp9Err' hidden></p><footer><button type='button' class='btn sec' data-x>Annuler</button><button type='submit' class='btn' data-ok>Créer le salon</button></footer></form>`;
+  document.body.append(o);const f=o.querySelector('form'),err=o.querySelector('.lp9Err'),ok=o.querySelector('[data-ok]'),nIn=f.querySelector('[name=n]'),cIn=f.querySelector('[name=c]');setTimeout(()=>nIn.focus(),30);
+  o.addEventListener('click',e=>{e.stopPropagation();if(e.target===o||e.target.closest('[data-x]'))close9()});
+  o.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')close9()});
+  f.addEventListener('submit',async e=>{e.preventDefault();e.stopPropagation();if(ok.disabled)return;const r0=f.querySelector('[name=t]:checked'),t=r0?r0.value:'text',name=nIn.value.trim(),category=cIn.value.trim()||null;
+    if(!name){err.textContent='Donne un nom au salon.';err.hidden=false;nIn.focus();return}
+    ok.disabled=true;ok.textContent='Création…';err.hidden=true;console.info('[lapid v9] création de salon',{server:s.id,name,type:t,category});
+    try{const r=await sb.rpc('lapid_create_channel',{p_server:s.id,p_name:name,p_type:t,p_category:category});if(r.error)throw r.error;
+      close9();say(t==='voice'?'Salon vocal créé':'Salon créé');try{await reloadServers()}catch(x){console.warn('[lapid v9] reloadServers',x)}
+      try{const c=r.data&&typeof chanById==='function'?chanById(r.data.id):null;if(c&&t!=='voice'&&typeof openChannel==='function')openChannel(c)}catch(x){console.warn('[lapid v9] ouverture',x)}}
+    catch(x){console.error('[lapid v9] lapid_create_channel',x);err.textContent='Création impossible : '+((x&&(x.message||x.details||x.hint))||String(x));err.hidden=false;ok.disabled=false;ok.textContent='Créer le salon'}})}
+window.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest||t.closest('#lp9ch'))return;const b=t.closest('[data-act=addch],#ssAddT,#ssAddV,[data-lp9add]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();
+  const ty=b.id==='ssAddV'?'voice':(b.dataset.type||'text');try{if(b.closest('#modal')&&typeof closeModal==='function')closeModal()}catch(x){}open9(ty,b.dataset.cat||'')},true);
+try{createChannel=function(type,cat){open9(type||'text',cat||'');return Promise.resolve(true)};if(window.LapidV6)window.LapidV6.createChannel=createChannel}catch(e){console.warn('[lapid v9] createChannel',e)}
+let q9=false;const head9=()=>{q9=false;const h=document.getElementById('sideHead');if(!h)return;const s=cs();if(!s||!can(s)||h.querySelector('[data-act=addch],[data-lp9add]'))return;
+  const b=document.createElement('button');b.className='ib';b.setAttribute('data-lp9add','');b.dataset.type='text';b.title='Créer un salon';b.innerHTML=typeof ic==='function'?ic('plus',18):'+';const g=h.querySelector('[data-act=srvset]');if(g)h.insertBefore(b,g);else h.append(b)};
+new MutationObserver(()=>{if(q9)return;q9=true;requestAnimationFrame(head9)}).observe(document.body,{childList:true,subtree:true});
+document.documentElement.classList.add('v9');window.LapidV9={openCreateChannel:open9};console.info('Lapid v9 chargé');
+})();
+</script>
+<style id=lapidV9>
+/* ===== Design v9 : sobre et professionnel. Une seule couleur d'accent (unie), fenetre d'un seul tenant, hierarchie par la typo et les gris. Supprimer ce bloc pour revenir a la v8. ===== */
+:root{--grad:var(--acc);--r1:8px;--r2:12px;--r3:14px;--ease:cubic-bezier(.2,.7,.2,1)}
+.v9 body{letter-spacing:-.002em}
+.v9 .intro h2{font-size:30px;font-weight:700;letter-spacing:-.025em;font-variation-settings:'wdth' 92}
+.v9 .modal h2,.v9 .lp9Dlg h2{font-size:19px;font-weight:680;letter-spacing:-.015em;font-variation-settings:'wdth' 96}
+.v9 .sTitle{font-size:24px;font-weight:700;letter-spacing:-.02em;font-variation-settings:'wdth' 94}
+.v9 .pcName{font-size:21px;font-weight:720;letter-spacing:-.02em;font-variation-settings:'wdth' 94}
+.v9 .cl5Head h2{font-size:26px;font-weight:720;letter-spacing:-.025em}
+.v9 .stat b{font-size:26px;font-weight:700}
+.v9 .titlebar{height:36px;font-size:12.5px;font-weight:550;color:var(--mut)}
+@media (min-width:769px){.v9 .sidebar{border-radius:12px 0 0 0!important;border:1px solid var(--line);border-right:1px solid var(--line);border-bottom:0}.v9 .main{border-radius:0!important;border-left:0;border-top:1px solid var(--line);box-shadow:none}.v9 .userBar{border-radius:10px}}
+.v9 .sideHead,.v9 .topbar{height:50px;border-bottom:1px solid var(--line);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+.v9 .sideHead{font-size:15px;font-weight:680;letter-spacing:-.01em;font-variation-settings:'wdth' 96}
+.v9 .topbar .t,.v9 .topbar b{font-size:15px;font-weight:650;letter-spacing:-.01em}
+.v9 .sideList{padding:6px 8px 10px}
+.v9 .grpH{font-size:11.5px;font-weight:650;letter-spacing:.03em;text-transform:uppercase;color:var(--mut);padding:18px 8px 5px}
+.v9 .grpH button{width:22px;height:22px;border-radius:6px;place-items:center;opacity:.75}.v9 .grpH button:hover{opacity:1;background:var(--hov)}
+.v9 .item{min-height:34px;padding:5px 9px;border-radius:7px;font-size:14px;font-weight:480;gap:9px;transition:background-color .12s,color .12s}
+.v9 .item.on{background:var(--sel);color:var(--txt);font-weight:600}
+.v9 .item.unread{font-weight:650}
+.v9 .srv{width:42px;height:42px;border-radius:14px;transition:border-radius .2s var(--ease),background-color .15s}
+.v9 .srv:hover,.v9 .srv.on{border-radius:11px}
+.v9 .srv.on::before,.v9 .srv:hover:not(.on)::before,.v9 .srv.unread:not(.on)::before{background:var(--txt)}
+.v9 .userBar{background:var(--bg1);border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.v9 .tab{border-radius:7px;padding:4px 12px;font-size:14px;font-weight:550;color:var(--mut)}
+.v9 .tab:hover{background:var(--hov);color:var(--txt)}
+.v9 .tab.on{background:var(--sel);color:var(--txt)}
+.v9 .tab.add{background:var(--acc);color:#fff}.v9 .tab.add.on{background:transparent;color:var(--acc)}
+.v9 .btn{height:36px;padding:0 16px;border-radius:8px;font-size:14px;font-weight:620;letter-spacing:0}
+.v9 .btn.sm{height:30px;padding:0 11px;font-size:13px}
+.v9 .btn:not(.sec):not(.danger):not(.ok){background:var(--acc);color:#fff;box-shadow:none}
+.v9 .btn:not(.sec):not(.danger):not(.ok):hover{filter:brightness(1.08)}
+.v9 .btn.sec{background:var(--bg4);border:1px solid var(--line2);box-shadow:none}
+.v9 .in{border-radius:8px;padding:9px 12px;font-size:14px;background:var(--bg0)}
+.v9 .in:focus{border-color:color-mix(in srgb,var(--acc) 60%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 14%,transparent)}
+.v9 label.f{text-transform:none;font-size:12.5px;font-weight:620;letter-spacing:0}
+.v9 .msg{padding:3px 56px 3px 18px}.v9 .msg.head{margin-top:16px}
+.v9 .msg:hover{background:rgba(255,255,255,.022)}
+.v9 .name{font-size:15px;font-weight:650;letter-spacing:-.008em}
+.v9 .meta{font-size:11.5px}
+.v9 .body{font-size:var(--fs);line-height:1.5}
+.v9 .gut .av{width:40px;height:40px}
+.v9 .dateSep span,.v9 .dateSep b{background:transparent;border:0;padding:0 4px}
+.v9 .composer{margin:0 16px 4px;padding:4px;border-radius:12px;background:var(--bg3);border:1px solid var(--line2);box-shadow:none}
+.v9 .composer:focus-within{border-color:color-mix(in srgb,var(--acc) 35%,var(--line2));box-shadow:none}
+.v9 .more,.v9 .rxQuick{border-radius:7px;background:var(--bg2);box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.v9 .rx{height:26px;border-radius:7px;padding:0 8px}
+.v9 .modalBack{background:rgba(4,4,6,.62);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.v9 .modal{border-radius:14px;padding:24px;background:var(--bg2);border:1px solid var(--line2);box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.v9 .ctx,.v9 #ctx{border-radius:10px;padding:5px;background:var(--bg2);border:1px solid var(--line2);box-shadow:0 16px 40px rgba(0,0,0,.5)}
+.v9 .ctx button,.v9 #ctx button{border-radius:6px;font-size:13.5px}
+.v9 .ctx button:hover,.v9 #ctx button:hover{background:var(--sel);color:var(--txt)}
+.v9 .members{background:var(--bg1);border-left:1px solid var(--line)}
+.v9 .shopCard,.v9 .quest,.v9 .aRow,.v9 .stat,.v9 .sCard,.v9 .ctype{border-radius:12px;box-shadow:none}
+.v9 .pc5{border-radius:14px;box-shadow:0 24px 64px rgba(0,0,0,.6)}
+.v9 .toast{border-radius:10px;background:var(--bg3);border:1px solid var(--line2);box-shadow:0 12px 30px rgba(0,0,0,.45);font-weight:550}
+.v9 ::-webkit-scrollbar{width:8px;height:8px}.v9 ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.09);border:2px solid transparent;background-clip:padding-box}
+.lp9Back{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;padding:16px;background:rgba(4,4,6,.62);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);animation:fade .14s}
+.lp9Dlg{width:min(460px,100%);max-height:90dvh;overflow:auto;background:var(--bg2);color:var(--txt);border:1px solid var(--line2);border-radius:14px;box-shadow:0 30px 80px rgba(0,0,0,.6);animation:pop .16s ease;-webkit-user-select:none;user-select:none}
+.lp9Dlg header{display:flex;align-items:flex-start;gap:12px;padding:20px 20px 6px}.lp9Dlg header div{flex:1;min-width:0}.lp9Dlg header p{color:var(--mut);font-size:13px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lp9X{width:30px;height:30px;border-radius:8px;font-size:22px;line-height:1;color:var(--mut)}.lp9X:hover{background:var(--hov);color:var(--txt)}
+.lp9Types{display:grid;gap:8px;padding:10px 20px 4px}
+.lp9Types label{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:10px;background:var(--bg3);border:1px solid var(--line);cursor:pointer;transition:border-color .12s,background-color .12s}
+.lp9Types label:hover{border-color:var(--line2)}
+.lp9Types label:has(input:checked){border-color:color-mix(in srgb,var(--acc) 70%,transparent);background:color-mix(in srgb,var(--acc) 8%,var(--bg3))}
+.lp9Types input{accent-color:var(--acc);width:16px;height:16px;flex:none}
+.lp9Ic{width:34px;height:34px;flex:none;border-radius:8px;display:grid;place-items:center;background:var(--bg4);font-size:18px;font-weight:700;color:var(--mut)}
+.lp9Tx{display:flex;flex-direction:column;min-width:0}.lp9Tx b{font-weight:620}.lp9Tx small{color:var(--mut);font-size:12.5px}
+.lp9L{display:block;padding:12px 20px 0;font-size:12.5px;font-weight:620;color:var(--mut)}.lp9L i{font-style:normal;font-weight:450;opacity:.8}
+.lp9L input{display:block;width:100%;margin-top:6px;padding:9px 12px;border-radius:8px;background:var(--bg0);border:1px solid var(--line2);color:var(--txt);font:inherit;font-size:14px;font-weight:450;outline:0;-webkit-user-select:text;user-select:text}
+.lp9L input:focus{border-color:color-mix(in srgb,var(--acc) 60%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 14%,transparent)}
+.lp9Err{margin:12px 20px 0;padding:9px 12px;border-radius:8px;background:rgba(237,66,69,.1);border:1px solid rgba(237,66,69,.3);color:#ffb3b4;font-size:13px}
+.lp9Dlg footer{display:flex;justify-content:flex-end;gap:8px;padding:18px 20px 20px}
+@media (max-width:768px){.v9 .composer{margin:0 10px 4px}.v9 .intro h2{font-size:26px}}
+@media (prefers-reduced-motion:reduce){.lp9Back,.lp9Dlg{animation:none}}
+</style>
 </body>
 </html>
