@@ -2068,5 +2068,347 @@ label.f{text-transform:none;letter-spacing:0;font-size:13px;font-weight:500;marg
 .mobileNav button.on{color:var(--txt)}
 .mobileNav button.on svg{color:var(--acc)}
 </style>
+<style id=lapidV7>
+/* ===== Lapid v7 : réactions, saisie, finitions ===== */
+html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
+::selection{background:color-mix(in srgb,var(--acc) 35%,transparent)}
+*{scrollbar-width:thin;scrollbar-color:var(--bg4) transparent}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:10px;border:3px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background-color:var(--bg3)}
+:focus-visible{outline:2px solid color-mix(in srgb,var(--acc) 80%,transparent);outline-offset:2px}
+button,.btn,.ib,.item,.sNavI,.sSub,.in{transition:background-color .12s ease,color .12s ease,border-color .12s ease,opacity .12s ease,box-shadow .12s ease}
+.btn:active,.ib:active{transform:translateY(1px)}
+img{-webkit-user-drag:none}
+.msg{position:relative}
+.msg:hover{background:rgba(255,255,255,.022)}
+.msg.mention{box-shadow:inset 2px 0 0 var(--acc)}
+#modal>*,#ctx{animation:v7pop .14s cubic-bezier(.2,.8,.2,1)}
+#ctx{border-radius:10px;padding:6px}
+#ctx button{border-radius:6px}
+.in:focus{border-color:color-mix(in srgb,var(--acc) 60%,transparent)}
+@keyframes v7pop{from{opacity:0;transform:translateY(4px) scale(.985)}}
+/* réactions */
+.rxBar{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.rx{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 8px;border-radius:8px;background:var(--bg3);border:1px solid var(--line);color:var(--mut);font:inherit;font-size:13px;cursor:pointer;user-select:none}
+.rx:hover{background:var(--bg4);color:var(--txt)}
+.rx.on{background:color-mix(in srgb,var(--acc) 14%,var(--bg2));border-color:color-mix(in srgb,var(--acc) 55%,transparent);color:var(--txt)}
+.rx .e{font-size:15px;line-height:1}
+.rx .n{font-variant-numeric:tabular-nums;font-weight:600;font-size:12px}
+.rx.add{opacity:0;padding:0 6px}
+.msg:hover .rx.add,.rx.add:focus-visible{opacity:1}
+.rxQuick{position:absolute;top:-14px;right:52px;width:32px;height:30px;display:grid;place-items:center;border-radius:8px;background:var(--bg2);border:1px solid var(--line);color:var(--mut);cursor:pointer;opacity:0;pointer-events:none;z-index:3;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+.msg:hover .rxQuick{opacity:1;pointer-events:auto}
+.rxQuick:hover{color:var(--txt);background:var(--bg3)}
+.rxPick{position:fixed;z-index:10000;width:312px;max-height:330px;display:flex;flex-direction:column;background:var(--bg2);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 48px rgba(0,0,0,.55);overflow:hidden;animation:v7pop .12s ease-out}
+.rxQ{display:flex;gap:2px;padding:8px;border-bottom:1px solid var(--line)}
+.rxQ button{flex:1}
+.rxAll{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;padding:8px;overflow-y:auto}
+.rxPick button{height:34px;border:0;background:none;border-radius:8px;font-size:20px;line-height:1;cursor:pointer}
+.rxPick button:hover{background:var(--hov)}
+/* indicateur de saisie */
+.typing{display:flex;align-items:center;gap:8px}
+.tDots{display:inline-flex;align-items:center;gap:3px;height:12px;flex:none}
+.tDots i{width:6px;height:6px;border-radius:50%;background:var(--txt);opacity:.35;animation:v7dot 1.2s infinite ease-in-out}
+.tDots i:nth-child(2){animation-delay:.15s}.tDots i:nth-child(3){animation-delay:.3s}
+.tTxt{overflow:hidden;text-overflow:ellipsis}
+.tTxt b{color:var(--txt);font-weight:600}
+@keyframes v7dot{0%,60%,100%{transform:translateY(0);opacity:.35}30%{transform:translateY(-4px);opacity:1}}
+.v7lang{position:fixed;top:14px;right:14px;z-index:50;height:30px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg2);color:var(--txt);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.v7lang:hover{background:var(--bg3)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}}
+</style>
+<script>
+/* ===== Lapid v7 : réactions aux messages, indicateur de saisie animé, anglais ===== */
+(()=>{'use strict';
+if(typeof S==='undefined'||typeof sb==='undefined'){console.warn('Lapid v7 : script principal introuvable');return}
+const V7={R:new Map(),loaded:new Set(),ch:null};window.LapidV7=V7;
+if(!S.settings.lang){S.settings.lang=/^fr/i.test(navigator.language||'fr')?'fr':'en';saveSettings()}
+const lang=()=>S.settings.lang==='en'?'en':'fr',L=(fr,en)=>lang()==='en'?en:fr;
+const QUICK=['👍','❤️','😂','😮','😢','🔥','🎉','👀'];
+const SMILE='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20.5 11.5A8.5 8.5 0 1 1 12.5 3.5"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01M19 2.5v5M16.5 5h5"/></svg>';
+const isReal=id=>!!id&&!String(id).startsWith('tmp-');
+const nm=u=>{const p=prof(u)||{};return p.display_name||p.username||'?'};
+
+/* ---------- réactions ---------- */
+function addR(r){let m=V7.R.get(r.message_id);if(!m)V7.R.set(r.message_id,m=new Map());let s=m.get(r.emoji);if(!s)m.set(r.emoji,s=new Set());s.add(r.user_id)}
+function delR(r){const m=V7.R.get(r.message_id),s=m&&m.get(r.emoji);if(!s)return;s.delete(r.user_id);if(!s.size)m.delete(r.emoji)}
+async function fetchReacts(ids){ids=[...new Set(ids)].filter(id=>isReal(id)&&!V7.loaded.has(id));if(!ids.length)return;ids.forEach(id=>V7.loaded.add(id));
+  for(let i=0;i<ids.length;i+=100){const part=ids.slice(i,i+100);const{data,error}=await sb.from('lapid_reactions').select('message_id,user_id,emoji').in('message_id',part);
+    if(error){console.warn('v7 réactions',error);part.forEach(id=>V7.loaded.delete(id));return}
+    part.forEach(id=>V7.R.delete(id));(data||[]).forEach(addR);await loadProfiles([...new Set((data||[]).map(r=>r.user_id))])}
+  const el=$('#messages'),st=S.stick;paintAll();if(st&&el)el.scrollTop=el.scrollHeight}
+function bar(id){const m=V7.R.get(id);if(!m||!m.size)return'';const me=S.user&&S.user.id;
+  return[...m].map(([e,s])=>{const names=[...s].slice(0,8).map(nm).join(', ')+(s.size>8?' …':'');return`<button class="rx${s.has(me)?' on':''}" data-rx="${esc(e)}" title="${esc(names)}"><span class="e">${esc(e)}</span><span class="n">${s.size}</span></button>`}).join('')+`<button class="rx add" data-rxadd title="${L('Ajouter une réaction','Add reaction')}">${SMILE}</button>`}
+function paint(el){const id=el.dataset.id;if(!isReal(id))return;const c=el.querySelector(':scope > .c');if(!c)return;
+  if(!el.querySelector(':scope > .rxQuick')){const b=document.createElement('button');b.className='rxQuick';b.setAttribute('data-rxadd','');b.title=L('Ajouter une réaction','Add reaction');b.innerHTML=SMILE;el.append(b)}
+  let b=c.querySelector(':scope > .rxBar');const h=bar(id);if(!h){if(b)b.remove();return}if(!b){b=document.createElement('div');b.className='rxBar';c.append(b)}if(b.innerHTML!==h)b.innerHTML=h}
+function paintAll(){document.querySelectorAll('#messages .msg[data-id]').forEach(paint)}
+function repaint(id){const el=document.querySelector(`#messages .msg[data-id="${CSS.escape(id)}"]`);if(el)paint(el)}
+async function toggle(id,e){if(!isReal(id)||!S.user)return;const m=V7.R.get(id),s=m&&m.get(e),mine=!!(s&&s.has(S.user.id));
+  if(!mine&&m&&!m.has(e)&&m.size>=20)return toast(L('20 réactions différentes maximum','20 different reactions maximum'),'bad');
+  const r={message_id:id,user_id:S.user.id,emoji:e};if(mine)delR(r);else addR(r);repaint(id);
+  const{error}=mine?await sb.from('lapid_reactions').delete().match(r):await sb.from('lapid_reactions').insert(r);
+  if(error&&error.code!=='23505'){if(mine)addR(r);else delR(r);repaint(id);toast(L('Réaction impossible : ','Could not react: ')+error.message,'bad')}}
+function closePicker(){const p=document.getElementById('rxPick');if(p)p.remove()}
+function openPicker(id,anchor){closePicker();const p=document.createElement('div');p.id='rxPick';p.className='rxPick';p.dataset.id=id;
+  const all=[...new Set([...QUICK,...(typeof EMOJIS!=='undefined'?EMOJIS:[])])];
+  p.innerHTML=`<div class="rxQ">${QUICK.map(e=>`<button data-e="${esc(e)}">${e}</button>`).join('')}</div><div class="rxAll">${all.map(e=>`<button data-e="${esc(e)}">${e}</button>`).join('')}</div>`;
+  document.body.append(p);const r=(anchor&&anchor.isConnected?anchor:document.body).getBoundingClientRect(),w=p.offsetWidth,h=p.offsetHeight;
+  p.style.left=Math.max(8,Math.min(r.right-w,innerWidth-w-8))+'px';p.style.top=(r.top-h-6>8?r.top-h-6:Math.min(r.bottom+6,innerHeight-h-8))+'px';
+  p.onclick=ev=>{const b=ev.target.closest('[data-e]');if(b){toggle(id,b.dataset.e);closePicker()}}}
+document.addEventListener('click',e=>{const t=e.target;if(!(t instanceof Element))return;if(!t.closest('#rxPick,[data-rxadd]'))closePicker();
+  const a=t.closest('[data-rx]');if(a){const el=a.closest('.msg[data-id]');if(el)toggle(el.dataset.id,a.dataset.rx);return}
+  const b=t.closest('[data-rxadd]');if(b){const el=b.closest('.msg[data-id]');if(!el)return;const p=document.getElementById('rxPick');if(p&&p.dataset.id===el.dataset.id)return closePicker();openPicker(el.dataset.id,b)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePicker()});
+const _rm=renderMsgs;renderMsgs=function(mode){const el=$('#messages'),atB=mode==='bottom'||(mode!=='keep'&&nearBottom());_rm.apply(this,arguments);
+  try{paintAll();if(S.cur)fetchReacts(S.msgs.map(m=>m.id))}catch(e){console.warn('v7',e)}if(atB&&el)el.scrollTop=el.scrollHeight};
+const _mm=msgMenu;msgMenu=function(id,x,y){const _sc=showCtx;showCtx=function(x2,y2,items){showCtx=_sc;if(isReal(id)&&Array.isArray(items))items.unshift({t:L('Ajouter une réaction','Add reaction'),f:()=>setTimeout(()=>{const el=document.querySelector(`#messages .msg[data-id="${CSS.escape(id)}"]`);openPicker(id,el&&(el.querySelector('.rxQuick')||el))},0)});return _sc(x2,y2,items)};
+  try{return _mm(id,x,y)}finally{showCtx=_sc}};
+function rt(){if(V7.ch||!S.user)return;V7.ch=sb.channel('v7-rx-'+S.user.id).on('postgres_changes',{event:'*',schema:'public',table:'lapid_reactions'},p=>{
+  if(p.eventType==='INSERT'&&p.new){const n=p.new;if(!V7.loaded.has(n.message_id))return;addR(n);loadProfiles([n.user_id]).then(()=>repaint(n.message_id))}
+  else if(p.eventType==='DELETE'&&p.old&&p.old.message_id){delR(p.old);repaint(p.old.message_id)}}).subscribe()}
+const bootT=setInterval(()=>{if(S.started&&S.user){clearInterval(bootT);rt()}},1500);
+
+/* ---------- indicateur de saisie animé ---------- */
+renderTyping=function(){const el=$('#typing');if(!el)return;const now=Date.now(),ids=Object.keys(S.typing||{}).filter(u=>S.typing[u]>now&&!S.blocks.has(u));
+  if(!ids.length){el.innerHTML='';el.classList.remove('on');return}
+  const n=ids.slice(0,3).map(u=>`<b>${esc(nm(u))}</b>`);let t;
+  if(ids.length>3)t=L('Plusieurs personnes écrivent','Several people are typing');
+  else if(ids.length===1)t=n[0]+L(' est en train d’écrire',' is typing');
+  else t=n.slice(0,-1).join(', ')+L(' et ',' and ')+n[n.length-1]+L(' écrivent',' are typing');
+  el.setAttribute('data-noi18n','');el.innerHTML=`<span class="tDots" aria-hidden="true"><i></i><i></i><i></i></span><span class="tTxt">${t}…</span>`;el.classList.add('on')};
+setInterval(()=>{const el=$('#typing');if(el&&el.classList.contains('on'))renderTyping()},1000);
+
+/* ---------- langue : français / anglais ---------- */
+const DICT=`Amis|Friends
+En ligne|Online
+Tous|All
+En attente|Pending
+Bloqués|Blocked
+Ajouter|Add
+Ajouter un ami|Add friend
+Demandes de message|Message requests
+Boutique|Shop
+Quêtes|Quests
+Messages privés|Direct messages
+Recherche ou lance une conversation|Find or start a conversation
+Rechercher|Search
+Actif maintenant|Active now
+Tout est calme... pour le moment.|It's quiet for now...
+Accueil|Home
+Serveurs|Servers
+Paramètres|Settings
+Paramètres (Ctrl+,)|Settings (Ctrl+,)
+Paramètres de l'application|App settings
+Compte|Account
+Infos du compte|Account info
+Mot de passe et sécurité|Password and security
+Statut du compte|Account status
+Profils|Profiles
+Modifier les profils|Edit profiles
+Données et confidentialité|Data and privacy
+Notifications|Notifications
+Voix et audio|Voice and audio
+Apparence|Appearance
+Se déconnecter|Log out
+Déconnexion|Log out
+Administration|Admin
+Vue d'ensemble|Overview
+Utilisateurs|Users
+Annonces|Announcements
+Changelogs|Changelogs
+Nouveautés|What's new
+Nom d'utilisateur|Username
+Nom d'affichage|Display name
+Pronoms|Pronouns
+Bio|Bio
+Bannière|Banner
+E-mail|Email
+Adresse e-mail|Email address
+Mot de passe|Password
+Authentification multi-facteurs|Multi-factor authentication
+Sessions|Sessions
+Afficher|Show
+Masquer|Hide
+Modifier|Edit
+Supprimer|Delete
+Annuler|Cancel
+Confirmer|Confirm
+Enregistrer|Save
+Enregistrer les modifications|Save changes
+Fermer|Close
+Retour|Back
+Continuer|Continue
+Valider|Confirm
+Créer|Create
+Rejoindre|Join
+Quitter|Leave
+Inviter|Invite
+Envoyer|Send
+Réessayer|Retry
+Accepter|Accept
+Ignorer|Ignore
+Bloquer|Block
+Débloquer|Unblock
+Retirer|Remove
+Retirer l'ami|Remove friend
+Envoyer un message|Send message
+Mentionner|Mention
+Copier le texte|Copy text
+Copier l'identifiant|Copy ID
+Ouvrir l'image|Open image
+Voir le profil|View profile
+Profil|Profile
+Plus|More
+Émojis|Emoji
+GIF|GIF
+Supprimer le message|Delete message
+Cette action est définitive.|This cannot be undone.
+Chargement des anciens messages…|Loading older messages…
+Les messages sont chiffrés de bout en bout.|Messages are end-to-end encrypted.
+(modifié)|(edited)
+non chiffré|not encrypted
+Ne pas déranger|Do not disturb
+Inactif|Idle
+Invisible|Invisible
+Hors ligne|Offline
+Ajouter un statut|Add a status
+Statut personnalisé|Custom status
+Effacer le statut|Clear status
+Dans un salon vocal|In a voice channel
+Voix connectée|Voice connected
+Salons textuels|Text channels
+Salons vocaux|Voice channels
+Salon textuel|Text channel
+Salon vocal|Voice channel
+Créer un salon|Create channel
+Créer une catégorie|Create category
+Catégorie|Category
+Nom du salon|Channel name
+Renommer|Rename
+Inviter dans le salon vocal|Invite to voice channel
+Créer un serveur|Create a server
+Rejoindre un serveur|Join a server
+Code d'invitation|Invite code
+Paramètres du serveur|Server settings
+Quitter le serveur|Leave server
+Membres|Members
+Propriétaire|Owner
+Caméra|Camera
+Partage d'écran|Screen share
+Partager l'écran|Share screen
+Soundboard|Soundboard
+Raccrocher|Hang up
+Couper le micro|Mute
+Réactiver le micro|Unmute
+Mettre en sourdine|Deafen
+Rétablir le son|Undeafen
+Écran d'appel|Call screen
+Appel entrant|Incoming call
+Appeler|Call
+Décrocher|Answer
+Refuser|Decline
+Appel vocal|Voice call
+Appel vidéo|Video call
+Boîte de réception|Inbox
+Demandes d'ami|Friend requests
+Mentions|Mentions
+Aucune demande d'ami|No friend requests
+Gratuit|Free
+Équiper|Equip
+Équipé|Equipped
+Retirer l'équipement|Unequip
+Acheter|Buy
+Possédé|Owned
+Orbes|Orbs
+Récompense|Reward
+Récupérer|Claim
+Terminée|Completed
+En cours|In progress
+Couleurs de pseudo|Name colors
+Décorations d'avatar|Avatar decorations
+Bannières|Banners
+Bannières de profil|Profile banners
+Thèmes de profil|Profile themes
+Thème|Theme
+Thème de l'application|App theme
+Mode compact|Compact mode
+Affiche plus de messages à l'écran|Shows more messages on screen
+Taille du texte|Text size
+Effet Liquid Glass|Liquid Glass effect
+Transparence et flou sur les menus et fenêtres|Transparency and blur on menus and windows
+Sons|Sounds
+Notifications du bureau|Desktop notifications
+Micro|Microphone
+Sortie audio|Audio output
+Périphérique d'entrée|Input device
+Périphérique de sortie|Output device
+Tester le micro|Test microphone
+Test du micro|Microphone test
+Suppression du bruit et de l'écho|Noise and echo suppression
+Connexion|Log in
+Se connecter|Log in
+Inscription|Sign up
+S'inscrire|Sign up
+Créer un compte|Create an account
+Mot de passe oublié ?|Forgot your password?
+Bon retour !|Welcome back!
+Réinitialiser le mot de passe|Reset password
+Nouveau mot de passe|New password
+Bannir|Ban
+Débannir|Unban
+Statistiques|Statistics
+Publier|Publish
+Brouillon|Draft
+Version|Version
+Titre|Title
+Description|Description
+Prix|Price
+Actif|Active
+Désactivé|Disabled
+Activé|Enabled
+Nouveau|New
+NOUVEAU|NEW
+OFFICIEL|OFFICIAL
+Aujourd'hui|Today
+Hier|Yesterday
+Épingler|Pin
+Désépingler|Unpin
+Fermer la conversation|Close conversation
+Marquer comme lu|Mark as read
+Aucun résultat|No results
+Chargement…|Loading…
+Copié !|Copied!
+Enregistré|Saved
+Enregistré !|Saved!`;
+const EN=new Map();DICT.split('\n').forEach(l=>{const i=l.indexOf('|');if(i>0)EN.set(l.slice(0,i).trim(),l.slice(i+1).trim())});
+const PAT=[[/^En ligne — (\d+)$/,'Online — $1'],[/^Hors ligne — (\d+)$/,'Offline — $1'],[/^Tous — (\d+)$/,'All — $1'],[/^En attente — (\d+)$/,'Pending — $1'],[/^Bloqués — (\d+)$/,'Blocked — $1'],[/^Membres — (\d+)$/,'Members — $1'],
+  [/^Bienvenue dans #(.+) ! C'est le début du salon\.$/,'Welcome to #$1! This is the start of the channel.'],[/^C'est le début de ta conversation avec (.+)\.$/,'This is the beginning of your conversation with $1.'],
+  [/^Envoyer un message (?:dans|à|sur) (.+)$/,'Message $1'],[/^(\d+) membres?$/,'$1 members'],[/^(\d+) en ligne$/,'$1 online'],[/^Aujourd'hui à (.+)$/,'Today at $1'],[/^Hier à (.+)$/,'Yesterday at $1'],[/^(\d+) orbes?$/,'$1 orbs']];
+function tr(s){if(!s)return null;const k=s.replace(/\s+/g,' ').trim();if(!k||k.length>200)return null;let v=EN.get(k);
+  if(v==null)for(const[re,r]of PAT)if(re.test(k)){v=k.replace(re,r);break}
+  if(v==null||v===k)return null;return s.match(/^\s*/)[0]+v+s.match(/\s*$/)[0]}
+const SKIP='.body,.embeds,.rxBar,.rxPick,#typing,pre,code,textarea,script,style,.meta .name,[data-noi18n],.bio,.legacy+*',SKIPA='.body,.embeds,.rxBar,.rxPick,[data-noi18n]';
+function trNode(root){if(lang()!=='en'||!root)return;
+  if(root.nodeType===3){const p=root.parentElement;if(p&&!p.closest(SKIP)){const v=tr(root.nodeValue);if(v)root.nodeValue=v}return}
+  if(root.nodeType!==1)return;if(!root.closest(SKIP)){const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement&&n.parentElement.closest(SKIP)?2:1});let n;while((n=tw.nextNode())){const v=tr(n.nodeValue);if(v)n.nodeValue=v}}
+  for(const e of[root,...root.querySelectorAll('[placeholder],[title],[aria-label]')]){if(!e.getAttribute||e.closest(SKIPA))continue;for(const a of['placeholder','title','aria-label']){const o=e.getAttribute(a);if(o){const v=tr(o);if(v)e.setAttribute(a,v)}}}}
+const q=new Set();let raf=0;
+const mo=new MutationObserver(ms=>{for(const m of ms){if(m.type==='childList')m.addedNodes.forEach(n=>q.add(n));else q.add(m.target)}
+  if(!raf)raf=requestAnimationFrame(()=>{raf=0;const a=[...q];q.clear();a.forEach(n=>{if(n.isConnected)trNode(n)})})});
+if(lang()==='en'){document.documentElement.lang='en';trNode(document.body);mo.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['placeholder','title','aria-label']})}
+function setLang(v){S.settings.lang=v==='en'?'en':'fr';saveSettings();setTimeout(()=>location.reload(),150)}
+if(typeof USER_SEC!=='undefined'&&USER_SEC.look){const _l=USER_SEC.look.r;USER_SEC.look.r=async(...a)=>{const h=await _l(...a);
+  const sel=`<div data-noi18n><label class="f">Langue · Language</label><select class="in" id="v7lang" style="max-width:220px"><option value="fr"${lang()==='fr'?' selected':''}>Français</option><option value="en"${lang()==='en'?' selected':''}>English</option></select><p class="sub" style="margin-top:6px">${L('L’application se recharge pour appliquer la langue.','The app reloads to apply the language.')}</p></div><div class="shr"></div>`;
+  const i=h.indexOf('</h2>');return i<0?sel+h:h.slice(0,i+5)+sel+h.slice(i+5)}}
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='v7lang')setLang(e.target.value)});
+function authToggle(){const au=document.querySelector('.auth');let b=document.getElementById('v7authLang');
+  const show=au&&!au.classList.contains('hidden')&&au.offsetParent!==null;if(!show){if(b)b.remove();return}
+  if(!b){b=document.createElement('button');b.id='v7authLang';b.className='v7lang';b.setAttribute('data-noi18n','');b.textContent=lang()==='en'?'Français':'English';b.onclick=()=>setLang(lang()==='en'?'fr':'en');document.body.append(b)}}
+setInterval(authToggle,800);authToggle();
+console.info('Lapid v7 chargé');
+})();
+</script>
 </body>
 </html>
