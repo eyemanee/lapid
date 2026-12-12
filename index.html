@@ -15,6 +15,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Lapid</title>
+<link rel='preconnect' href='https://fonts.googleapis.com'>
+<link rel='preconnect' href='https://fonts.gstatic.com' crossorigin>
+<link rel='stylesheet' href='https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&display=swap'>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23ff7900'/%3E%3Cpath d='M22 14h8v28h14v8H22z' fill='%23111'/%3E%3C/svg%3E">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
@@ -2410,5 +2413,114 @@ setInterval(authToggle,800);authToggle();
 console.info('Lapid v7 chargé');
 })();
 </script>
+<style id=lapidV8>
+/* ===== Design v8 : Bricolage Grotesque. Typo expressive (titres condensés), surfaces douces, accent braise. Supprimer ce bloc pour revenir à la v7. ===== */
+:root{--ff:'Bricolage Grotesque','Segoe UI Variable Text','Segoe UI',system-ui,-apple-system,Roboto,sans-serif;--r1:10px;--r2:14px;--r3:18px;--grad:linear-gradient(135deg,color-mix(in srgb,var(--acc) 78%,#ff2e2e),var(--acc2));--ease:cubic-bezier(.2,.8,.2,1)}
+html,body,button,input,textarea,select{font-family:var(--ff)}
+body{font-feature-settings:normal;font-optical-sizing:auto;letter-spacing:-.003em;line-height:1.45}
+code,pre,pre code{font-family:ui-monospace,SFMono-Regular,'JetBrains Mono',Menlo,Consolas,monospace}
+.intro h2,.modal h2,.sTitle,.pcName,.cl5Head h2,.logo,.pageMain h3,.activeNow h3,.stat b,.mdh,.calm b{font-optical-sizing:auto;font-variation-settings:'wdth' 84}
+/* titres */
+.logo{font-size:36px;font-weight:800;letter-spacing:-.045em;line-height:1}
+.intro h2{font-size:36px;font-weight:760;letter-spacing:-.035em;line-height:1.02;margin-bottom:6px}
+.modal h2{font-size:24px;font-weight:720;letter-spacing:-.025em}
+.sTitle{font-size:28px;font-weight:740;letter-spacing:-.03em;line-height:1.1}
+.pcName{font-size:23px;font-weight:760;letter-spacing:-.03em;line-height:1.1}
+.cl5Head h2{font-size:30px;font-weight:780;letter-spacing:-.035em}
+.pageMain h3,.activeNow h3{font-size:20px;font-weight:720;letter-spacing:-.025em}
+.stat b{font-size:30px;font-weight:760;letter-spacing:-.03em}
+.calm b{font-size:18px;font-weight:700;letter-spacing:-.02em}
+.mdh{font-weight:720;letter-spacing:-.02em}
+/* chrome */
+.titlebar{font-size:12.5px;font-weight:550;letter-spacing:.005em}
+@media (min-width:769px){.sidebar,.main{border-radius:var(--r3)}.userBar{border-radius:var(--r2)}}
+.sidebar{background:var(--bg1)}
+.main{background:var(--bg2);box-shadow:inset 0 1px 0 rgba(255,255,255,.035)}
+.sideHead{height:52px;font-size:15.5px;font-weight:700;letter-spacing:-.015em;font-variation-settings:'wdth' 90}
+.topbar{height:52px}
+.topbar .t,.topbar b{font-size:15.5px;font-weight:700;letter-spacing:-.015em}
+.srv{border-radius:16px;font-weight:700;letter-spacing:-.02em;transition:border-radius .22s var(--ease),background-color .15s,transform .15s var(--ease)}
+.srv:hover,.srv.on{border-radius:13px}
+.srv:active{transform:scale(.94)}
+.srv.on::before,.srv:hover:not(.on)::before,.srv.unread:not(.on)::before{background:var(--grad)}
+.searchBtn{height:32px;border-radius:var(--r1);font-weight:450}
+.item{border-radius:var(--r1);font-weight:450;font-size:14.5px}
+.item.on{font-weight:600}
+.item.unread{color:var(--txt);font-weight:650}
+.navI{font-size:15px;font-weight:500;min-height:40px}
+.grpH{font-size:12px;font-weight:650;letter-spacing:.01em}
+.grpH .catT{font-weight:650}
+.badge{font-weight:700;letter-spacing:0}
+.pill{font-weight:650;border-radius:999px;padding:2px 8px}
+/* onglets en pilules */
+.tab{border-radius:999px;padding:5px 14px;font-size:14.5px;font-weight:550}
+.tab.on{background:var(--txt);color:var(--bg0)}
+.tab.add{background:var(--grad);color:#fff;font-weight:650}
+.tab.add.on{background:var(--sel);color:var(--txt)}
+/* boutons et champs */
+.btn{height:38px;padding:0 18px;border-radius:var(--r1);font-weight:650;letter-spacing:-.005em;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.sm{height:30px;padding:0 12px;font-size:13px}
+.btn:not(.sec):not(.danger):not(.ok){background:var(--grad);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 6px 18px -8px color-mix(in srgb,var(--acc) 70%,transparent)}
+.btn:not(.sec):not(.danger):not(.ok):hover{filter:brightness(1.07) saturate(1.05)}
+.btn.sec{background:var(--bg4);border:1px solid var(--line2);box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+.btn.sec:hover{background:color-mix(in srgb,var(--bg4) 80%,#fff 6%)}
+.ib{border-radius:var(--r1)}
+.in{padding:10px 12px;border-radius:var(--r1);font-size:14.5px;transition:border-color .15s,box-shadow .15s}
+.in:focus{border-color:color-mix(in srgb,var(--acc) 55%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 18%,transparent)}
+label.f{font-size:12.5px;font-weight:650;color:var(--mut);letter-spacing:.005em}
+/* messages */
+.msg{padding-right:56px}
+.msg.head{margin-top:18px}
+.name{font-size:15.5px;font-weight:680;letter-spacing:-.012em}
+.meta{font-size:11.5px;font-weight:450}
+.body{font-size:calc(var(--fs) + 1px);line-height:1.5;font-weight:400}
+.body b,.body strong{font-weight:700}
+.gut .av{width:42px;height:42px}
+.dateSep{font-size:11.5px;font-weight:650;letter-spacing:.02em;margin:22px 16px 8px}
+.dateSep span,.dateSep b{padding:2px 10px;border-radius:999px;background:var(--bg3);border:1px solid var(--line)}
+.more,.rxQuick{border-radius:var(--r1)}
+.rx{border-radius:999px;height:28px;padding:0 10px}
+.ment{border-radius:6px;font-weight:600}
+.typing{font-size:12.5px;font-weight:450}
+.tTxt b{font-weight:650}
+/* zone de saisie flottante */
+.composer{margin:0 16px 2px;padding:5px;border-radius:var(--r3);background:var(--bg3);border:1px solid var(--line2);box-shadow:0 10px 30px -14px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.04);transition:border-color .15s,box-shadow .15s}
+.composer:focus-within{border-color:color-mix(in srgb,var(--acc) 40%,var(--line2));box-shadow:0 10px 30px -14px rgba(0,0,0,.6),0 0 0 3px color-mix(in srgb,var(--acc) 12%,transparent)}
+.composer textarea{font-size:calc(var(--fs) + 1px);padding:9px 8px}
+.composer textarea::placeholder{color:var(--mut);opacity:.8}
+/* panneaux, menus, fenêtres */
+.modal{border-radius:var(--r3)}
+.ctx,#ctx{border-radius:var(--r2);padding:6px}
+.ctx button,#ctx button{border-radius:8px;font-size:13.5px;font-weight:500}
+.picker,.rxPick{border-radius:var(--r2)}
+.userBar{padding:8px 6px 8px 8px}
+.userBar .nm b{font-weight:700;letter-spacing:-.01em}
+.auth .card{border-radius:22px;padding:36px 32px}
+.info,.reqBar,.e2eBar{border-radius:var(--r2)}
+.frow{border-radius:var(--r1)}
+.frow .nm b{font-weight:650;letter-spacing:-.01em}
+.shopCard,.quest,.aRow,.stat,.sCard,.ctype,.hero{border-radius:var(--r2)}
+.shopCard b,.quest b{font-weight:700;letter-spacing:-.015em}
+.tag,.appTag{font-weight:750;font-size:10.5px;letter-spacing:.04em;border-radius:6px}
+.orbs{font-weight:700}
+/* paramètres */
+.sNavI,.sSub{border-radius:8px;font-size:14.5px;font-weight:450}
+.sNavI.on{font-weight:650}
+.sRow .lab{font-weight:600}
+/* profil, appel, changelog */
+.pc5{border-radius:var(--r3);overflow:hidden}
+.pcTip,.pcBub>*{border-radius:var(--r2)}
+.cl5V{font-weight:700;letter-spacing:.02em;border-radius:999px}
+.tile{border-radius:var(--r2)}
+.tile .nm,.tile b{font-weight:650}
+.vp5{border-radius:var(--r2)}
+.vpB{border-radius:var(--r1)}
+.vOk{font-weight:700;letter-spacing:-.01em}
+.v7lang{border-radius:999px;font-weight:650}
+/* mouvement */
+.item,.tab,.btn,.srv,.frow{transition-timing-function:var(--ease)}
+.msg{transition:background-color .1s}
+@media (max-width:768px){.intro h2{font-size:28px}.sTitle{font-size:24px}.composer{margin:0 10px 2px}}
+</style>
 </body>
 </html>
