@@ -2708,5 +2708,88 @@ document.documentElement.classList.add('lp1');window.LapidV9={openCreateChannel:
 @media (max-width:768px){.intro h2{font-size:32px}.sTitle{font-size:26px}.msg{margin:0 4px}}
 @media (prefers-reduced-motion:reduce){.modal,.lp9Dlg,.ctx,#ctx,.toast,.pc5,.more,.rxQuick{animation:none}.srv,.item,.frow,.tab,.btn,.ib,.rx,.shopCard,.quest,.lp9Types label{transition:none;transform:none}}
 </style>
+<script>
+/* ===== Lapid v1 : saisie visible depuis l'accueil. Quand quelqu'un t'ecrit en MP, son point de statut devient des ... animes partout (liste des MP, amis, membres). Chaque compte ecoute son propre canal lapid-tp:<id>. ===== */
+(()=>{
+const TP=new Map(),OUT=new Map();let inCh=null,lastOut=0,lastTo=null,raf=0,key='';
+const en=()=>/^en/i.test(document.documentElement.lang||'');
+const blocked=u=>{try{return !!(S.blocks&&S.blocks.has(u))}catch(e){return false}};
+function dots(a){if(a.querySelector(':scope>.lpTd'))return;const s=document.createElement('span');s.className='lpTd';s.title=en()?'Typing…':'En train d’écrire…';s.innerHTML='<i></i><i></i><i></i>';a.appendChild(s)}
+function apply(){const now=Date.now();for(const [u,t] of TP)if(t<=now)TP.delete(u);
+  if(!TP.size&&!document.querySelector('.av.lpT'))return;
+  document.querySelectorAll('.av[data-uid]').forEach(a=>{const on=TP.has(a.dataset.uid)&&!a.closest('.messages,.userBar,.pc5');
+    if(on){a.classList.add('lpT');dots(a)}else if(a.classList.contains('lpT')){a.classList.remove('lpT');const d=a.querySelector(':scope>.lpTd');if(d)d.remove()}})}
+function listen(){if(inCh||!S.user)return;inCh=sb.channel('lapid-tp:'+S.user.id).on('broadcast',{event:'t'},({payload:p})=>{if(!p||!p.uid||p.uid===S.user.id||blocked(p.uid))return;if(p.stop)TP.delete(p.uid);else TP.set(p.uid,Date.now()+6000);apply()}).subscribe()}
+const boot=setInterval(()=>{if(S.started&&S.user){clearInterval(boot);listen()}},1200);
+setInterval(()=>{if(TP.size||document.querySelector('.av.lpT'))apply()},1000);
+new MutationObserver(()=>{if(!TP.size||raf)return;raf=requestAnimationFrame(()=>{raf=0;apply()})}).observe(document.body,{childList:true,subtree:true});
+function chTo(uid){let c=OUT.get(uid);if(c)return c;c={ok:false,q:null,ch:sb.channel('lapid-tp:'+uid)};
+  c.ch.subscribe(st=>{if(st==='SUBSCRIBED'){c.ok=true;if(c.q){Promise.resolve(c.ch.send(c.q)).catch(()=>{});c.q=null}}});OUT.set(uid,c);
+  if(OUT.size>8){const [k,v]=OUT.entries().next().value;try{sb.removeChannel(v.ch)}catch(e){}OUT.delete(k)}return c}
+function push(uid,payload){const c=chTo(uid),m={type:'broadcast',event:'t',payload};if(c.ok)Promise.resolve(c.ch.send(m)).catch(()=>{});else c.q=m}
+const _send=sendTyping;
+sendTyping=function(){const r=_send.apply(this,arguments);try{const c=S.cur;if(!c||c.kind!=='dm'||!c.other||myStatus()==='invisible')return r;
+  if(lastTo===c.other&&Date.now()-lastOut<2500)return r;lastOut=Date.now();lastTo=c.other;push(c.other,{uid:S.user.id,c:c.id})}catch(e){}return r};
+const _sub=submit;
+submit=function(){const c=S.cur,r=_sub.apply(this,arguments);try{if(c&&c.kind==='dm'&&c.other&&lastTo===c.other&&Date.now()-lastOut<6500){push(c.other,{uid:S.user.id,stop:1});lastOut=0}}catch(e){}return r};
+/* animation d'entree quand on change de vue */
+const _rt=renderTop;
+renderTop=function(){const r=_rt.apply(this,arguments);try{const k=[S.cur&&S.cur.id,S.view,S.serverId,S.ftab].join('|');if(k!==key){key=k;const m=document.getElementById('main');if(m){m.classList.remove('lpIn');void m.offsetWidth;m.classList.add('lpIn');clearTimeout(m._lpT);m._lpT=setTimeout(()=>m.classList.remove('lpIn'),1000)}}}catch(e){}return r};
+document.documentElement.classList.add('lpX');console.info('Lapid v1 : saisie accueil + animations');
+})();
+</script>
+<style id=lapidV1b>
+/* ===== Lapid v1 : ... de saisie a la place du point de statut + mouvements expressifs. Supprimer ce bloc et le script juste au-dessus pour revenir en arriere. ===== */
+.lpX{--sp:cubic-bezier(.34,1.56,.64,1);--out:cubic-bezier(.22,1,.36,1)}
+/* --- point de statut -> ... --- */
+.av.lpT::after{opacity:0!important;transform:scale(.2)!important}
+.av .lpTd{position:absolute;right:-7px;bottom:-4px;z-index:3;height:15px;min-width:26px;padding:0 5px;border-radius:999px;background:var(--ok,#23a55a);border:3px solid var(--bg1,#111);display:flex;align-items:center;justify-content:center;gap:2.5px;box-sizing:content-box;box-shadow:0 2px 8px rgba(0,0,0,.35);animation:lpTdIn .45s var(--sp) both;pointer-events:none}
+.av.st-idle .lpTd{background:#f0b232}.av.st-dnd .lpTd{background:var(--bad,#f23f43)}.av.st-off .lpTd{background:#80848e}
+.av .lpTd i{width:4px;height:4px;border-radius:50%;background:#fff;animation:lpTdB 1.05s infinite ease-in-out}
+.av .lpTd i:nth-child(2){animation-delay:.15s}.av .lpTd i:nth-child(3){animation-delay:.3s}
+.av.s .lpTd{height:11px;min-width:18px;padding:0 3px;right:-6px;bottom:-4px;border-width:2px;gap:2px}.av.s .lpTd i{width:3px;height:3px}
+.userBar .av .lpTd,.sHead .av .lpTd{border-color:var(--bg3)}
+@keyframes lpTdIn{0%{transform:scale(.2) translateX(-6px);opacity:0}100%{transform:none;opacity:1}}
+@keyframes lpTdB{0%,60%,100%{transform:translateY(0);opacity:.55}30%{transform:translateY(-3px);opacity:1}}
+/* --- changement de vue --- */
+#main.lpIn .chatWrap{animation:lpRise .5s var(--out) both}
+#main.lpIn .topbar{animation:lpSlide .45s var(--out) both}
+#main.lpIn .frow{animation:lpRow .55s var(--sp) both}
+#main.lpIn .frow:nth-child(2){animation-delay:.04s}#main.lpIn .frow:nth-child(3){animation-delay:.08s}#main.lpIn .frow:nth-child(4){animation-delay:.12s}#main.lpIn .frow:nth-child(5){animation-delay:.16s}#main.lpIn .frow:nth-child(6){animation-delay:.2s}#main.lpIn .frow:nth-child(n+7){animation-delay:.24s}
+@keyframes lpRise{from{opacity:0;transform:translateY(14px) scale(.99)}to{opacity:1;transform:none}}
+@keyframes lpSlide{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}
+@keyframes lpRow{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
+/* --- serveurs : cercle -> squircle, comme une vraie app --- */
+.lpX .srv{transition:border-radius .35s var(--sp),transform .35s var(--sp),box-shadow .3s}
+.lpX .srv:hover{border-radius:30%;transform:translateY(-2px) scale(1.06)}
+.lpX .srv:active{transform:scale(.9);transition-duration:.08s}
+/* --- listes : glissement + avatar qui reagit --- */
+.lpX .item,.lpX .frow{transition:background .2s,transform .3s var(--sp),box-shadow .3s}
+.lpX .item:hover{transform:translateX(4px)}
+.lpX .frow:hover{transform:translateY(-2px);box-shadow:0 10px 26px -14px rgba(255,90,50,.55)}
+.lpX .av{transition:transform .35s var(--sp),box-shadow .3s}
+.lpX .item:hover .av,.lpX .frow:hover .av,.lpX .msg:hover .av{transform:scale(1.08) rotate(-4deg)}
+.lpX .av.lpT{animation:lpTyp 1.6s ease-in-out infinite}
+@keyframes lpTyp{0%,100%{box-shadow:0 0 0 0 rgba(255,110,60,0)}50%{box-shadow:0 0 0 4px rgba(255,110,60,.28)}}
+/* --- boutons : reflet qui traverse au survol --- */
+.lpX .btn{position:relative;overflow:hidden;transition:transform .3s var(--sp),filter .2s,box-shadow .3s}
+.lpX .btn:hover{transform:translateY(-2px)}
+.lpX .btn:active{transform:scale(.95);transition-duration:.08s}
+.lpX .btn:not(.sec):not(.danger)::after{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%);transform:translateX(-120%);pointer-events:none}
+.lpX .btn:not(.sec):not(.danger):hover::after{transform:translateX(120%);transition:transform .7s var(--out)}
+.lpX .tab{transition:transform .3s var(--sp),background .2s,color .2s}
+.lpX .tab:hover{transform:translateY(-1px)}.lpX .tab:active{transform:scale(.93)}
+.lpX .tab.add{background-size:200% 100%;animation:lpFlow 5s ease-in-out infinite}
+@keyframes lpFlow{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+/* --- icones : petit rebond --- */
+.lpX .ib svg{transition:transform .35s var(--sp)}
+.lpX .ib:hover svg{transform:scale(1.15) rotate(-6deg)}
+.lpX .ib:active svg{transform:scale(.85)}
+/* --- reactions : pop --- */
+.lpX .rx{transition:transform .3s var(--sp)}
+.lpX .rx:hover{transform:translateY(-2px) scale(1.08)}
+.lpX .rx:active{transform:scale(.88)}
+@media (prefers-reduced-motion:reduce){.av .lpTd,.av .lpTd i,.lpX .av.lpT,#main.lpIn .chatWrap,#main.lpIn .topbar,#main.lpIn .frow,.lpX .tab.add{animation:none!important}.lpX .srv,.lpX .item,.lpX .frow,.lpX .av,.lpX .btn,.lpX .tab,.lpX .ib svg,.lpX .rx{transition:none!important;transform:none!important}.lpX .btn::after{display:none}}
+</style>
 </body>
 </html>
