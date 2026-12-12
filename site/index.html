@@ -4,6 +4,9 @@
 <meta charset='utf-8'>
 <meta name='viewport' content='width=device-width,initial-scale=1'>
 <title>Lapid — Parle, joue, appelle. En privé.</title>
+<link rel='preconnect' href='https://fonts.googleapis.com'>
+<link rel='preconnect' href='https://fonts.gstatic.com' crossorigin>
+<link rel='stylesheet' href='https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&display=swap'>
 <meta name='description' content='Lapid : serveurs, salons vocaux, appels vidéo et messages chiffrés de bout en bout. Gratuit, sans pub, sans abonnement.'>
 <meta name='theme-color' content='#0a0a0c'>
 <meta property='og:title' content='Lapid'>
@@ -13,7 +16,7 @@
 :root{--bg:#0a0a0c;--bg1:#0f0f12;--bg2:#141418;--bg3:#1b1b20;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);--txt:#f2f2f4;--mut:#9a9aa5;--mut2:#6f6f7a;--acc:#ff5a2a;--a1:#ff2e2e;--a2:#ff9a4a;--ok:#3ecf8e;--r:14px}
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth;-webkit-font-smoothing:antialiased}
-body{background:var(--bg);color:var(--txt);font:16px/1.6 Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;overflow-x:hidden}
+body{background:var(--bg);color:var(--txt);font:16px/1.6 'Bricolage Grotesque',Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;overflow-x:hidden}
 a{color:inherit;text-decoration:none}
 ::selection{background:rgba(255,90,42,.35)}
 .wrap{max-width:1160px;margin:0 auto;padding:0 24px}
@@ -140,6 +143,17 @@ footer a:hover{color:var(--txt)}
 @media (max-width:980px){.app{grid-template-columns:56px 1fr}.side,.mem{display:none}.grid,.free{grid-template-columns:1fr 1fr}.split{grid-template-columns:1fr}.dl{grid-template-columns:1fr 1fr}.links{display:none}}
 @media (max-width:620px){.grid,.free,.dl{grid-template-columns:1fr}.hero{padding-top:64px}section{padding:80px 0}.nav .btn.s{display:none}.app{height:420px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}}
+</style>
+<style id=siteV8>
+body{font-optical-sizing:auto;letter-spacing:-.005em}
+button,input,select,textarea{font-family:inherit}
+h1,h2,h3,.brand{font-family:'Bricolage Grotesque',Inter,system-ui,sans-serif;font-optical-sizing:auto}
+h1{font-weight:800;letter-spacing:-.05em;line-height:.95;font-variation-settings:'wdth' 82}
+h2{font-weight:760;letter-spacing:-.04em;line-height:1;font-variation-settings:'wdth' 86}
+h3{font-weight:700;letter-spacing:-.02em}
+.brand{font-weight:800;letter-spacing:-.04em;font-size:20px}
+.btn{font-weight:650;border-radius:999px}
+.pill{font-weight:600}
 </style>
 </head>
 <body>
