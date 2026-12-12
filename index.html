@@ -2548,12 +2548,12 @@ try{createChannel=function(type,cat){open9(type||'text',cat||'');return Promise.
 let q9=false;const head9=()=>{q9=false;const h=document.getElementById('sideHead');if(!h)return;const s=cs();if(!s||!can(s)||h.querySelector('[data-act=addch],[data-lp9add]'))return;
   const b=document.createElement('button');b.className='ib';b.setAttribute('data-lp9add','');b.dataset.type='text';b.title='Créer un salon';b.innerHTML=typeof ic==='function'?ic('plus',18):'+';const g=h.querySelector('[data-act=srvset]');if(g)h.insertBefore(b,g);else h.append(b)};
 new MutationObserver(()=>{if(q9)return;q9=true;requestAnimationFrame(head9)}).observe(document.body,{childList:true,subtree:true});
-document.documentElement.classList.add('v9');window.LapidV9={openCreateChannel:open9};console.info('Lapid v9 chargé');
+document.documentElement.classList.add('lp1');window.LapidV9={openCreateChannel:open9};window.LAPID_VERSION='1.0';console.info('Lapid v1 chargé');
 })();
 </script>
 <style id=lapidV9>
 /* ===== Design v9 : sobre et professionnel. Une seule couleur d'accent (unie), fenetre d'un seul tenant, hierarchie par la typo et les gris. Supprimer ce bloc pour revenir a la v8. ===== */
-:root{--grad:var(--acc);--r1:8px;--r2:12px;--r3:14px;--ease:cubic-bezier(.2,.7,.2,1)}
+/* desactive : le design v1 repart des variables de la v8 */
 .v9 body{letter-spacing:-.002em}
 .v9 .intro h2{font-size:30px;font-weight:700;letter-spacing:-.025em;font-variation-settings:'wdth' 92}
 .v9 .modal h2,.v9 .lp9Dlg h2{font-size:19px;font-weight:680;letter-spacing:-.015em;font-variation-settings:'wdth' 96}
@@ -2627,6 +2627,86 @@ document.documentElement.classList.add('v9');window.LapidV9={openCreateChannel:o
 .lp9Dlg footer{display:flex;justify-content:flex-end;gap:8px;padding:18px 20px 20px}
 @media (max-width:768px){.v9 .composer{margin:0 10px 4px}.v9 .intro h2{font-size:26px}}
 @media (prefers-reduced-motion:reduce){.lp9Back,.lp9Dlg{animation:none}}
+</style>
+<style id=lapidV1>
+/* ===== Lapid v1 : design expressif. Base v8 (Bricolage Grotesque, degrade braise) + titres condenses XXL, mouvements a ressort, profondeur et lueurs. Supprimer ce bloc pour revenir a la v8. ===== */
+:root{--r1:10px;--r2:16px;--r3:22px;--spring:cubic-bezier(.34,1.56,.64,1);--glow:color-mix(in srgb,var(--acc) 38%,transparent)}
+::selection{background:color-mix(in srgb,var(--acc) 42%,transparent);color:#fff}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@keyframes lp1In{from{opacity:0;translate:0 10px;scale:.96}}
+@keyframes lp1Fade{from{opacity:0}}
+/* titres : condenses, tres gras */
+.intro h2,.sTitle,.pcName,.cl5Head h2,.logo,.stat b{font-variation-settings:'wdth' 76;font-weight:800;letter-spacing:-.04em}
+.intro h2{font-size:46px;line-height:.98;background:linear-gradient(100deg,var(--txt) 35%,color-mix(in srgb,var(--acc) 75%,var(--txt)));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sTitle{font-size:32px;line-height:1.05}
+.pcName{font-size:27px;line-height:1.05}
+.cl5Head h2{font-size:38px;line-height:1}
+.modal h2,.lp9Dlg h2{font-size:25px;font-weight:780;letter-spacing:-.03em;font-variation-settings:'wdth' 82}
+.stat b{font-size:34px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+/* chrome */
+.titlebar{letter-spacing:.02em}
+@media (min-width:769px){.sidebar,.main{border:1px solid var(--line)}}
+.main{background:radial-gradient(110% 55% at 100% 0%,color-mix(in srgb,var(--acc) 7%,transparent),transparent 62%),var(--bg2)}
+.sideHead{font-size:17px;font-weight:780;letter-spacing:-.025em;font-variation-settings:'wdth' 84}
+.topbar .t,.topbar b{font-size:17px;font-weight:760;letter-spacing:-.022em;font-variation-settings:'wdth' 86}
+.grpH{font-size:11.5px;font-weight:760;letter-spacing:.08em;text-transform:uppercase}
+/* serveurs */
+.srv{transition:border-radius .3s var(--spring),transform .22s var(--spring),background-color .15s,box-shadow .2s}
+.srv:hover{transform:translateY(-2px)}
+.srv:active{transform:scale(.92)}
+.srv.on{box-shadow:0 0 0 2px var(--bg0),0 0 0 4px color-mix(in srgb,var(--acc) 85%,transparent),0 10px 24px -6px var(--glow)}
+/* salons et listes */
+.item{transition:background-color .15s,color .15s,transform .22s var(--spring),box-shadow .15s}
+.item:hover{transform:translateX(2px)}
+.item.on{background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 18%,transparent),color-mix(in srgb,var(--acc) 4%,transparent));box-shadow:inset 3px 0 0 var(--acc);color:var(--txt)}
+.sNavI.on,.sSub.on{box-shadow:inset 3px 0 0 var(--acc)}
+.frow{transition:background-color .15s,transform .22s var(--spring)}
+.frow:hover{transform:translateX(2px)}
+/* onglets et boutons */
+.tab{transition:background-color .15s,color .15s,transform .2s var(--spring)}
+.tab:active,.btn:active,.ib:active{transform:scale(.95)}
+.tab.on{box-shadow:0 8px 20px -10px rgba(255,255,255,.45)}
+.btn{transition:transform .2s var(--spring),filter .15s,box-shadow .25s}
+.btn:not(.sec):not(.danger):not(.ok){background:var(--grad);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 12px 26px -12px var(--glow)}
+.btn:not(.sec):not(.danger):not(.ok):hover{transform:translateY(-1px);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 16px 32px -12px var(--glow)}
+.ib{transition:background-color .15s,color .15s,transform .2s var(--spring)}
+/* messages */
+.msg{border-radius:12px;margin:0 8px}
+.msg:hover{background:color-mix(in srgb,var(--txt) 3.5%,transparent)}
+.name{font-weight:760;letter-spacing:-.02em;font-variation-settings:'wdth' 90}
+.ment{background:color-mix(in srgb,var(--acc) 20%,transparent);color:color-mix(in srgb,var(--acc) 55%,#fff)}
+.rx{transition:transform .22s var(--spring),border-color .15s,background-color .15s}
+.rx:hover{transform:translateY(-1px) scale(1.05)}
+.more,.rxQuick{box-shadow:0 10px 28px -10px rgba(0,0,0,.7);animation:lp1Fade .12s}
+/* zone de saisie */
+.composer{border-radius:20px;background:color-mix(in srgb,var(--bg3) 86%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3)}
+.composer:focus-within{border-color:color-mix(in srgb,var(--acc) 55%,var(--line2));box-shadow:0 16px 40px -18px rgba(0,0,0,.75),0 0 0 4px color-mix(in srgb,var(--acc) 14%,transparent)}
+/* fenetres, menus, notifications */
+.modalBack,.lp9Back{background:rgba(8,5,4,.55);-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2)}
+.modal,.lp9Dlg{border-radius:var(--r3);border:1px solid var(--line2);box-shadow:inset 0 2px 0 color-mix(in srgb,var(--acc) 80%,transparent),0 40px 100px -24px rgba(0,0,0,.8);animation:lp1In .3s var(--spring)}
+.ctx,#ctx{border-radius:14px;box-shadow:0 20px 50px -16px rgba(0,0,0,.75);animation:lp1In .2s var(--spring)}
+.ctx button:hover,#ctx button:hover{background:var(--grad);color:#fff}
+.toast{border-radius:14px;animation:lp1In .32s var(--spring)}
+.pc5{border-radius:var(--r3);box-shadow:0 0 0 1px var(--line2),0 32px 80px -20px rgba(0,0,0,.85);animation:lp1In .26s var(--spring)}
+/* cartes : boutique, quetes, admin */
+.shopCard,.quest,.stat,.sCard{transition:transform .26s var(--spring),border-color .2s,box-shadow .26s}
+.shopCard:hover,.quest:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--acc) 40%,var(--line2));box-shadow:0 20px 44px -22px var(--glow)}
+.tile{border-radius:20px}
+/* creation de salon */
+.lp9Types label{border-radius:14px;transition:border-color .15s,background-color .15s,transform .2s var(--spring)}
+.lp9Types label:hover{transform:translateY(-1px)}
+.lp9Types label:has(input:checked){box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 16%,transparent)}
+.lp9Ic{border-radius:12px}
+.lp9L input{border-radius:10px}
+/* connexion */
+.auth{background:radial-gradient(60% 50% at 15% 10%,color-mix(in srgb,var(--acc) 22%,transparent),transparent 70%),radial-gradient(50% 50% at 90% 95%,color-mix(in srgb,var(--acc2) 16%,transparent),transparent 70%),var(--bg0)}
+.auth .card{border-radius:28px;box-shadow:0 40px 120px -30px var(--glow),inset 0 1px 0 rgba(255,255,255,.06)}
+/* barres de defilement */
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border:3px solid transparent;background-clip:padding-box;border-radius:99px}
+::-webkit-scrollbar-thumb:hover{background-color:color-mix(in srgb,var(--acc) 55%,transparent)}
+@media (max-width:768px){.intro h2{font-size:32px}.sTitle{font-size:26px}.msg{margin:0 4px}}
+@media (prefers-reduced-motion:reduce){.modal,.lp9Dlg,.ctx,#ctx,.toast,.pc5,.more,.rxQuick{animation:none}.srv,.item,.frow,.tab,.btn,.ib,.rx,.shopCard,.quest,.lp9Types label{transition:none;transform:none}}
 </style>
 </body>
 </html>
