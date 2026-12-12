@@ -3,271 +3,404 @@
 <head>
 <meta charset='utf-8'>
 <meta name='viewport' content='width=device-width,initial-scale=1'>
-<title>Lapid — Parle, joue, appelle. En privé.</title>
+<title>Lapid · Le QG de ta bande</title>
 <link rel='preconnect' href='https://fonts.googleapis.com'>
 <link rel='preconnect' href='https://fonts.gstatic.com' crossorigin>
-<link rel='stylesheet' href='https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&display=swap'>
+<link rel='stylesheet' href='https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..600&display=swap'>
 <meta name='description' content='Lapid : serveurs, salons vocaux, appels vidéo et messages chiffrés de bout en bout. Gratuit, sans pub, sans abonnement.'>
-<meta name='theme-color' content='#0a0a0c'>
+<meta name='theme-color' content='#0e0d0c'>
 <meta property='og:title' content='Lapid'>
 <meta property='og:description' content='Serveurs, vocal, vidéo et messages chiffrés de bout en bout. Gratuit.'>
 <link rel='icon' href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='1' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%23ff2e2e'/%3E%3Cstop offset='1' stop-color='%23ff9a4a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M8 20 30 11c22-9 44 4 58 26l4 10c6 15-6 35-24 44l-12 5L8 20z' fill='url(%23g)' opacity='.75'/%3E%3Cpath d='M79 15l8 21c7 19-12 43-38 53L26 98 18 77C11 58 30 34 56 24z' fill='url(%23g)'/%3E%3C/svg%3E">
 <style>
-:root{--bg:#0a0a0c;--bg1:#0f0f12;--bg2:#141418;--bg3:#1b1b20;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);--txt:#f2f2f4;--mut:#9a9aa5;--mut2:#6f6f7a;--acc:#ff5a2a;--a1:#ff2e2e;--a2:#ff9a4a;--ok:#3ecf8e;--r:14px}
+/* Lapid, site vitrine. Direction : nocturne, complice, direct. Monde : une soirée en vocal entre potes, écran allumé tard. */
+:root{
+  --bg:#0e0d0c;--s1:#141312;--s2:#1a1918;--s3:#222120;--s4:#2b2927;
+  --line:rgba(255,244,232,.08);--line2:rgba(255,244,232,.14);
+  --t1:#f4f1ed;--t2:#b5aea7;--t3:#7f7872;
+  --acc:#ff6a3d;--acc-ink:#1a0e09;--ok:#5cc98f;--dnd:#e5544b;
+  --r-ctl:10px;--r-card:16px;--r-panel:20px;
+  --ease:cubic-bezier(.2,.7,.2,1);
+}
 *{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth;-webkit-font-smoothing:antialiased}
-body{background:var(--bg);color:var(--txt);font:16px/1.6 'Bricolage Grotesque',Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;overflow-x:hidden}
+html{scroll-behavior:smooth;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body{background:var(--bg);color:var(--t1);font:400 16px/1.6 'Bricolage Grotesque',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-optical-sizing:auto;overflow-x:hidden}
 a{color:inherit;text-decoration:none}
-::selection{background:rgba(255,90,42,.35)}
-.wrap{max-width:1160px;margin:0 auto;padding:0 24px}
-.grad{background:linear-gradient(100deg,var(--a1),var(--a2));-webkit-background-clip:text;background-clip:text;color:transparent}
-/* nav */
-header{position:sticky;top:0;z-index:20;background:rgba(10,10,12,.72);backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);border-bottom:1px solid var(--line)}
-.nav{display:flex;align-items:center;gap:28px;height:64px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;letter-spacing:-.01em}
-.brand svg{width:28px;height:28px}
-.links{display:flex;gap:22px;margin-left:12px}
-.links a{color:var(--mut);font-size:14px;font-weight:500}
-.links a:hover{color:var(--txt)}
+button{font:inherit;color:inherit}
+::selection{background:rgba(255,106,61,.32)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:6px}
+.wrap{max-width:1200px;margin:0 auto;padding:0 32px}
+.num{font-variant-numeric:tabular-nums}
+.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+
+/* Navigation */
+header{position:sticky;top:0;z-index:20;background:rgba(14,13,12,.88);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;gap:32px;height:64px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:18px;letter-spacing:-.02em}
+.brand svg{width:24px;height:24px}
+.links{display:flex;gap:24px}
+.links a{color:var(--t2);font-size:14px;transition:color .15s var(--ease)}
+.links a:hover{color:var(--t1)}
 .nav .sp{flex:1}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 18px;border-radius:10px;font:inherit;font-size:14px;font-weight:600;border:1px solid transparent;cursor:pointer;transition:transform .12s,background .15s,border-color .15s,box-shadow .15s;white-space:nowrap}
-.btn:active{transform:translateY(1px)}
-.btn.p{background:linear-gradient(180deg,#ff6a35,#ff4a22);color:#fff;box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 8px 24px -8px rgba(255,74,34,.6)}
-.btn.p:hover{box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 10px 30px -8px rgba(255,74,34,.8)}
-.btn.s{background:var(--bg2);border-color:var(--line2);color:var(--txt)}
-.btn.s:hover{background:var(--bg3)}
-.btn.lg{height:48px;padding:0 24px;font-size:15px;border-radius:12px}
-.lang{height:32px;padding:0 10px;border-radius:8px;border:1px solid var(--line2);background:none;color:var(--mut);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
-.lang:hover{color:var(--txt)}
-/* hero */
-.hero{position:relative;padding:96px 0 40px;text-align:center}
-.hero:before{content:'';position:absolute;inset:-200px 0 auto;height:700px;background:radial-gradient(600px 300px at 50% 30%,rgba(255,74,34,.18),transparent 70%);pointer-events:none}
-.pill{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px;border-radius:99px;border:1px solid var(--line2);background:var(--bg1);color:var(--mut);font-size:13px;font-weight:500}
-.pill i{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(62,207,142,.18)}
-h1{position:relative;font-size:clamp(40px,6.4vw,76px);line-height:1.02;letter-spacing:-.035em;font-weight:750;margin:22px auto 20px;max-width:900px}
-.lead{position:relative;font-size:clamp(16px,1.6vw,19px);color:var(--mut);max-width:640px;margin:0 auto}
-.cta{position:relative;display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:34px}
-.note{position:relative;margin-top:16px;color:var(--mut2);font-size:13px}
-/* mockup */
-.shot{position:relative;margin:64px auto 0;max-width:1060px;border-radius:16px;border:1px solid var(--line2);background:#0d0d10;box-shadow:0 40px 120px -40px rgba(0,0,0,.9),0 0 0 1px rgba(0,0,0,.6);overflow:hidden;text-align:left}
-.shot .bar{display:flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-bottom:1px solid var(--line);background:#0b0b0e;font-size:12px;color:var(--mut)}
-.shot .bar b{width:11px;height:11px;border-radius:50%;background:#2a2a30}
-.shot .bar span{margin-left:auto;margin-right:auto}
-.app{display:grid;grid-template-columns:64px 230px 1fr 210px;height:500px}
-.rail{background:#08080a;display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px 0;border-right:1px solid var(--line)}
-.rail i{width:42px;height:42px;border-radius:14px;background:var(--bg3);display:block}
-.rail i.on{border-radius:12px;background:linear-gradient(135deg,var(--a1),var(--a2));position:relative}
-.rail i.on:before{content:'';position:absolute;left:-11px;top:8px;width:4px;height:26px;border-radius:0 4px 4px 0;background:var(--txt)}
-.rail hr{width:28px;border:0;border-top:1px solid var(--line2)}
-.side{background:#0c0c0f;border-right:1px solid var(--line);padding:14px 10px;font-size:14px}
-.side h4{font-size:15px;padding:0 8px 12px;border-bottom:1px solid var(--line);margin-bottom:12px}
-.side .cat{font-size:11px;color:var(--mut2);font-weight:600;padding:10px 8px 4px;letter-spacing:.02em}
-.side .ch{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:7px;color:var(--mut)}
-.side .ch.on{background:rgba(255,255,255,.07);color:var(--txt)}
-.side .vu{display:flex;align-items:center;gap:8px;padding:4px 8px 4px 28px;color:var(--mut);font-size:13px}
-.av{width:22px;height:22px;border-radius:50%;flex:none;display:inline-block}
-.chat{display:flex;flex-direction:column;background:#0f0f12;min-width:0}
-.chat .top{height:48px;display:flex;align-items:center;gap:8px;padding:0 18px;border-bottom:1px solid var(--line);font-weight:600;font-size:15px}
-.chat .top em{font-style:normal;color:var(--mut2)}
-.msgs{flex:1;padding:18px;display:flex;flex-direction:column;gap:16px;overflow:hidden}
+.nav .right{display:flex;align-items:center;gap:16px}
+.lang{height:28px;padding:0 8px;border-radius:8px;border:1px solid var(--line2);background:none;color:var(--t2);font-size:12px;font-weight:500;cursor:pointer;transition:color .15s var(--ease),border-color .15s var(--ease)}
+.lang:hover{color:var(--t1);border-color:var(--t3)}
+.tlink{color:var(--t2);font-size:14px;transition:color .15s var(--ease)}
+.tlink:hover{color:var(--t1)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:var(--r-ctl);font-size:14px;font-weight:500;border:1px solid transparent;cursor:pointer;white-space:nowrap;transition:background-color .15s var(--ease),border-color .15s var(--ease),transform .1s var(--ease)}
+.btn:active{transform:scale(.98)}
+.btn.p{background:var(--acc);color:var(--acc-ink)}
+.btn.p:hover{background:#ff7c55}
+.btn.s{background:var(--s2);border-color:var(--line2);color:var(--t1)}
+.btn.s:hover{background:var(--s3)}
+.btn.lg{height:48px;padding:0 20px;font-size:15px}
+
+/* Hero */
+.hero{padding:96px 0 0;overflow:hidden;border-bottom:1px solid var(--line)}
+.hero-txt{max-width:760px;animation:rise .6s var(--ease) both}
+h1{font-size:clamp(44px,6.2vw,80px);line-height:1;letter-spacing:-.035em;font-weight:600;font-variation-settings:'wdth' 88}
+.lead{margin-top:24px;font-size:clamp(17px,1.5vw,20px);line-height:1.5;color:var(--t2);max-width:600px}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:32px}
+.note{margin-top:16px;color:var(--t3);font-size:13px}
+
+/* Aperçu de l'app */
+.stage{margin-top:64px;height:520px;position:relative;animation:rise .7s .08s var(--ease) both}
+.win{position:absolute;left:0;right:0;top:0;height:600px;border-radius:var(--r-panel) var(--r-panel) 0 0;border:1px solid var(--line2);border-bottom:0;background:var(--s1);overflow:hidden;box-shadow:0 -24px 64px -32px rgba(0,0,0,.8)}
+.titlebar{display:flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-bottom:1px solid var(--line);color:var(--t3);font-size:12px}
+.titlebar svg{width:16px;height:16px}
+.titlebar .dots3{margin-left:auto;display:flex;gap:8px}
+.titlebar .dots3 b{width:10px;height:10px;border-radius:50%;background:var(--s4)}
+.app{display:grid;grid-template-columns:72px 248px 1fr 224px;height:calc(100% - 40px)}
+.rail{background:var(--bg);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 0}
+.srv{width:44px;height:44px;border-radius:14px;background:var(--s3);display:grid;place-items:center;font-size:14px;font-weight:500;color:var(--t2);position:relative}
+.srv.on{background:var(--s4);color:var(--t1)}
+.srv.on:before{content:'';position:absolute;left:-14px;top:10px;width:4px;height:24px;border-radius:0 4px 4px 0;background:var(--acc)}
+.srv svg{width:24px;height:24px}
+.rail hr{width:24px;border:0;border-top:1px solid var(--line2);margin:4px 0}
+.side{display:flex;flex-direction:column;background:var(--s1);border-right:1px solid var(--line);min-width:0}
+.side h4{font-size:15px;font-weight:600;padding:0 16px;height:48px;display:flex;align-items:center;border-bottom:1px solid var(--line)}
+.chs{flex:1;padding:8px;overflow:hidden}
+.cat{font-size:12px;color:var(--t3);font-weight:500;padding:16px 8px 4px}
+.ch{display:flex;align-items:center;gap:8px;height:32px;padding:0 8px;border-radius:8px;color:var(--t2);font-size:14px}
+.ch .ic{width:16px;height:16px;color:var(--t3)}
+.ch.on{background:var(--s3);color:var(--t1)}
+.ch.live{color:var(--t1)}
+.ch .time{margin-left:auto;color:var(--ok);font-size:12px}
+.vu{display:flex;align-items:center;gap:8px;height:28px;padding:0 8px 0 32px;color:var(--t2);font-size:13px}
+.vu .av{width:20px;height:20px;font-size:10px}
+.vu .av.talk{box-shadow:0 0 0 2px var(--s1),0 0 0 4px var(--ok)}
+.vu .muted{margin-left:auto;color:var(--t3)}
+.vu .muted .ic{width:14px;height:14px}
+.voice{margin:8px;padding:12px;border-radius:12px;background:var(--s2);border:1px solid var(--line)}
+.voice .row{display:flex;align-items:center;gap:8px}
+.voice b{font-size:13px;font-weight:500;color:var(--ok)}
+.voice small{display:block;font-size:12px;color:var(--t3)}
+.voice .hang{margin-left:auto;width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:var(--t2)}
+.voice .ctl{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:12px}
+.voice .ctl span{height:32px;border-radius:8px;background:var(--s3);display:grid;place-items:center;color:var(--t2)}
+.voice .ctl .ic{width:16px;height:16px}
+.me{display:flex;align-items:center;gap:8px;height:56px;padding:0 12px;border-top:1px solid var(--line);font-size:13px}
+.me small{display:block;color:var(--t3);font-size:12px;line-height:1.2}
+.av{width:32px;height:32px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:13px;font-weight:600;color:#fff;position:relative}
+.a1{background:#c2552f}.a2{background:#4d6bc4}.a3{background:#2f8f6e}.a4{background:#8a6a2c}
+.st:after{content:'';position:absolute;right:-2px;bottom:-2px;width:10px;height:10px;border-radius:50%;background:var(--ok);border:2px solid var(--s1)}
+.st.dnd:after{background:var(--dnd)}
+.chat{display:flex;flex-direction:column;background:var(--s1);min-width:0}
+.chat .top{height:48px;display:flex;align-items:center;gap:8px;padding:0 20px;border-bottom:1px solid var(--line);font-weight:500;font-size:15px}
+.chat .top .ic{color:var(--t3)}
+.msgs{flex:1;padding:20px;display:flex;flex-direction:column;justify-content:flex-end;gap:20px;overflow:hidden}
 .m{display:flex;gap:12px}
-.m .av{width:38px;height:38px}
-.m .n{font-weight:600;font-size:14px}
-.m .n small{color:var(--mut2);font-weight:400;font-size:11px;margin-left:8px}
-.m p{color:#dcdce2;font-size:14px}
-.m code{background:#1d1d22;border-radius:5px;padding:1px 5px;font-size:12.5px}
-.rx{display:flex;gap:5px;margin-top:6px}
-.rx span{display:inline-flex;gap:6px;align-items:center;height:24px;padding:0 8px;border-radius:8px;background:#1b1b20;border:1px solid var(--line);font-size:12px;color:var(--mut)}
-.rx span.on{border-color:rgba(255,90,42,.55);background:rgba(255,90,42,.12);color:var(--txt)}
-.emb{margin-top:8px;border-left:4px solid var(--a1);background:#141418;border-radius:8px;padding:12px 14px;max-width:420px;font-size:13px}
-.emb b{display:block;font-size:14px;margin-bottom:2px}
-.emb span{color:var(--mut)}
-.comp{margin:0 18px 6px;height:44px;border-radius:10px;background:#18181d;display:flex;align-items:center;padding:0 14px;color:var(--mut2);font-size:14px}
-.typ{display:flex;align-items:center;gap:8px;padding:0 20px 12px;font-size:12px;color:var(--mut)}
-.dots{display:inline-flex;gap:3px}.dots i{width:5px;height:5px;border-radius:50%;background:var(--txt);opacity:.35;animation:d 1.2s infinite}
+.m .av{width:40px;height:40px;font-size:15px}
+.m .n{font-weight:500;font-size:15px}
+.m .n time{color:var(--t3);font-size:12px;margin-left:8px}
+.m p{color:var(--t2);font-size:15px;line-height:1.5}
+.m code{font:13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--s3);border-radius:4px;padding:2px 4px;color:var(--t1)}
+.rx{display:flex;gap:4px;margin-top:8px}
+.rx span{display:inline-flex;gap:4px;align-items:center;height:24px;padding:0 8px;border-radius:8px;background:var(--s2);border:1px solid var(--line);font-size:12px;color:var(--t2)}
+.rx span.mine{border-color:rgba(255,106,61,.5);color:var(--t1)}
+.emb{margin-top:8px;border-left:4px solid var(--acc);background:var(--s2);border-radius:4px 12px 12px 4px;padding:12px 16px;max-width:420px}
+.emb .bot{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--t3)}
+.emb .tag{font-size:10px;font-weight:600;padding:0 4px;border-radius:4px;background:var(--s4);color:var(--t2)}
+.emb b{display:block;font-size:15px;font-weight:600;margin-top:4px}
+.emb span{color:var(--t2);font-size:14px}
+.comp{margin:0 20px;height:44px;border-radius:12px;background:var(--s2);border:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:0 16px;color:var(--t3);font-size:14px}
+.typ{display:flex;align-items:center;gap:8px;height:28px;padding:0 24px;font-size:12px;color:var(--t3)}
+.typ b{color:var(--t2);font-weight:500}
+.dots{display:inline-flex;gap:4px}
+.dots i{width:6px;height:6px;border-radius:50%;background:var(--t2);opacity:.35;animation:dot 1.2s var(--ease) infinite}
 .dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
-@keyframes d{0%,60%,100%{transform:none;opacity:.35}30%{transform:translateY(-3px);opacity:1}}
-.mem{background:#0c0c0f;border-left:1px solid var(--line);padding:16px 12px;font-size:13px}
-.mem .cat{font-size:11px;color:var(--mut2);font-weight:600;margin:4px 6px 8px}
-.mem div{display:flex;align-items:center;gap:9px;padding:5px 6px;color:var(--mut)}
-.mem .av{width:28px;height:28px;position:relative}
-.mem .av:after{content:'';position:absolute;right:-2px;bottom:-2px;width:9px;height:9px;border-radius:50%;background:var(--ok);border:2px solid #0c0c0f}
-.g1{background:linear-gradient(135deg,#ff7a45,#ff2e63)}.g2{background:linear-gradient(135deg,#5b8cff,#8b5bff)}.g3{background:linear-gradient(135deg,#2fd3a0,#1a8cff)}.g4{background:linear-gradient(135deg,#ffcf4a,#ff7a1f)}
-/* sections */
-section{padding:110px 0}
-.kicker{color:var(--acc);font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
-h2{font-size:clamp(30px,4vw,46px);line-height:1.08;letter-spacing:-.03em;font-weight:720;margin:12px 0 16px;max-width:720px}
-.sub{color:var(--mut);max-width:620px;font-size:17px}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:52px}
-.card{background:linear-gradient(180deg,var(--bg1),#0c0c0f);border:1px solid var(--line);border-radius:var(--r);padding:26px;transition:border-color .2s,transform .2s}
-.card:hover{border-color:var(--line2);transform:translateY(-2px)}
-.ico{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:rgba(255,90,42,.1);border:1px solid rgba(255,90,42,.25);color:#ff8a55;margin-bottom:18px}
-.ico svg{width:20px;height:20px}
-.card h3{font-size:17px;font-weight:650;letter-spacing:-.01em;margin-bottom:6px}
-.card p{color:var(--mut);font-size:14.5px}
-.split{display:grid;grid-template-columns:1.05fr 1fr;gap:56px;align-items:center}
-.list{margin-top:28px;display:grid;gap:14px}
-.list div{display:flex;gap:12px;color:#cfcfd6;font-size:15px}
-.list svg{flex:none;width:20px;height:20px;color:var(--ok);margin-top:2px}
-.lock{border:1px solid var(--line);border-radius:18px;background:var(--bg1);padding:26px;font:13px/1.7 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--mut);overflow:hidden}
-.lock .row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px dashed var(--line)}
-.lock .row:last-child{border:0}
-.lock b{color:var(--txt);font-weight:500}
-.lock .c{color:#ff9a6a;word-break:break-all}
-.free{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:48px}
-.stat{border:1px solid var(--line);border-radius:var(--r);padding:24px;background:var(--bg1)}
-.stat b{display:block;font-size:34px;letter-spacing:-.03em;font-weight:720}
-.stat span{color:var(--mut);font-size:14px}
-.dl{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:48px}
-.dl a{display:flex;flex-direction:column;gap:14px;border:1px solid var(--line);border-radius:var(--r);padding:22px;background:var(--bg1);transition:border-color .2s,background .2s}
-.dl a:hover{border-color:rgba(255,90,42,.45);background:#121215}
-.dl svg{width:26px;height:26px}
-.dl b{font-size:16px}
-.dl span{color:var(--mut);font-size:13px}
-.faq{max-width:780px;margin:44px auto 0}
-details{border-bottom:1px solid var(--line);padding:20px 0}
-summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:16px}
+@keyframes dot{0%,60%,100%{transform:none;opacity:.35}30%{transform:translateY(-3px);opacity:1}}
+.mem{background:var(--s1);border-left:1px solid var(--line);padding:16px 12px}
+.mem .cat{padding:0 8px 8px}
+.mem div.u{display:flex;align-items:center;gap:12px;height:44px;padding:0 8px;color:var(--t2);font-size:14px}
+.mem small{display:block;font-size:12px;color:var(--t3);line-height:1.2}
+
+/* Sections */
+section{padding:128px 0;border-bottom:1px solid var(--line)}
+.label{display:flex;align-items:center;gap:8px;color:var(--t3);font-size:14px;font-weight:500}
+.label:before{content:'';width:16px;height:1px;background:var(--acc)}
+h2{font-size:clamp(32px,3.6vw,48px);line-height:1.08;letter-spacing:-.03em;font-weight:600;font-variation-settings:'wdth' 92;margin-top:16px;max-width:640px}
+.sub{color:var(--t2);max-width:560px;font-size:17px;line-height:1.55;margin-top:16px}
+.two{display:grid;grid-template-columns:5fr 7fr;gap:64px;align-items:start}
+.two .stick{position:sticky;top:112px}
+
+/* Fonctionnalités */
+.feats{border-top:1px solid var(--line)}
+.feat{display:grid;grid-template-columns:32px 1fr;gap:16px;padding:24px 0;border-bottom:1px solid var(--line)}
+.feat .ic{margin-top:4px;color:var(--t2)}
+.feat h3{font-size:18px;font-weight:500;letter-spacing:-.01em}
+.feat p{color:var(--t2);font-size:15px;margin-top:4px;max-width:520px}
+
+/* Sécurité */
+.split{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center}
+.checks{margin-top:32px;display:grid;gap:12px}
+.checks div{display:flex;gap:12px;color:var(--t2);font-size:15px}
+.checks .ic{color:var(--ok);margin-top:3px}
+.cipher{border:1px solid var(--line2);border-radius:var(--r-panel);background:var(--s1);padding:24px;display:grid;gap:16px}
+.cipher .lbl{font-size:12px;color:var(--t3);font-weight:500}
+.bubble{display:flex;gap:12px;align-items:flex-start;padding:16px;border-radius:var(--r-card);background:var(--s2)}
+.bubble .av{width:36px;height:36px}
+.bubble p{font-size:17px;color:var(--t1)}
+.bubble small{display:block;font-size:13px;color:var(--t3)}
+.step{display:flex;align-items:center;gap:12px;padding:0 16px;color:var(--t2);font-size:13px}
+.step .line{flex:1;height:1px;background:linear-gradient(90deg,var(--line2),var(--line2) 50%,transparent 50%) 0 0/8px 1px repeat-x}
+.step .ic{color:var(--acc)}
+.step code{font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--t2)}
+.blob{padding:16px;border-radius:var(--r-card);background:var(--bg);border:1px solid var(--line);font:13px/1.7 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--t3);word-break:break-all}
+.blob em{font-style:normal;color:var(--acc)}
+
+/* Gratuit */
+.figs{display:grid;grid-template-columns:repeat(3,1fr);margin-top:64px;border-top:1px solid var(--line)}
+.fig{padding:32px 32px 0 0}
+.fig+.fig{padding-left:32px;border-left:1px solid var(--line)}
+.fig b{display:block;font-size:56px;line-height:1;font-weight:500;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.fig span{display:block;color:var(--t2);font-size:15px;margin-top:12px;max-width:260px}
+
+/* Télécharger */
+.dl{display:grid;grid-template-columns:repeat(4,1fr);margin-top:64px;border:1px solid var(--line);border-radius:var(--r-panel);overflow:hidden}
+.dl a{display:flex;flex-direction:column;gap:32px;padding:24px;background:var(--s1);transition:background-color .15s var(--ease)}
+.dl a+a{border-left:1px solid var(--line)}
+.dl a:hover{background:var(--s2)}
+.dl .os{width:24px;height:24px;color:var(--t2)}
+.dl b{font-size:17px;font-weight:500;display:block}
+.dl span{color:var(--t3);font-size:13px;display:block;margin-top:4px}
+.dl .go{display:flex;align-items:center;gap:8px;color:var(--t2);font-size:14px;margin-top:auto}
+.dl .go .ic{width:16px;height:16px}
+.dl a:hover .go{color:var(--t1)}
+
+/* FAQ */
+.faq{border-top:1px solid var(--line)}
+details{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:64px;font-weight:500;font-size:17px}
 summary::-webkit-details-marker{display:none}
-summary:after{content:'+';color:var(--mut);font-size:22px;font-weight:400;transition:transform .2s}
-details[open] summary:after{transform:rotate(45deg)}
-details p{color:var(--mut);margin-top:10px;font-size:15px}
-.final{text-align:center;border:1px solid var(--line);border-radius:24px;padding:72px 24px;background:radial-gradient(500px 220px at 50% 0,rgba(255,74,34,.16),transparent 70%),var(--bg1)}
-.final h2{margin:0 auto 14px}
-.final .sub{margin:0 auto}
-footer{border-top:1px solid var(--line);padding:36px 0;color:var(--mut2);font-size:13px}
-footer .wrap{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+summary .ic{color:var(--t3);transition:transform .2s var(--ease)}
+details[open] summary .ic{transform:rotate(45deg)}
+details p{color:var(--t2);font-size:15px;padding-bottom:24px;max-width:600px}
+
+/* Fin */
+.final{padding:128px 0}
+.final .typing{display:inline-flex;align-items:center;gap:12px;height:32px;padding:0 12px;border-radius:16px;background:var(--s2);border:1px solid var(--line);color:var(--t2);font-size:13px}
+.final h2{font-size:clamp(40px,5vw,64px);max-width:none;margin-top:24px}
+.final .cta{margin-top:32px}
+footer{border-top:1px solid var(--line);padding:32px 0;color:var(--t3);font-size:13px}
+footer .wrap{display:flex;gap:24px;align-items:center;flex-wrap:wrap}
 footer .sp{flex:1}
-footer a:hover{color:var(--txt)}
-.c{text-align:center}.c h2,.c .sub{margin-left:auto;margin-right:auto}
-.rv{opacity:0;transform:translateY(14px);transition:opacity .6s ease,transform .6s ease}.rv.in{opacity:1;transform:none}
-@media (max-width:980px){.app{grid-template-columns:56px 1fr}.side,.mem{display:none}.grid,.free{grid-template-columns:1fr 1fr}.split{grid-template-columns:1fr}.dl{grid-template-columns:1fr 1fr}.links{display:none}}
-@media (max-width:620px){.grid,.free,.dl{grid-template-columns:1fr}.hero{padding-top:64px}section{padding:80px 0}.nav .btn.s{display:none}.app{height:420px}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}}
-</style>
-<style id=siteV8>
-body{font-optical-sizing:auto;letter-spacing:-.005em}
-button,input,select,textarea{font-family:inherit}
-h1,h2,h3,.brand{font-family:'Bricolage Grotesque',Inter,system-ui,sans-serif;font-optical-sizing:auto}
-h1{font-weight:800;letter-spacing:-.05em;line-height:.95;font-variation-settings:'wdth' 82}
-h2{font-weight:760;letter-spacing:-.04em;line-height:1;font-variation-settings:'wdth' 86}
-h3{font-weight:700;letter-spacing:-.02em}
-.brand{font-weight:800;letter-spacing:-.04em;font-size:20px}
-.btn{font-weight:650;border-radius:999px}
-.pill{font-weight:600}
+footer a:hover{color:var(--t1)}
+
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (max-width:1080px){.app{grid-template-columns:72px 240px 1fr}.mem{display:none}}
+@media (max-width:900px){
+  .links{display:none}
+  .two,.split{grid-template-columns:1fr;gap:40px}.two .stick{position:static}
+  .figs{grid-template-columns:1fr}.fig,.fig+.fig{padding:24px 0;border-left:0;border-bottom:1px solid var(--line)}
+  .dl{grid-template-columns:1fr 1fr}.dl a:nth-child(3){border-left:0}.dl a:nth-child(n+3){border-top:1px solid var(--line)}
+  .app{grid-template-columns:64px 1fr}.side{display:none}
+}
+@media (max-width:620px){
+  .wrap{padding:0 20px}
+  .hero{padding-top:56px}h1{font-size:40px}
+  section,.final{padding:88px 0}
+  .tlink{display:none}
+  .stage{height:400px;margin-top:48px}.win{height:460px}
+  .msgs{padding:16px;gap:16px}.m:first-child{display:none}
+  .dl{grid-template-columns:1fr}.dl a+a{border-left:0;border-top:1px solid var(--line)}
+  .fig b{font-size:44px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
+<svg width='0' height='0' style='position:absolute' aria-hidden='true'>
+  <symbol id='logo' viewBox='0 0 100 100'><defs><linearGradient id='lg' x1='0' y1='1' x2='1' y2='0'><stop offset='0' stop-color='#ff2e2e'/><stop offset='1' stop-color='#ff9a4a'/></linearGradient></defs><path d='M8 20 30 11c22-9 44 4 58 26l4 10c6 15-6 35-24 44l-12 5L8 20z' fill='url(#lg)' opacity='.75'/><path d='M79 15l8 21c7 19-12 43-38 53L26 98 18 77C11 58 30 34 56 24z' fill='url(#lg)'/></symbol>
+  <symbol id='i-hash' viewBox='0 0 24 24'><path d='M4 9h16M4 15h16M10 3 8 21M16 3l-2 18'/></symbol>
+  <symbol id='i-vol' viewBox='0 0 24 24'><path d='M11 5 6 9H2v6h4l5 4z'/><path d='M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14'/></symbol>
+  <symbol id='i-micoff' viewBox='0 0 24 24'><path d='m2 2 20 20M9 9v3a3 3 0 0 0 5.1 2.1M15 9.3V5a3 3 0 0 0-5.9-.7'/><path d='M19 10v2a7 7 0 0 1-.9 3.4M5 10v2a7 7 0 0 0 11.6 5.3M12 19v3'/></symbol>
+  <symbol id='i-phone' viewBox='0 0 24 24'><path d='M10.7 13.3a16 16 0 0 0 3.4 2.5l1.6-1.6a1 1 0 0 1 1.1-.2 11 11 0 0 0 3.2.8 1 1 0 0 1 1 1V19a1 1 0 0 1-1 1A17 17 0 0 1 4 4a1 1 0 0 1 1-1h3.3a1 1 0 0 1 1 1c.1 1.1.4 2.2.8 3.2a1 1 0 0 1-.2 1.1L8.3 9.9'/><path d='m22 2-6 6M16 2l6 6'/></symbol>
+  <symbol id='i-cam' viewBox='0 0 24 24'><path d='m16 13 5.2 3.5a.5.5 0 0 0 .8-.4V7.9a.5.5 0 0 0-.8-.4L16 11'/><rect x='2' y='6' width='14' height='12' rx='2'/></symbol>
+  <symbol id='i-screen' viewBox='0 0 24 24'><rect x='2' y='3' width='20' height='14' rx='2'/><path d='M8 21h8M12 17v4'/></symbol>
+  <symbol id='i-music' viewBox='0 0 24 24'><path d='M9 18V5l12-2v13'/><circle cx='6' cy='18' r='3'/><circle cx='18' cy='16' r='3'/></symbol>
+  <symbol id='i-expand' viewBox='0 0 24 24'><path d='M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7'/></symbol>
+  <symbol id='i-plus' viewBox='0 0 24 24'><path d='M12 5v14M5 12h14'/></symbol>
+  <symbol id='i-server' viewBox='0 0 24 24'><path d='M4 6h16M4 12h16M4 18h10'/></symbol>
+  <symbol id='i-mic' viewBox='0 0 24 24'><rect x='9' y='2' width='6' height='12' rx='3'/><path d='M19 10v2a7 7 0 0 1-14 0v-2M12 19v3'/></symbol>
+  <symbol id='i-lock' viewBox='0 0 24 24'><rect x='4' y='11' width='16' height='10' rx='2'/><path d='M8 11V7a4 4 0 0 1 8 0v4'/></symbol>
+  <symbol id='i-smile' viewBox='0 0 24 24'><circle cx='12' cy='12' r='9'/><path d='M8.5 14.5a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01'/></symbol>
+  <symbol id='i-star' viewBox='0 0 24 24'><path d='m12 3 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z'/></symbol>
+  <symbol id='i-devices' viewBox='0 0 24 24'><rect x='2' y='4' width='14' height='10' rx='2'/><rect x='17' y='8' width='5' height='12' rx='1'/><path d='M6 18h6'/></symbol>
+  <symbol id='i-check' viewBox='0 0 24 24'><path d='m5 12.5 4.5 4.5L19 7.5'/></symbol>
+  <symbol id='i-arrow' viewBox='0 0 24 24'><path d='M5 12h14M13 6l6 6-6 6'/></symbol>
+  <symbol id='i-globe' viewBox='0 0 24 24'><circle cx='12' cy='12' r='9'/><path d='M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18'/></symbol>
+  <symbol id='i-gift' viewBox='0 0 24 24'><rect x='3' y='8' width='18' height='4' rx='1'/><path d='M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5'/></symbol>
+</svg>
+
 <header><div class='wrap nav'>
-  <a class='brand' href='#'><svg viewBox='0 0 100 100' aria-hidden='true'><defs><linearGradient id='lg' x1='0' y1='1' x2='1' y2='0'><stop offset='0' stop-color='#ff2e2e'/><stop offset='1' stop-color='#ff9a4a'/></linearGradient></defs><path d='M8 20 30 11c22-9 44 4 58 26l4 10c6 15-6 35-24 44l-12 5L8 20z' fill='url(#lg)' opacity='.75'/><path d='M79 15l8 21c7 19-12 43-38 53L26 98 18 77C11 58 30 34 56 24z' fill='url(#lg)'/></svg>Lapid</a>
+  <a class='brand' href='#'><svg aria-hidden='true'><use href='#logo'/></svg>Lapid</a>
   <nav class='links'><a href='#features' data-i='n1'>Fonctionnalités</a><a href='#security' data-i='n2'>Sécurité</a><a href='#download' data-i='n3'>Télécharger</a><a href='#faq' data-i='n4'>FAQ</a></nav>
   <span class='sp'></span>
-  <button class='lang' id='lang' aria-label='Language'>EN</button>
-  <a class='btn s' href='https://lapid.gt.tc/app' data-i='login'>Se connecter</a>
-  <a class='btn p' href='https://lapid.gt.tc/app' data-i='open'>Ouvrir Lapid</a>
+  <div class='right'>
+    <button class='lang' id='lang' aria-label='Language'>EN</button>
+    <a class='tlink' href='https://lapid.gt.tc/app' data-i='login'>Se connecter</a>
+    <a class='btn p' href='https://lapid.gt.tc/app' data-i='open'>Ouvrir Lapid</a>
+  </div>
 </div></header>
 
 <main>
-<div class='hero wrap'>
-  <span class='pill'><i></i><span data-i='pill'>Nouveau : réactions, anglais et indicateur de saisie</span></span>
-  <h1 data-i='h1'>Ton QG pour parler, jouer et <span class='grad'>traîner ensemble</span>.</h1>
-  <p class='lead' data-i='lead'>Serveurs, salons vocaux, appels vidéo, partage d’écran et messages chiffrés de bout en bout. Gratuit, sans pub, sans abonnement.</p>
-  <div class='cta'><a class='btn p lg' href='https://lapid.gt.tc/app' data-i='cta1'>Ouvrir dans le navigateur</a><a class='btn s lg' href='#download' data-i='cta2'>Télécharger l’app</a></div>
-  <p class='note' data-i='note'>Windows · macOS · Linux · Android · Web</p>
+<div class='hero'><div class='wrap'>
+  <div class='hero-txt'>
+    <h1 data-i='h1'>Le QG de ta bande pour parler, jouer et s’appeler</h1>
+    <p class='lead' data-i='lead'>Serveurs, salons vocaux, appels vidéo et partage d’écran, avec des messages chiffrés de bout en bout. Gratuit, sans pub, sans abonnement.</p>
+    <div class='cta'><a class='btn p lg' href='https://lapid.gt.tc/app' data-i='cta1'>Ouvrir Lapid</a><a class='btn s lg' href='#download' data-i='cta2'>Télécharger l’app</a></div>
+    <p class='note' data-i='note'>Navigateur, Windows, macOS, Linux et Android</p>
+  </div>
 
-  <div class='shot rv' aria-hidden='true'>
-    <div class='bar'><b></b><b></b><b></b><span># général — Lapid</span></div>
-    <div class='app'>
-      <div class='rail'><i class='on'></i><hr><i class='g2'></i><i class='g3'></i><i class='g4'></i><i></i></div>
-      <div class='side'><h4>MegaVolt Studios</h4>
-        <div class='cat'>GÉNÉRAL</div><div class='ch on'># général</div><div class='ch'># annonces</div><div class='ch'># clips</div>
-        <div class='cat'>VOCAL</div><div class='ch'>🔊 Owner lounge</div><div class='vu'><span class='av g1'></span>aymane</div><div class='vu'><span class='av g3'></span>ssem</div><div class='ch'>🔊 Gaming</div>
-      </div>
-      <div class='chat'><div class='top'><em>#</em>général</div>
-        <div class='msgs'>
-          <div class='m'><span class='av g2'></span><div><div class='n'>Nexi<small>18:01</small></div><p>Quelqu’un pour une partie ce soir ? 🎮</p><div class='rx'><span class='on'>🔥 4</span><span>👍 2</span></div></div></div>
-          <div class='m'><span class='av g1'></span><div><div class='n'>aymane<small>18:03</small></div><p>Grave, je lance le vocal. <code>**21h**</code> dans Owner lounge</p><div class='emb'><b>Mise à jour 7.0</b><span>Réactions, langue anglaise et indicateur de saisie animé.</span></div></div></div>
-          <div class='m'><span class='av g3'></span><div><div class='n'>ssem<small>18:04</small></div><p>Je ramène mon partage d’écran 👀</p></div></div>
+  <div class='stage' aria-hidden='true'>
+    <div class='win'>
+      <div class='titlebar'><svg><use href='#logo'/></svg><span>Lapid</span><span class='dots3'><b></b><b></b><b></b></span></div>
+      <div class='app'>
+        <div class='rail'>
+          <div class='srv'><svg><use href='#logo'/></svg></div><hr>
+          <div class='srv on'>MV</div><div class='srv'>GZ</div><div class='srv'>TA</div><div class='srv'><svg class='ic' style='width:18px;height:18px'><use href='#i-plus'/></svg></div>
         </div>
-        <div class='comp'>Envoyer un message dans #général</div>
-        <div class='typ'><span class='dots'><i></i><i></i><i></i></span><span><b style='color:#f2f2f4'>Nexi</b> est en train d’écrire…</span></div>
+        <div class='side'>
+          <h4>MegaVolt Studios</h4>
+          <div class='chs'>
+            <div class='cat' data-i='m_cat1'>Général</div>
+            <div class='ch on'><svg class='ic'><use href='#i-hash'/></svg><span data-i='m_ch1'>général</span></div>
+            <div class='ch'><svg class='ic'><use href='#i-hash'/></svg><span data-i='m_ch2'>annonces</span></div>
+            <div class='ch'><svg class='ic'><use href='#i-hash'/></svg>clips</div>
+            <div class='cat' data-i='m_cat2'>Vocal</div>
+            <div class='ch live'><svg class='ic'><use href='#i-vol'/></svg>Owner lounge<span class='time num'>1:12:40</span></div>
+            <div class='vu'><span class='av a1 talk'>A</span>aymane</div>
+            <div class='vu'><span class='av a3'>S</span>ssem<span class='muted'><svg class='ic'><use href='#i-micoff'/></svg></span></div>
+            <div class='ch'><svg class='ic'><use href='#i-vol'/></svg>Gaming</div>
+          </div>
+          <div class='voice'>
+            <div class='row'><div><b data-i='m_vc'>Voix connectée</b><small>Owner lounge / MegaVolt</small></div><span class='hang'><svg class='ic'><use href='#i-phone'/></svg></span></div>
+            <div class='ctl'><span><svg class='ic'><use href='#i-cam'/></svg></span><span><svg class='ic'><use href='#i-screen'/></svg></span><span><svg class='ic'><use href='#i-music'/></svg></span><span><svg class='ic'><use href='#i-expand'/></svg></span></div>
+          </div>
+          <div class='me'><span class='av a1 st dnd'>A</span><div>aymane<small data-i='m_me'>Dans un salon vocal</small></div></div>
+        </div>
+        <div class='chat'>
+          <div class='top'><svg class='ic'><use href='#i-hash'/></svg><span data-i='m_ch1b'>général</span></div>
+          <div class='msgs'>
+            <div class='m'><span class='av a2'>N</span><div><div class='n'>Nexi<time class='num'>18:01</time></div><p data-i='m1'>Quelqu’un pour une partie ce soir ?</p><div class='rx'><span class='mine'>🔥 <span class='num'>4</span></span><span>👍 <span class='num'>2</span></span></div></div></div>
+            <div class='m'><span class='av a1'>A</span><div><div class='n'>aymane<time class='num'>18:03</time></div><p data-i='m2'>Grave, je lance le vocal à <code>21h</code> dans Owner lounge</p><div class='emb'><div class='bot'>Lapid <span class='tag'>APP</span></div><b data-i='m_emb_t'>Lapid v1</b><span data-i='m_emb_s'>Réactions, interface en anglais et indicateur de saisie</span></div></div></div>
+            <div class='m'><span class='av a3'>S</span><div><div class='n'>ssem<time class='num'>18:04</time></div><p data-i='m3'>J’arrive, je partage mon écran</p></div></div>
+          </div>
+          <div class='comp'><svg class='ic'><use href='#i-plus'/></svg><span data-i='m_comp'>Envoyer un message dans #général</span></div>
+          <div class='typ'><span class='dots'><i></i><i></i><i></i></span><span data-i='m_typ'><b>Nexi</b> est en train d’écrire…</span></div>
+        </div>
+        <div class='mem'>
+          <div class='cat' data-i='m_on'>En ligne, 4</div>
+          <div class='u'><span class='av a1 st dnd'>A</span><div>aymane<small data-i='m_s1'>En vocal</small></div></div>
+          <div class='u'><span class='av a2 st'>N</span><div>Nexi</div></div>
+          <div class='u'><span class='av a3 st'>S</span><div>ssem<small data-i='m_s1b'>En vocal</small></div></div>
+          <div class='u'><span class='av a4 st'>G</span><div>God Shadow</div></div>
+        </div>
       </div>
-      <div class='mem'><div class='cat'>EN LIGNE — 4</div><div><span class='av g1'></span>aymane</div><div><span class='av g2'></span>Nexi</div><div><span class='av g3'></span>ssem</div><div><span class='av g4'></span>God Shadow</div></div>
     </div>
   </div>
-</div>
+</div></div>
 
-<section id='features'><div class='wrap'>
-  <p class='kicker rv' data-i='k1'>Fonctionnalités</p>
-  <h2 class='rv' data-i='f_t'>Tout ce qu’il faut pour ta communauté. Rien de superflu.</h2>
-  <p class='sub rv' data-i='f_s'>Lapid réunit la messagerie, le vocal et la vidéo dans une seule app rapide, pensée pour les groupes d’amis comme pour les serveurs.</p>
-  <div class='grid'>
-    <div class='card rv'><div class='ico'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 7h18M3 12h18M3 17h12'/></svg></div><h3 data-i='c1t'>Serveurs et salons</h3><p data-i='c1p'>Crée des salons textuels et vocaux, range-les en catégories et invite tes amis avec un code.</p></div>
-    <div class='card rv'><div class='ico'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='9' y='3' width='6' height='11' rx='3'/><path d='M5 11a7 7 0 0 0 14 0M12 18v3'/></svg></div><h3 data-i='c2t'>Vocal, vidéo et écran</h3><p data-i='c2p'>Salons vocaux, appels privés, caméra, partage d’écran et soundboard, avec un écran d’appel dédié.</p></div>
-    <div class='card rv'><div class='ico'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='4' y='10' width='16' height='11' rx='2'/><path d='M8 10V7a4 4 0 0 1 8 0v3'/></svg></div><h3 data-i='c3t'>Chiffré de bout en bout</h3><p data-i='c3p'>Tes messages sont chiffrés dans ton navigateur. La base ne stocke que du texte illisible.</p></div>
-    <div class='card rv'><div class='ico'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='9'/><path d='M8.5 14.5a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01'/></svg></div><h3 data-i='c4t'>Réactions et Markdown</h3><p data-i='c4p'>Réagis aux messages, mets en forme avec le Markdown et partage des vidéos YouTube lisibles sur place.</p></div>
-    <div class='card rv'><div class='ico'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z'/></svg></div><h3 data-i='c5t'>Quêtes et boutique</h3><p data-i='c5p'>Gagne des orbes en accomplissant des quêtes et personnalise ton profil. Jamais d’argent réel.</p></div>
-    <div class='card rv'><div class='ico'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='4' width='18' height='12' rx='2'/><path d='M8 20h8M12 16v4'/></svg></div><h3 data-i='c6t'>Partout avec toi</h3><p data-i='c6p'>Dans le navigateur, sur Windows, macOS, Linux et Android. En français ou en anglais.</p></div>
+<section id='features'><div class='wrap two'>
+  <div class='stick'>
+    <p class='label' data-i='k1'>Fonctionnalités</p>
+    <h2 data-i='f_t'>Tout ce qu’il faut à ta communauté, dans une seule app</h2>
+    <p class='sub' data-i='f_s'>La messagerie, le vocal et la vidéo au même endroit, pour un groupe de cinq potes comme pour un serveur entier.</p>
+  </div>
+  <div class='feats'>
+    <div class='feat'><svg class='ic'><use href='#i-server'/></svg><div><h3 data-i='c1t'>Serveurs et salons</h3><p data-i='c1p'>Crée des salons textuels et vocaux, range-les en catégories et invite tes amis avec un code.</p></div></div>
+    <div class='feat'><svg class='ic'><use href='#i-mic'/></svg><div><h3 data-i='c2t'>Vocal, vidéo et écran</h3><p data-i='c2p'>Salons vocaux, appels privés, caméra, partage d’écran et soundboard, avec un écran d’appel dédié.</p></div></div>
+    <div class='feat'><svg class='ic'><use href='#i-lock'/></svg><div><h3 data-i='c3t'>Chiffré de bout en bout</h3><p data-i='c3p'>Tes messages sont chiffrés dans ton navigateur. La base ne stocke que du texte illisible.</p></div></div>
+    <div class='feat'><svg class='ic'><use href='#i-smile'/></svg><div><h3 data-i='c4t'>Réactions et Markdown</h3><p data-i='c4p'>Réagis aux messages, mets en forme avec le Markdown et regarde les vidéos YouTube sans quitter la conversation.</p></div></div>
+    <div class='feat'><svg class='ic'><use href='#i-star'/></svg><div><h3 data-i='c5t'>Quêtes et boutique</h3><p data-i='c5p'>Gagne des orbes en terminant des quêtes et personnalise ton profil. Jamais avec de l’argent réel.</p></div></div>
+    <div class='feat'><svg class='ic'><use href='#i-devices'/></svg><div><h3 data-i='c6t'>Partout avec toi</h3><p data-i='c6p'>Dans le navigateur, sur Windows, macOS, Linux et Android. En français ou en anglais.</p></div></div>
   </div>
 </div></section>
 
-<section id='security' style='padding-top:40px'><div class='wrap split'>
+<section id='security'><div class='wrap split'>
   <div>
-    <p class='kicker rv' data-i='k2'>Sécurité</p>
-    <h2 class='rv' data-i='s_t'>Tes conversations restent les tiennes.</h2>
-    <p class='sub rv' data-i='s_s'>Les messages sont chiffrés sur ton appareil avant d’être envoyés. Même l’équipe Lapid ne peut pas les lire.</p>
-    <div class='list rv'>
-      <div><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M5 12.5l4.5 4.5L19 7.5'/></svg><span data-i='l1'>Clés propres à chaque compte, protégées par ton mot de passe</span></div>
-      <div><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M5 12.5l4.5 4.5L19 7.5'/></svg><span data-i='l2'>Le serveur refuse tout message envoyé en clair</span></div>
-      <div><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M5 12.5l4.5 4.5L19 7.5'/></svg><span data-i='l3'>Double authentification et déconnexion de tous les appareils</span></div>
-      <div><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M5 12.5l4.5 4.5L19 7.5'/></svg><span data-i='l4'>Demandes de message pour filtrer les inconnus</span></div>
+    <p class='label' data-i='k2'>Sécurité</p>
+    <h2 data-i='s_t'>Tes conversations restent entre vous</h2>
+    <p class='sub' data-i='s_s'>Chaque message est chiffré sur ton appareil avant d’être envoyé. L’équipe Lapid ne voit que du texte illisible.</p>
+    <div class='checks'>
+      <div><svg class='ic'><use href='#i-check'/></svg><span data-i='l1'>Des clés propres à chaque compte, protégées par ton mot de passe</span></div>
+      <div><svg class='ic'><use href='#i-check'/></svg><span data-i='l2'>Le serveur refuse tout message envoyé en clair</span></div>
+      <div><svg class='ic'><use href='#i-check'/></svg><span data-i='l3'>Double authentification et déconnexion de tous tes appareils</span></div>
+      <div><svg class='ic'><use href='#i-check'/></svg><span data-i='l4'>Demandes de message pour filtrer les inconnus</span></div>
     </div>
   </div>
-  <div class='lock rv' aria-hidden='true'>
-    <div class='row'><span data-i='z1'>Ce que tu écris</span><b>On se capte à 21h ?</b></div>
-    <div class='row'><span data-i='z2'>Algorithmes</span><b>ECDH P-256 · HKDF · AES-GCM</b></div>
-    <div class='row'><span data-i='z3'>Ce que voit le serveur</span><span class='c'>e2e1:g:7f3a:Qm9u…x8Zk2vT1pL0aRw9sYd</span></div>
+  <div class='cipher' aria-hidden='true'>
+    <span class='lbl' data-i='z1'>Ce que tu écris</span>
+    <div class='bubble'><span class='av a1'>A</span><div><small>aymane</small><p data-i='z_msg'>On se capte à 21h ?</p></div></div>
+    <div class='step'><svg class='ic'><use href='#i-lock'/></svg><span data-i='z2'>Chiffré sur ton appareil</span><span class='line'></span><code>ECDH P-256 · HKDF · AES-GCM</code></div>
+    <span class='lbl' data-i='z3'>Ce que voit le serveur</span>
+    <div class='blob'><em>e2e1:g:</em>7f3a:Qm9uIGpvdXIgY2hlciBjdXJpZXV4IDspIHJldG91cm5lIMOgIHRvbiB2b2NhbA:x8Zk2vT1pL0aRw9sYdUe4Hq</div>
   </div>
 </div></section>
 
-<section style='padding-top:40px'><div class='wrap c'>
-  <p class='kicker rv' data-i='k3'>Gratuit, pour de vrai</p>
-  <h2 class='rv' data-i='g_t'>Pas d’abonnement. Pas de pub. Pas de piège.</h2>
-  <p class='sub rv' data-i='g_s'>Tout Lapid est gratuit. Les objets de la boutique s’obtiennent avec des orbes gagnées en jouant le jeu des quêtes.</p>
-  <div class='free'>
-    <div class='stat rv'><b>0 €</b><span data-i='st1'>pour toutes les fonctionnalités</span></div>
-    <div class='stat rv'><b>0</b><span data-i='st2'>publicité ou traceur publicitaire</span></div>
-    <div class='stat rv'><b>100 %</b><span data-i='st3'>des messages chiffrés de bout en bout</span></div>
+<section><div class='wrap'>
+  <p class='label' data-i='k3'>Gratuit</p>
+  <h2 data-i='g_t'>Pas d’abonnement, pas de pub</h2>
+  <p class='sub' data-i='g_s'>Tout Lapid est gratuit. Les objets de la boutique se débloquent avec des orbes, que tu gagnes en terminant des quêtes.</p>
+  <div class='figs'>
+    <div class='fig'><b class='num'>0 €</b><span data-i='st1'>pour toutes les fonctionnalités</span></div>
+    <div class='fig'><b class='num'>0</b><span data-i='st2'>publicité ou traceur publicitaire</span></div>
+    <div class='fig'><b><svg class='ic' style='width:48px;height:48px;stroke-width:1.25'><use href='#i-gift'/></svg></b><span data-i='st3'>Bannières gratuites, thèmes et couleurs à gagner avec les quêtes</span></div>
   </div>
 </div></section>
 
-<section id='download' style='padding-top:40px'><div class='wrap'>
-  <p class='kicker rv' data-i='k4'>Télécharger</p>
-  <h2 class='rv' data-i='d_t'>Lapid, sur tous tes écrans.</h2>
-  <p class='sub rv' data-i='d_s'>Utilise Lapid directement dans ton navigateur, ou installe l’app pour profiter des notifications et d’une fenêtre dédiée.</p>
+<section id='download'><div class='wrap'>
+  <p class='label' data-i='k4'>Télécharger</p>
+  <h2 data-i='d_t'>Lapid, sur tous tes écrans</h2>
+  <p class='sub' data-i='d_s'>Ouvre Lapid dans ton navigateur, ou installe l’app pour les notifications et une fenêtre à part.</p>
   <div class='dl'>
-    <a class='rv' href='https://lapid.gt.tc/app'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8'><circle cx='12' cy='12' r='9'/><path d='M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18'/></svg><div><b>Web</b><br><span data-i='dw'>Aucune installation</span></div></a>
-    <a class='rv' href='https://github.com/eyemanee/lapid/actions'><svg viewBox='0 0 24 24' fill='currentColor'><path d='M3 5.5l7.5-1v7H3zM11.5 4.4L21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.4z'/></svg><div><b>Windows</b><br><span>Windows 10 / 11</span></div></a>
-    <a class='rv' href='https://github.com/eyemanee/lapid/actions'><svg viewBox='0 0 24 24' fill='currentColor'><path d='M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9s-2-.9-3.4-.9c-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8s2 .8 3.4.8c1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 5c.7-.9 1.2-2 1-3.2-1 .1-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3.1 1.1.1 2.2-.6 2.9-1.4z'/></svg><div><b>macOS</b><br><span>Apple Silicon & Intel</span></div></a>
-    <a class='rv' href='https://github.com/eyemanee/lapid/actions'><svg viewBox='0 0 24 24' fill='currentColor'><path d='M7.5 9.5l-1-1.7a.4.4 0 0 1 .7-.4l1 1.8A8 8 0 0 1 12 8.5c1.4 0 2.7.3 3.8.7l1-1.8a.4.4 0 0 1 .7.4l-1 1.7A6.8 6.8 0 0 1 20 15H4a6.8 6.8 0 0 1 3.5-5.5zM9 12.5a.8.8 0 1 0 0-1.6.8.8 0 0 0 0 1.6zm6 0a.8.8 0 1 0 0-1.6.8.8 0 0 0 0 1.6zM4 16h16v1a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z'/></svg><div><b>Android & Linux</b><br><span data-i='da'>APK et AppImage</span></div></a>
+    <a href='https://lapid.gt.tc/app'><svg class='ic os'><use href='#i-globe'/></svg><div><b>Web</b><span data-i='dw'>Rien à installer</span></div><span class='go'><span data-i='dgo1'>Ouvrir</span><svg class='ic'><use href='#i-arrow'/></svg></span></a>
+    <a href='https://github.com/eyemanee/lapid/actions'><svg class='os' viewBox='0 0 24 24' fill='currentColor'><path d='M3 5.5l7.5-1v7H3zM11.5 4.4L21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.4z'/></svg><div><b>Windows</b><span>Windows 10 et 11</span></div><span class='go'><span data-i='dgo'>Télécharger</span><svg class='ic'><use href='#i-arrow'/></svg></span></a>
+    <a href='https://github.com/eyemanee/lapid/actions'><svg class='os' viewBox='0 0 24 24' fill='currentColor'><path d='M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9s-2-.9-3.4-.9c-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8s2 .8 3.4.8c1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 5c.7-.9 1.2-2 1-3.2-1 .1-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3.1 1.1.1 2.2-.6 2.9-1.4z'/></svg><div><b>macOS</b><span>Apple Silicon et Intel</span></div><span class='go'><span data-i='dgo2'>Télécharger</span><svg class='ic'><use href='#i-arrow'/></svg></span></a>
+    <a href='https://github.com/eyemanee/lapid/actions'><svg class='os' viewBox='0 0 24 24' fill='currentColor'><path d='M7.5 9.5l-1-1.7a.4.4 0 0 1 .7-.4l1 1.8A8 8 0 0 1 12 8.5c1.4 0 2.7.3 3.8.7l1-1.8a.4.4 0 0 1 .7.4l-1 1.7A6.8 6.8 0 0 1 20 15H4a6.8 6.8 0 0 1 3.5-5.5zM9 12.5a.8.8 0 1 0 0-1.6.8.8 0 0 0 0 1.6zm6 0a.8.8 0 1 0 0-1.6.8.8 0 0 0 0 1.6zM4 16h16v1a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z'/></svg><div><b>Android et Linux</b><span data-i='da'>APK et AppImage</span></div><span class='go'><span data-i='dgo3'>Télécharger</span><svg class='ic'><use href='#i-arrow'/></svg></span></a>
   </div>
 </div></section>
 
-<section id='faq' style='padding-top:40px'><div class='wrap c'>
-  <p class='kicker rv'>FAQ</p>
-  <h2 class='rv' data-i='q_t'>Questions fréquentes</h2>
-  <div class='faq' style='text-align:left'>
-    <details><summary data-i='q1'>Lapid est-il vraiment gratuit ?</summary><p data-i='a1'>Oui. Toutes les fonctionnalités sont gratuites et la boutique fonctionne uniquement avec des orbes gagnées grâce aux quêtes.</p></details>
-    <details><summary data-i='q2'>Qui peut lire mes messages ?</summary><p data-i='a2'>Seulement les personnes de la conversation. Les messages sont chiffrés dans ton navigateur avant l’envoi ; l’équipe Lapid ne voit que du texte illisible.</p></details>
-    <details><summary data-i='q3'>Que se passe-t-il si j’oublie mon mot de passe ?</summary><p data-i='a3'>Tu peux le réinitialiser, mais tes anciens messages privés deviennent illisibles : tes clés sont protégées par ton mot de passe. Les clés des serveurs te sont retransmises par un autre membre.</p></details>
-    <details><summary data-i='q4'>Sur quels appareils fonctionne Lapid ?</summary><p data-i='a4'>Dans tout navigateur récent (Chrome, Edge, Firefox, Safari), et en application sur Windows, macOS, Linux et Android.</p></details>
+<section id='faq'><div class='wrap two'>
+  <div class='stick'>
+    <p class='label'>FAQ</p>
+    <h2 data-i='q_t'>Questions fréquentes</h2>
+  </div>
+  <div class='faq'>
+    <details><summary><span data-i='q1'>Lapid est-il vraiment gratuit ?</span><svg class='ic'><use href='#i-plus'/></svg></summary><p data-i='a1'>Oui. Toutes les fonctionnalités sont gratuites, et la boutique fonctionne uniquement avec des orbes gagnées grâce aux quêtes.</p></details>
+    <details><summary><span data-i='q2'>Qui peut lire mes messages ?</span><svg class='ic'><use href='#i-plus'/></svg></summary><p data-i='a2'>Seulement les personnes de la conversation. Les messages sont chiffrés dans ton navigateur avant l’envoi, et l’équipe Lapid ne voit que du texte illisible.</p></details>
+    <details><summary><span data-i='q3'>Que se passe-t-il si j’oublie mon mot de passe ?</span><svg class='ic'><use href='#i-plus'/></svg></summary><p data-i='a3'>Tu peux le réinitialiser, mais tes anciens messages privés deviennent illisibles, parce que tes clés sont protégées par ton mot de passe. Les clés des serveurs te sont retransmises par un autre membre.</p></details>
+    <details><summary><span data-i='q4'>Sur quels appareils fonctionne Lapid ?</span><svg class='ic'><use href='#i-plus'/></svg></summary><p data-i='a4'>Dans tout navigateur récent (Chrome, Edge, Firefox, Safari), et en application sur Windows, macOS, Linux et Android.</p></details>
   </div>
 </div></section>
 
-<section style='padding-top:20px'><div class='wrap'><div class='final rv'>
-  <h2 data-i='e_t'>Ta bande t’attend.</h2>
+<div class='final'><div class='wrap'>
+  <span class='typing'><span class='dots'><i></i><i></i><i></i></span><span data-i='e_typ'>Ta bande est en train d’écrire…</span></span>
+  <h2 data-i='e_t'>Il ne manque plus que toi</h2>
   <p class='sub' data-i='e_s'>Crée ton compte en quelques secondes et lance ton premier serveur.</p>
   <div class='cta'><a class='btn p lg' href='https://lapid.gt.tc/app' data-i='e_b'>Rejoindre Lapid</a></div>
-</div></div></section>
+</div></div>
 </main>
 
 <footer><div class='wrap'>
@@ -276,25 +409,26 @@ h3{font-weight:700;letter-spacing:-.02em}
 </div></footer>
 
 <script>
-(()=>{const EN={n1:'Features',n2:'Security',n3:'Download',n4:'FAQ',login:'Log in',open:'Open Lapid',pill:'New: reactions, English and typing indicator',
-h1:'Your place to talk, play and <span class=\"grad\">hang out together</span>.',lead:'Servers, voice channels, video calls, screen sharing and end-to-end encrypted messages. Free, no ads, no subscription.',
-cta1:'Open in your browser',cta2:'Download the app',k1:'Features',f_t:'Everything your community needs. Nothing it doesn\u2019t.',f_s:'Lapid brings messaging, voice and video together in one fast app, built for groups of friends and big servers alike.',
-c1t:'Servers and channels',c1p:'Create text and voice channels, organize them into categories and invite friends with a code.',c2t:'Voice, video and screen',c2p:'Voice channels, private calls, camera, screen sharing and a soundboard, with a dedicated call screen.',
-c3t:'End-to-end encrypted',c3p:'Your messages are encrypted in your browser. The database only stores unreadable text.',c4t:'Reactions and Markdown',c4p:'React to messages, format with Markdown and share YouTube videos that play right in the chat.',
-c5t:'Quests and shop',c5p:'Earn orbs by completing quests and customize your profile. Never with real money.',c6t:'Everywhere you are',c6p:'In the browser, on Windows, macOS, Linux and Android. In French or English.',
-k2:'Security',s_t:'Your conversations stay yours.',s_s:'Messages are encrypted on your device before they are sent. Not even the Lapid team can read them.',l1:'Per-account keys, protected by your password',l2:'The server rejects any unencrypted message',l3:'Two-factor authentication and sign-out from every device',l4:'Message requests to filter out strangers',
-z1:'What you type',z2:'Algorithms',z3:'What the server sees',k3:'Free, for real',g_t:'No subscription. No ads. No catch.',g_s:'All of Lapid is free. Shop items are unlocked with orbs you earn by completing quests.',st1:'for every feature',st2:'ads or ad trackers',st3:'of messages end-to-end encrypted',
-k4:'Download',d_t:'Lapid, on every screen.',d_s:'Use Lapid right in your browser, or install the app for notifications and a dedicated window.',dw:'Nothing to install',da:'APK and AppImage',
-q_t:'Frequently asked questions',q1:'Is Lapid really free?',a1:'Yes. Every feature is free and the shop only uses orbs earned through quests.',q2:'Who can read my messages?',a2:'Only the people in the conversation. Messages are encrypted in your browser before sending; the Lapid team only sees unreadable text.',
-q3:'What if I forget my password?',a3:'You can reset it, but your old direct messages become unreadable because your keys are protected by your password. Server keys are re-shared by another member.',q4:'Which devices does Lapid run on?',a4:'Any recent browser (Chrome, Edge, Firefox, Safari), plus apps for Windows, macOS, Linux and Android.',
-e_t:'Your crew is waiting.',e_s:'Create your account in seconds and start your first server.',e_b:'Join Lapid',f1:'Open the app',note:'Windows \u00b7 macOS \u00b7 Linux \u00b7 Android \u00b7 Web'};
+(()=>{const EN={n1:'Features',n2:'Security',n3:'Download',n4:'FAQ',login:'Log in',open:'Open Lapid',
+h1:'Home base for your crew to talk, play and call',lead:'Servers, voice channels, video calls and screen sharing, with end-to-end encrypted messages. Free, no ads, no subscription.',
+cta1:'Open Lapid',cta2:'Download the app',note:'Browser, Windows, macOS, Linux and Android',
+m_cat1:'General',m_cat2:'Voice',m_ch1:'general',m_ch1b:'general',m_ch2:'announcements',m_vc:'Voice connected',m_me:'In a voice channel',m1:'Anyone up for a game tonight?',m2:'Sure, starting voice at <code>9pm</code> in Owner lounge',m_emb_t:'Lapid v1',m_emb_s:'Reactions, English interface and typing indicator',m3:'On my way, sharing my screen',m_comp:'Message #general',m_typ:'<b>Nexi</b> is typing…',m_on:'Online, 4',m_s1:'In voice',m_s1b:'In voice',
+k1:'Features',f_t:'Everything your community needs, in one app',f_s:'Messaging, voice and video in one place, for a group of five friends or a whole server.',
+c1t:'Servers and channels',c1p:'Create text and voice channels, sort them into categories and invite friends with a code.',c2t:'Voice, video and screen',c2p:'Voice channels, private calls, camera, screen sharing and a soundboard, with a dedicated call screen.',
+c3t:'End-to-end encrypted',c3p:'Your messages are encrypted in your browser. The database only stores unreadable text.',c4t:'Reactions and Markdown',c4p:'React to messages, format with Markdown and watch YouTube videos without leaving the conversation.',
+c5t:'Quests and shop',c5p:'Earn orbs by finishing quests and customize your profile. Never with real money.',c6t:'Everywhere you are',c6p:'In the browser, on Windows, macOS, Linux and Android. In French or English.',
+k2:'Security',s_t:'Your conversations stay between you',s_s:'Every message is encrypted on your device before it is sent. The Lapid team only sees unreadable text.',l1:'Keys unique to each account, protected by your password',l2:'The server rejects any unencrypted message',l3:'Two-factor authentication and sign-out from all your devices',l4:'Message requests to filter out strangers',
+z1:'What you type',z_msg:'Meet up at 9pm?',z2:'Encrypted on your device',z3:'What the server sees',
+k3:'Free',g_t:'No subscription, no ads',g_s:'All of Lapid is free. Shop items unlock with orbs, which you earn by finishing quests.',st1:'for every feature',st2:'ads or ad trackers',st3:'Free banners, plus themes and colors you earn with quests',
+k4:'Download',d_t:'Lapid, on every screen',d_s:'Open Lapid in your browser, or install the app for notifications and a window of its own.',dw:'Nothing to install',da:'APK and AppImage',dgo:'Download',dgo1:'Open',dgo2:'Download',dgo3:'Download',
+q_t:'Frequently asked questions',q1:'Is Lapid really free?',a1:'Yes. Every feature is free, and the shop only uses orbs earned through quests.',q2:'Who can read my messages?',a2:'Only the people in the conversation. Messages are encrypted in your browser before sending, and the Lapid team only sees unreadable text.',
+q3:'What if I forget my password?',a3:'You can reset it, but your old direct messages become unreadable, because your keys are protected by your password. Server keys are re-shared by another member.',q4:'Which devices does Lapid run on?',a4:'Any recent browser (Chrome, Edge, Firefox, Safari), plus apps for Windows, macOS, Linux and Android.',
+e_typ:'Your crew is typing…',e_t:'All that’s missing is you',e_s:'Create your account in seconds and start your first server.',e_b:'Join Lapid',f1:'Open the app'};
 const FR={};document.querySelectorAll('[data-i]').forEach(e=>FR[e.dataset.i]=e.innerHTML);
 const b=document.getElementById('lang');
 function set(l){document.documentElement.lang=l;document.querySelectorAll('[data-i]').forEach(e=>{const k=e.dataset.i,v=l==='en'?EN[k]:FR[k];if(v!=null)e.innerHTML=v});b.textContent=l==='en'?'FR':'EN';try{localStorage.setItem('lapidSiteLang',l)}catch(_){}}
 let l0='fr';try{l0=localStorage.getItem('lapidSiteLang')||(/^fr/i.test(navigator.language||'fr')?'fr':'en')}catch(_){}
 if(l0==='en')set('en');b.onclick=()=>set(document.documentElement.lang==='en'?'fr':'en');
-const io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target)}}),{threshold:.12});
-document.querySelectorAll('.rv').forEach(e=>io.observe(e));
 })();
 </script>
 </body>
