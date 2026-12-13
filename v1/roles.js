@@ -239,7 +239,7 @@ function onVm(sid,pl){const by=pl.by,to=pl.to,ch=pl.ch&&chanById(pl.ch);if(!by)r
   if(pl.a==='move'){if(!ok(P.MOVE)||to!==me()||!V.chanId||V.chanId===pl.ch||pl._self)return;say('➡️ '+dname(prof(by))+' t\'a déplacé vers 🔊'+ch.name);_joinVoice(pl.ch);return}
   if(pl.a==='prio'){if(!pl.on||!ok(P.PRIO))R.prio.delete(by);else R.prio.set(by,Date.now());applyPrio()}}
 function rerenderVoice(){try{postSide()}catch(e){}try{if(typeof renderVoicePanel==='function')renderVoicePanel()}catch(e){}}
-function applyPrio(){const now=Date.now();for(const[k,t]of R.prio)if(now-t>15000)R.prio.delete(k);const act=[...R.prio.keys()].filter(u=>u!==me());qa('#audios audio').forEach(a=>{a.volume=act.length&&!act.includes(a.dataset.uid)?.25:1})}
+function applyPrio(){const now=Date.now();for(const[k,t]of R.prio)if(now-t>15000)R.prio.delete(k);const act=[...R.prio.keys()].filter(u=>u!==me());if(!act.length&&!R.prioWas)return;R.prioWas=act.length>0;qa('#audios audio').forEach(a=>{if(act.length&&!act.includes(a.dataset.uid)){if(a.dataset.lpVol===undefined)a.dataset.lpVol=a.volume;a.volume=Math.min(+a.dataset.lpVol,.25)}else if(a.dataset.lpVol!==undefined){a.volume=+a.dataset.lpVol;delete a.dataset.lpVol}})}
 function guard(){vmSync();if(!V.chanId)return;const p=cp(V.chanId),speak=has(p,P.SPEAK)||R.granted.has(V.chanId),vad=has(p,P.VAD);
   if((R.smute||!speak||(!vad&&!R.ptt))&&!V.muted){V.muted=true;applyMute()}
   if(R.sdeaf&&!V.deaf){V.deaf=true;applyMute()}}
@@ -577,7 +577,7 @@ code,pre,pre code{font-family:ui-monospace,SFMono-Regular,'JetBrains Mono',Menlo
 .lpTopic{margin-left:10px;padding-left:12px;border-left:1px solid var(--line2);color:var(--mut);font-size:13px;max-width:42vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;cursor:pointer;min-width:0;flex:0 1 auto}.lpTopic:hover{color:var(--txt)}.lpTopic *{display:inline;margin:0;font-size:inherit}
 .lpTopicFull{margin:10px 0 16px;max-height:50vh;overflow:auto}
 #messages.lpSpoil .msg:not(.lpShow) .body,#messages.lpSpoil .msg:not(.lpShow) .att,#messages.lpSpoil .msg:not(.lpShow) .emb{filter:blur(9px) saturate(.6);cursor:pointer;user-select:none;transition:filter .25s}
-#messages.lpSpoil .msg:not(.lpShow) .c{position:relative}#messages.lpSpoil .msg:not(.lpShow) .body::after{content:"SPOILER";position:absolute}
+#messages.lpSpoil .msg:not(.lpShow) .c{position:relative}#messages.lpSpoil .msg:not(.lpShow) .c::after{content:"Spoiler · clique pour afficher";position:absolute;right:8px;top:4px;font-size:11px;font-weight:700;color:var(--mut);pointer-events:none}
 #messages.lpNoRx .rxQuick,#messages.lpNoRx .rx.add{display:none!important}
 .lpVExtra{display:grid;gap:6px;margin-top:8px}.lpVNote{font-size:12px;color:var(--mut)}.lpVNote kbd{font:inherit;font-weight:700;padding:1px 6px;border-radius:6px;background:var(--bg4);color:var(--txt)}
 .lpHandB{width:100%;padding:8px 10px;border-radius:10px;background:var(--bg4);font-weight:650;transition:transform .15s,background .15s}.lpHandB:hover{background:var(--sel)}.lpHandB.on{background:color-mix(in srgb,var(--acc) 25%,var(--bg4));color:#fff}
