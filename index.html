@@ -2413,7 +2413,7 @@ setInterval(authToggle,800);authToggle();
 console.info('Lapid v7 chargé');
 })();
 </script>
-<style id=lapidV8>
+<style id=lapidV8 media='not all'>
 /* ===== Design v8 : Bricolage Grotesque. Typo expressive (titres condensés), surfaces douces, accent braise. Supprimer ce bloc pour revenir à la v7. ===== */
 :root{--ff:'Bricolage Grotesque','Segoe UI Variable Text','Segoe UI',system-ui,-apple-system,Roboto,sans-serif;--r1:10px;--r2:14px;--r3:18px;--grad:linear-gradient(135deg,color-mix(in srgb,var(--acc) 78%,#ff2e2e),var(--acc2));--ease:cubic-bezier(.2,.8,.2,1)}
 html,body,button,input,textarea,select{font-family:var(--ff)}
@@ -2628,7 +2628,7 @@ document.documentElement.classList.add('lp1');window.LapidV9={openCreateChannel:
 @media (max-width:768px){.v9 .composer{margin:0 10px 4px}.v9 .intro h2{font-size:26px}}
 @media (prefers-reduced-motion:reduce){.lp9Back,.lp9Dlg{animation:none}}
 </style>
-<style id=lapidV1>
+<style id=lapidV1 media='not all'>
 /* ===== Lapid v1 : design expressif. Base v8 (Bricolage Grotesque, degrade braise) + titres condenses XXL, mouvements a ressort, profondeur et lueurs. Supprimer ce bloc pour revenir a la v8. ===== */
 :root{--r1:10px;--r2:16px;--r3:22px;--spring:cubic-bezier(.34,1.56,.64,1);--glow:color-mix(in srgb,var(--acc) 38%,transparent)}
 ::selection{background:color-mix(in srgb,var(--acc) 42%,transparent);color:#fff}
@@ -3452,6 +3452,166 @@ document.head.append(css);
 console.info('Lapid v1 : rôles et permissions chargés');
 })();
 
+</script>
+<style id=lapidD>
+/* ===== Lapid v1 : refonte du design. Nuit + braise : gris chauds, une seule couleur d'accent, fenetre d'app d'un seul tenant, mouvement court et utile. Les blocs lapidV8 et lapidV1 sont desactives (media not all). Supprimer ce bloc et le script juste apres pour revenir en arriere. ===== */
+:root{--bg0:#0b0a0a;--bg1:#121111;--bg2:#171615;--bg3:#1f1d1c;--bg4:#292726;--hov:rgba(255,245,235,.045);--sel:rgba(255,245,235,.085);--line:rgba(255,245,235,.07);--line2:rgba(255,245,235,.11);--txt:#f3efeb;--mut:#a39d97;--acc:#ff6a2b;--acc2:#ff9466;--onacc:#1c0d06;--panel:#171615;--ok:#2fb36b;--bad:#ef4a4a;--grad:var(--acc);--glow:transparent;--ease:cubic-bezier(.2,.8,.2,1);--spring:var(--ease);--sp:var(--ease);--out:var(--ease);--r1:8px;--r2:12px;--r3:16px}
+@keyframes lpDIn{from{opacity:0;transform:translateY(4px)}}
+@keyframes lpDFade{from{opacity:0}}
+html.lpD body{font-size:14.5px;line-height:1.45;letter-spacing:0}
+html.lpD ::selection{background:color-mix(in srgb,var(--acc) 35%,transparent);color:inherit}
+html.lpD :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+html.lpD ::-webkit-scrollbar{width:10px;height:10px}
+html.lpD ::-webkit-scrollbar-thumb{background:rgba(255,245,235,.1);border:3px solid transparent;background-clip:padding-box;border-radius:99px}
+html.lpD ::-webkit-scrollbar-thumb:hover{background-color:rgba(255,245,235,.18)}
+/* titres : Bricolage un peu resserree, 600 max, hierarchie par la taille */
+html.lpD .intro h2{font-size:32px;font-weight:600;line-height:1.08;letter-spacing:-.025em;font-variation-settings:'wdth' 88;color:var(--txt);background:none;-webkit-text-fill-color:currentColor}
+html.lpD .sTitle,html.lpD .lpH{font-size:24px;font-weight:600;letter-spacing:-.02em;font-variation-settings:'wdth' 90}
+html.lpD .modal h2,html.lpD .lp9Dlg h2{font-size:20px;font-weight:600;letter-spacing:-.015em;font-variation-settings:'wdth' 92}
+html.lpD .pcName{font-size:22px;font-weight:600;letter-spacing:-.02em;font-variation-settings:'wdth' 90}
+html.lpD .cl5Head h2{font-size:28px;font-weight:600;letter-spacing:-.025em;font-variation-settings:'wdth' 88}
+html.lpD .pageMain h3,html.lpD .activeNow h3,html.lpD .lpH2{font-size:18px;font-weight:600;letter-spacing:-.015em}
+html.lpD .lpH3,html.lpD .mdh,html.lpD .calm b{font-weight:600}
+html.lpD .stat b,html.lpD .lpStats b{font-size:28px;font-weight:600;letter-spacing:-.02em;color:var(--txt);background:none;-webkit-text-fill-color:currentColor;font-variant-numeric:tabular-nums}
+html.lpD .logo{font-size:30px;font-weight:600;letter-spacing:-.03em}html.lpD .logo b{color:var(--acc)}
+html.lpD .grpH,html.lpD .grpH .catT,html.lpD .lpNavH,html.lpD .lpTblH,html.lpD .lpOwLH,html.lpD .lpOwSec,html.lpD .tbl th,html.lpD label.f,html.lpD .sGrp{text-transform:none;letter-spacing:0;font-weight:500}
+html.lpD .grpH{font-size:12.5px;color:var(--mut);padding:16px 8px 4px}
+html.lpD .grpH .catT,html.lpD .lpNavH,html.lpD .lpTblH,html.lpD .sGrp,html.lpD .tbl th{font-size:12.5px}
+html.lpD label.f{font-size:13px;color:var(--mut)}
+html.lpD .meta,html.lpD .vt,html.lpD .stT,html.lpD .badge,html.lpD .orbs,html.lpD .lpCount,html.lpD .lpRCount{font-variant-numeric:tabular-nums}
+/* fenetre : rail + un seul cadre (salons et conversation) */
+html.lpD .titlebar{height:36px;font-size:12.5px;font-weight:500;letter-spacing:0;color:var(--mut)}
+@media (min-width:769px){
+html.lpD .app{grid-template-columns:72px 280px minmax(0,1fr);grid-template-rows:36px minmax(0,1fr);gap:0;padding:0 8px 8px 0}
+html.lpD .sidebar{border:1px solid var(--line);border-right:0;border-radius:14px 0 0 14px;background:var(--bg1);padding-bottom:76px;box-shadow:none}
+html.lpD .main{border:1px solid var(--line);border-radius:0 14px 14px 0;background:var(--bg2);box-shadow:none;overflow:hidden}
+html.lpD .userBar{left:80px;bottom:16px;width:264px;border-radius:10px;background:var(--bg3);border:1px solid var(--line);box-shadow:none}
+}
+/* rail des serveurs */
+html.lpD .srv{width:44px;height:44px;border-radius:14px;background-color:var(--bg3);color:var(--txt);font-weight:600;box-shadow:none;transform:none;transition:border-radius .2s var(--ease),background-color .12s,transform .12s var(--ease)}
+html.lpD .srv:hover{border-radius:12px;background-color:var(--bg4);color:var(--txt);transform:none}
+html.lpD .srv.on{border-radius:12px;background-color:var(--acc);color:var(--onacc);box-shadow:none}
+html.lpD .srv:active{transform:scale(.94)}
+html.lpD .srv.on::before,html.lpD .srv:hover:not(.on)::before,html.lpD .srv.unread:not(.on)::before{background:var(--txt);left:-14px}
+html.lpD .srv.add{color:var(--ok)}html.lpD .srv.add:hover{background-color:var(--ok);color:#fff}
+html.lpD .srv .badge{border-color:var(--bg0)}
+/* colonne des salons */
+html.lpD .sideHead{height:48px;font-size:15px;font-weight:600;letter-spacing:-.01em;font-variation-settings:normal;border-bottom:1px solid var(--line);box-shadow:none}
+html.lpD .topbar{height:48px;background:none;border-bottom:1px solid var(--line);box-shadow:none}
+html.lpD .topbar .t,html.lpD .topbar b{font-size:15px;font-weight:600;letter-spacing:-.01em;font-variation-settings:normal}
+html.lpD .sideList{padding:8px}
+html.lpD .item{min-height:34px;padding:6px 8px;gap:8px;border-radius:8px;font-size:14.5px;font-weight:400;color:var(--mut);transform:none;box-shadow:none;transition:background-color .12s var(--ease),color .12s var(--ease)}
+html.lpD .item:hover{background:var(--hov);color:var(--txt);transform:none}
+html.lpD .item.on{background:var(--sel);color:var(--txt);font-weight:500;box-shadow:none}
+html.lpD .item.unread{color:var(--txt);font-weight:500}
+html.lpD .navI{min-height:40px;font-size:15px;font-weight:500}
+html.lpD .searchBtn{height:32px;border-radius:8px;background:var(--bg0);border:1px solid var(--line);font-weight:400}
+html.lpD .pill{background:none;color:var(--acc2);border:1px solid color-mix(in srgb,var(--acc) 40%,transparent);border-radius:6px;padding:1px 7px;font-size:11px;font-weight:500;letter-spacing:0}
+html.lpD .badge{font-weight:600}
+html.lpD .item:hover .av,html.lpD .frow:hover .av,html.lpD .msg:hover .av{transform:none}
+html.lpD .av.lpT{animation:none}
+html.lpD .vuser{border-radius:6px}
+/* onglets, boutons, champs */
+html.lpD .tab{height:30px;padding:0 12px;border-radius:8px;font-size:14.5px;font-weight:500;color:var(--mut);box-shadow:none;transform:none}
+html.lpD .tab:hover{background:var(--hov);color:var(--txt);transform:none}
+html.lpD .tab.on{background:var(--sel);color:var(--txt);box-shadow:none}
+html.lpD .tab.add{background:var(--acc);color:var(--onacc);animation:none}
+html.lpD .tab.add.on{background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--acc2)}
+html.lpD .btn{height:36px;padding:0 16px;border-radius:8px;font-size:14px;font-weight:500;letter-spacing:0;display:inline-flex;align-items:center;justify-content:center;gap:6px;transform:none;transition:background-color .12s var(--ease),filter .12s,transform .12s var(--ease)}
+html.lpD .btn.sm{height:30px;padding:0 12px;font-size:13px}
+html.lpD .btn:not(.sec):not(.danger):not(.ok){background:var(--acc);color:var(--onacc);box-shadow:none}
+html.lpD .btn:not(.sec):not(.danger):not(.ok):hover{filter:brightness(1.08);transform:none;box-shadow:none}
+html.lpD .btn:not(.sec):not(.danger)::after{display:none}
+html.lpD .btn.sec{background:var(--bg4);color:var(--txt);border:1px solid var(--line);box-shadow:none}
+html.lpD .btn.sec:hover{background:color-mix(in srgb,var(--bg4) 88%,#fff 8%)}
+html.lpD .btn.danger{background:var(--bad);color:#fff}
+html.lpD .btn:hover{transform:none}
+html.lpD .btn:active,html.lpD .tab:active,html.lpD .ib:active{transform:scale(.97)}
+html.lpD .ib{border-radius:8px}html.lpD .ib.on{color:var(--acc)}
+html.lpD .ib svg,html.lpD .ib:hover svg,html.lpD .ib:active svg{transform:none}
+html.lpD .in{padding:9px 12px;border-radius:8px;font-size:14.5px;background:var(--bg0);border:1px solid var(--line2);box-shadow:none}
+html.lpD .in:focus{border-color:color-mix(in srgb,var(--acc) 60%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 16%,transparent)}
+/* messages */
+html.lpD .msg{margin:0;border-radius:0;padding:2px 56px 2px 16px}
+html.lpD .msg.head{margin-top:16px}
+html.lpD .msg:hover{background:rgba(255,245,235,.025)}
+html.lpD .name{font-size:15px;font-weight:600;letter-spacing:-.005em;font-variation-settings:normal}
+html.lpD .meta{font-size:12px}
+html.lpD .body{font-size:15px;line-height:1.5}
+html.lpD .gut .av{width:40px;height:40px}
+html.lpD .msg.mention{background:color-mix(in srgb,var(--acc) 7%,transparent);box-shadow:inset 2px 0 0 var(--acc)}
+html.lpD .ment{background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc2);border-radius:4px;font-weight:500}
+html.lpD .dateSep{font-size:12px;font-weight:500;letter-spacing:0;margin:20px 16px 8px}
+html.lpD .dateSep span,html.lpD .dateSep b{background:none;border:0;padding:0 4px}
+html.lpD .more,html.lpD .rxQuick{border-radius:8px;background:var(--bg3);border:1px solid var(--line2);box-shadow:0 4px 12px rgba(0,0,0,.3);animation:none}
+html.lpD .rx,html.lpD .rx:hover{height:26px;padding:0 8px;border-radius:8px;transform:none}
+html.lpD .appTag{background:var(--bg4);color:var(--txt);border:1px solid var(--line2);font-size:10px;font-weight:600;letter-spacing:.02em}
+html.lpD .emb{border-radius:10px;background:var(--bg1)}
+/* zone de saisie */
+html.lpD .composer{margin:0 16px 4px;padding:4px;border-radius:12px;background:var(--bg3);border:1px solid var(--line2);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+html.lpD .composer:focus-within{border-color:color-mix(in srgb,var(--acc) 40%,var(--line2));box-shadow:none}
+html.lpD .composer textarea{font-size:15px;padding:8px 6px}
+html.lpD .typing{font-size:12.5px}
+html.lpD .info,html.lpD .reqBar,html.lpD .e2eBar{border-radius:10px}
+/* accueil, membres, cartes */
+html.lpD .members{background:var(--bg1);border-left:1px solid var(--line);padding:8px}
+html.lpD .activeNow{background:var(--bg1);border-left:1px solid var(--line)}
+html.lpD .pageMain{padding:20px 24px 32px}
+html.lpD .info{background:var(--bg3);border:1px solid var(--line)}
+html.lpD .frow{border-radius:10px;transform:none;box-shadow:none}
+html.lpD .frow:hover{background:var(--hov);transform:none;box-shadow:none}
+html.lpD .shopCard,html.lpD .quest,html.lpD .aRow,html.lpD .stat,html.lpD .sCard,html.lpD .ctype,html.lpD .lpCard,html.lpD .lpStats>div,html.lpD .lpChart,html.lpD .lpOver,html.lpD .lpDefCard{border-radius:12px;background:var(--bg3);border:1px solid var(--line);box-shadow:none;transform:none}
+html.lpD .shopCard:hover,html.lpD .quest:hover,html.lpD .lpDefCard:hover{transform:none;border-color:var(--line2);box-shadow:none}
+html.lpD .hero,html.lpD .lpFree{background:var(--bg3);border:1px solid var(--line)}
+html.lpD .orbs{color:var(--acc2)}
+/* fenetres, menus, notifications */
+html.lpD .glass-panel{background:var(--bg2);border:1px solid var(--line2);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 16px 48px rgba(0,0,0,.5)}
+html.lpD .modalBack,html.lpD .lp9Back{background:rgba(6,5,5,.66);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+html.lpD .modal,html.lpD .lp9Dlg{border-radius:16px;background:var(--bg2);border:1px solid var(--line2);box-shadow:0 24px 64px rgba(0,0,0,.55);animation:lpDIn .18s var(--ease)}
+html.lpD .ctx,html.lpD #ctx{border-radius:10px;padding:4px;background:var(--bg2);border:1px solid var(--line2);box-shadow:0 12px 32px rgba(0,0,0,.5);animation:lpDIn .14s var(--ease)}
+html.lpD .ctx button,html.lpD #ctx button{border-radius:6px;padding:7px 10px;font-size:14px;font-weight:400}
+html.lpD .ctx button:hover,html.lpD #ctx button:hover{background:var(--sel);color:var(--txt)}
+html.lpD .ctx .d:hover,html.lpD #ctx .d:hover{background:color-mix(in srgb,var(--bad) 18%,transparent);color:#ff8a8a}
+html.lpD .toast{border-radius:10px;background:var(--bg3);border:1px solid var(--line2);box-shadow:0 12px 32px rgba(0,0,0,.45);font-weight:500;animation:lpDIn .18s var(--ease)}
+html.lpD .picker,html.lpD .rxPick{border-radius:12px}
+html.lpD .pc5{border-radius:16px;box-shadow:0 0 0 1px var(--line2),0 24px 64px rgba(0,0,0,.6);animation:lpDFade .16s var(--ease)}
+html.lpD .pcTip{border-radius:10px}
+html.lpD .cl5Head{background:var(--bg3);border-bottom:1px solid var(--line)}
+html.lpD .cl5V{background:var(--bg4);border:1px solid var(--line2);font-weight:500;letter-spacing:0}
+/* vocal : panneau et ecran d'appel (l'anneau vert = quelqu'un parle) */
+html.lpD .vp5{border-radius:12px;background:var(--bg2);border:1px solid var(--line)}
+html.lpD .vpB{height:36px;border-radius:8px;background:var(--bg4);border:1px solid var(--line)}
+html.lpD .vpB:hover{background:color-mix(in srgb,var(--bg4) 88%,#fff 8%)}
+html.lpD .vpB.on{background:var(--txt);color:var(--bg0)}
+html.lpD .stage{background:#0a0909}
+html.lpD .tile{border-radius:16px;background:var(--bg3);border:1px solid var(--line)}
+html.lpD .tile.speaking{box-shadow:0 0 0 2px var(--ok),0 0 0 6px color-mix(in srgb,var(--ok) 18%,transparent)}
+html.lpD .av.speaking{box-shadow:0 0 0 2px var(--bg2),0 0 0 4px var(--ok)!important}
+html.lpD .stB{width:48px;height:48px;background:var(--bg3);border:1px solid var(--line2)}
+html.lpD .stB.red{background:var(--bad);border-color:transparent}
+/* parametres (compte, serveur, roles) */
+html.lpD .settings,html.lpD .lpShell{background:var(--bg2)}
+html.lpD .sNav,html.lpD .lpNav{background:var(--bg1)}
+html.lpD .sNavI,html.lpD .sSub,html.lpD .lpNavI{font-size:14.5px;font-weight:400;border-radius:8px;box-shadow:none}
+html.lpD .sNavI.on,html.lpD .lpNavI.on{background:var(--sel);color:var(--txt);font-weight:500;box-shadow:none}
+html.lpD .sSub.on{box-shadow:none}
+html.lpD .sRow .lab{font-weight:500}
+html.lpD .sBtn{border-radius:8px;background:var(--bg4);border:1px solid var(--line);font-weight:500}
+html.lpD .lpTab{font-weight:500}
+html.lpD .lpSq:hover{transform:none}
+/* connexion */
+html.lpD .auth{background:var(--bg0)}
+html.lpD .auth .card{border-radius:16px;padding:32px 28px;background:var(--bg1);border:1px solid var(--line2);box-shadow:0 24px 64px rgba(0,0,0,.5)}
+/* mouvement : court, une seule courbe */
+html.lpD #main.lpIn .chatWrap{animation:lpDIn .22s var(--ease) both}
+html.lpD #main.lpIn .topbar{animation:none}
+html.lpD #main.lpIn .frow{animation:lpDFade .2s var(--ease) both}
+@media (max-width:768px){html.lpD .mobileNav{background:var(--bg2);border:1px solid var(--line2);border-radius:14px}html.lpD .mobileNav button.on{color:var(--txt)}html.lpD .intro h2{font-size:26px}html.lpD .composer{margin:0 8px 4px}html.lpD .msg{padding:2px 12px 2px 10px}}
+@media (prefers-reduced-motion:reduce){html.lpD *,html.lpD *::before,html.lpD *::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+<script>
+/* Lapid v1 : active le nouveau design et garde les themes de l'app au-dessus de la palette par defaut */
+(function(){document.documentElement.classList.add('lpD');var t=document.getElementById('lapidV6Theme');if(t)document.body.appendChild(t);var m=document.querySelector('meta[name=theme-color]');if(m)m.content='#0b0a0a';console.info('Lapid v1 : nouveau design');})();
 </script>
 </body>
 </html>
