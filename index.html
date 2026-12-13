@@ -3625,6 +3625,10 @@ html.lpD .ment{background:var(--fire);color:var(--onacc);border-radius:5px}
 html.lpD .orbs,html.lpD .intro h2,html.lpD .cl5Head h2,html.lpD .stat b,html.lpD .lpStats b,html.lpD .logo b{background:var(--fire);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
 html.lpD .modal,html.lpD .lp9Dlg{background:var(--fire) top/100% 3px no-repeat,var(--bg2)}
 html.lpD .composer:focus-within{border-color:transparent;background:linear-gradient(var(--bg3),var(--bg3)) padding-box,var(--fire) border-box}
+/* ===== Boutique : rien ne bouge (articles figes, pas de survol anime) ===== */
+.shopCard,.shopCard *,.shopCard *::before,.shopCard *::after{animation:none!important;transition:none!important}
+.shopCard,.shopCard:hover,.shopCard:active,.shopCard .av,.shopCard:hover .av,.shopCard .btn,.shopCard .btn:hover,.shopCard .btn:active,.shopCard .orbs{transform:none!important}
+html.lpD .shopCard:hover{border-color:var(--line2);box-shadow:none}
 </style>
 </body>
 </html>
