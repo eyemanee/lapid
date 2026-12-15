@@ -12,6 +12,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#070709">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Lapid</title>
@@ -441,7 +442,7 @@ const bnCls=p=>{const b=p?.eq?.banner;return b&&S.shopMap[b]?" bn-"+b:""};
 const ST_LABEL={online:"En ligne",idle:"Inactif",dnd:"Ne pas déranger",invisible:"Invisible"};
 const prof=id=>S.profiles[id]||{id,username:"Utilisateur",eq:{}};
 async function loadProfiles(ids,force=false){const miss=[...new Set(ids)].filter(i=>i&&(force||!S.profiles[i]));if(!miss.length)return;
-  const[a,b]=await Promise.all([sb.from("profiles").select("id,username,avatar_url,status,bio,public_key").in("id",miss),sb.from("lapid_wallets").select("user_id,equipped").in("user_id",miss)]);
+  const[a,b]=await Promise.all([sb.from("profiles").select("id,username,discriminator,avatar_url,status,bio,public_key").in("id",miss),sb.from("lapid_wallets").select("user_id,equipped").in("user_id",miss)]);
   const eq={};(b.data||[]).forEach(w=>eq[w.user_id]=w.equipped||{});
   (a.data||[]).forEach(p=>{p.eq=eq[p.id]||{};if(S.me&&p.id===S.me.id)Object.assign(S.me,p);else S.profiles[p.id]=p})}
 function myStatus(){const p=S.settings.presence||"online";return p==="online"&&S.idle?"idle":p}
@@ -767,7 +768,7 @@ const visibleDm=d=>!S.blocks.has(d.other);
 const reqList=()=>{const hid=LS.get("hiddenDms",[]);return S.dms.filter(d=>isRequest(d)&&visibleDm(d)&&!hid.includes(d.id))};
 async function loadFriends(){const[a,b]=await Promise.all([sb.from("lapid_friendships").select("*"),sb.from("lapid_blocks").select("blocked")]);S.friends=a.data||[];S.blocks=new Set((b.data||[]).map(x=>x.blocked));await loadProfiles([...S.friends.map(otherOf),...S.blocks])}
 function renderFriendsPage(){const el=$("#page");
-  if(S.ftab==="add"){el.innerHTML=`<div class="pageMain"><h3>Ajouter</h3><p class="sub">Tu peux ajouter des amis grâce à leur nom d'utilisateur Lapid.</p><form class="addF" id="addF" autocomplete="off"><input class="in" id="addIn" placeholder="Nom d'utilisateur" maxlength="32" value="${esc(S.addVal)}"><button class="btn" id="addBtn">Envoyer une demande d'ami</button></form></div><aside class="activeNow" id="activeNow"></aside>`;
+  if(S.ftab==="add"){el.innerHTML=`<div class="pageMain"><h3>Ajouter</h3><p class="sub">Tu peux ajouter des amis grâce à leur nom d'utilisateur Lapid.</p><form class="addF" id="addF" autocomplete="off"><input class="in" id="addIn" placeholder="nom#1234" maxlength="40" value="${esc(S.addVal)}"><button class="btn" id="addBtn">Envoyer une demande d'ami</button></form></div><aside class="activeNow" id="activeNow"></aside>`;
     const i=$("#addIn",el);i.oninput=()=>{S.addVal=i.value};
     $("#addF",el).onsubmit=async e=>{e.preventDefault();const n=i.value.trim();if(!n)return;const b=$("#addBtn",el);b.disabled=true;if(await sendFriendRequest(n)){S.addVal="";i.value=""}b.disabled=false};if(!isMobile())i.focus()}
   else{el.innerHTML=`<div class="pageMain">${LS.get("hideTip",false)?"":`<div class="info">${ic("info")}<span>Tu cherches des comptes que tu as bloqués ? <a href="#" data-act="ftab" data-t="blocked">Va dans Bloqués</a></span><button class="ib" data-act="hideTip" title="Fermer">${ic("x",18)}</button></div>`}<input class="in" id="fSearch" placeholder="Rechercher" value="${esc(S.fq)}" autocomplete="off"><div id="fList" style="margin-top:8px"></div></div><aside class="activeNow" id="activeNow"></aside>`;
@@ -1439,6 +1440,7 @@ html:not(.desktop),html:not(.desktop) body{background:var(--bg0)}
 .pcBub::before{content:"";position:absolute;left:-7px;top:-8px;width:10px;height:10px;border-radius:50%;background:var(--bg3);border:1px solid var(--line2)}
 .pcBody{padding:10px 16px 16px}
 .pcName{font-size:22px;font-weight:800;line-height:1.2}
+.tagNum{opacity:.6;font-weight:500}
 .pcSub{font-size:14px;margin-top:2px;opacity:.85}
 .pcBadges{display:flex;gap:4px;margin-top:8px;flex-wrap:wrap}
 .pcBadge{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:8px;background:var(--bg3);border:1px solid var(--line2);font-size:12px;font-weight:600}
@@ -1470,7 +1472,7 @@ if(/LapidAndroid/.test(navigator.userAgent))document.documentElement.classList.a
 
 /* ================= PROFILS ================= */
 loadProfiles=async function(ids,force=false){const miss=[...new Set(ids)].filter(i=>i&&(force||!S.profiles[i]||!S.profiles[i]._v5));if(!miss.length)return;
-  const[a,b]=await Promise.all([sb.from("profiles").select("id,username,avatar_url,status,bio,public_key,display_name,pronouns,banner_url,accent,created_at").in("id",miss),sb.from("lapid_wallets").select("user_id,equipped").in("user_id",miss)]);
+  const[a,b]=await Promise.all([sb.from("profiles").select("id,username,avatar_url,status,bio,public_key,display_name,pronouns,banner_url,accent,created_at,discriminator").in("id",miss),sb.from("lapid_wallets").select("user_id,equipped").in("user_id",miss)]);
   const eq={};(b.data||[]).forEach(w=>eq[w.user_id]=w.equipped||{});
   (a.data||[]).forEach(p=>{p.eq=eq[p.id]||{};p._v5=1;if(S.me&&p.id===S.me.id)Object.assign(S.me,p);else S.profiles[p.id]=p})};
 function bannerStyle(p){const u=isHttp(p.banner_url)?safeUrl(p.banner_url):"";if(u)return`background-image:url(&quot;${u}&quot;)`;if(HEX.test(p.accent||""))return`background:${p.accent}`;return""}
@@ -1488,7 +1490,7 @@ function pcardHTML(uid,preview){const me=uid===S.user.id,p=me?S.me:prof(uid),u=e
     else if(bl)btns=`<button class="btn sec" data-act="fUnblock" data-u="${u}">Débloquer</button>`;
     else btns=`<button class="btn" data-act="pMsg" data-u="${u}">Message</button>`+(f?.status==="accepted"?`<button class="btn sec" data-act="pCall" data-u="${u}" title="Appel vocal">${ic("phone",16)}</button><button class="btn sec" data-act="pRemove" data-u="${u}">Retirer l'ami</button>`:f&&f.addressee===S.user.id?`<button class="btn ok" data-act="fAccept" data-id="${esc(f.id)}">Accepter la demande</button>`:f?'<button class="btn sec" disabled>Demande envoyée</button>':`<button class="btn sec" data-act="pAdd" data-u="${u}">Ajouter en ami</button>`)+`<button class="btn danger" data-act="pBlock" data-u="${u}">Bloquer</button>`}
   const since=p.created_at?` · Membre depuis le ${new Date(p.created_at).toLocaleDateString("fr-FR",{day:"numeric",month:"short",year:"numeric"})}`:"";
-  return `<div class="pc5"><div class="pcBan${bnCls(p)}" style="${bannerStyle(p)}"></div><div class="pcTop">${avHTML(p,"pcAv",true)}${bub?`<div class="pcBub">${bub}</div>`:""}</div><div class="pcBody"><h2 class="pcName${nc(p)}">${esc(dn(p))}</h2><div class="pcSub selectable">${esc(p.username)}${p.pronouns?` <span class="dotSep">•</span> ${esc(p.pronouns)}`:""}</div>${badges.length?`<div class="pcBadges">${badges.join("")}</div>`:""}${tip}${bio?`<div class="pcBio body selectable${long?" clamp":""}">${md(bio)}</div>${long?'<button class="pcMore" data-act="pcMore">Afficher la bio complète</button>':""}`:""}<div class="pcMeta">${esc(preview?ST_LABEL[myStatus()]:statusText(uid))}${since}</div>${btns?`<div class="pcBtns">${btns}</div>`:""}</div></div>`}
+  return `<div class="pc5"><div class="pcBan${bnCls(p)}" style="${bannerStyle(p)}"></div><div class="pcTop">${avHTML(p,"pcAv",true)}${bub?`<div class="pcBub">${bub}</div>`:""}</div><div class="pcBody"><h2 class="pcName${nc(p)}">${esc(dn(p))}</h2><div class="pcSub selectable">${esc(p.username)}${p.discriminator?`<span class="tagNum">#${esc(p.discriminator)}</span>`:""}${p.pronouns?` <span class="dotSep">•</span> ${esc(p.pronouns)}`:""}</div>${badges.length?`<div class="pcBadges">${badges.join("")}</div>`:""}${tip}${bio?`<div class="pcBio body selectable${long?" clamp":""}">${md(bio)}</div>${long?'<button class="pcMore" data-act="pcMore">Afficher la bio complète</button>':""}`:""}<div class="pcMeta">${esc(preview?ST_LABEL[myStatus()]:statusText(uid))}${since}</div>${btns?`<div class="pcBtns">${btns}</div>`:""}</div></div>`}
 openProfile=async function(uid){if(!uid)return;await loadProfiles([uid],true);const m=modal(pcardHTML(uid,false));m.classList.add("pcard5")};
 USER_SEC.profile={t:"Profils",r:async()=>{const me=S.me;return `<h2 class="sTitle">Profils</h2><div class="pfWrap"><div class="pfForm">
   <label class="f" style="margin-top:0">Nom d'affichage</label><input class="in" id="pfDn" maxlength="32" value="${esc(me.display_name||"")}" placeholder="${esc(me.username)}">
