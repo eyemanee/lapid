@@ -2545,7 +2545,7 @@ function open9(type,cat){const s=cs();if(!s){say('Ouvre d’abord un serveur','b
 window.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest||t.closest('#lp9ch'))return;const b=t.closest('[data-act=addch],#ssAddT,#ssAddV,[data-lp9add]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();
   const ty=b.id==='ssAddV'?'voice':(b.dataset.type||'text');try{if(b.closest('#modal')&&typeof closeModal==='function')closeModal()}catch(x){}open9(ty,b.dataset.cat||'')},true);
 try{createChannel=function(type,cat){open9(type||'text',cat||'');return Promise.resolve(true)};if(window.LapidV6)window.LapidV6.createChannel=createChannel}catch(e){console.warn('[lapid v9] createChannel',e)}
-let q9=false;const head9=()=>{q9=false;const h=document.getElementById('sideHead');if(!h)return;const s=cs();if(!s||!can(s)||h.querySelector('[data-act=addch],[data-lp9add]'))return;
+let q9=false;const head9=()=>{q9=false;const h=document.getElementById('sideHead');if(!h)return;const s=cs();if(!s||!can(s)||h.querySelector('[data-act=addch],[data-act=lpAddch],[data-lp9add]')||window.LapidRolesLoaded||document.querySelector('[data-act=lpAddch]'))return;
   const b=document.createElement('button');b.className='ib';b.setAttribute('data-lp9add','');b.dataset.type='text';b.title='Créer un salon';b.innerHTML=typeof ic==='function'?ic('plus',18):'+';const g=h.querySelector('[data-act=srvset]');if(g)h.insertBefore(b,g);else h.append(b)};
 new MutationObserver(()=>{if(q9)return;q9=true;requestAnimationFrame(head9)}).observe(document.body,{childList:true,subtree:true});
 document.documentElement.classList.add('lp1');window.LapidV9={openCreateChannel:open9};window.LAPID_VERSION='1.0';console.info('Lapid v1 chargé');
