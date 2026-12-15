@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Lapid</string>
+    <string name="offline_title">Pas de connexion</string>
+    <string name="offline_body">Lapid n\'arrive pas à joindre le serveur. Vérifie ton réseau : on réessaie dès qu\'il revient.</string>
+    <string name="retry">Réessayer</string>
+    <string name="ch_messages">Messages privés</string>
+    <string name="ch_social">Amis</string>
+    <string name="ch_calls">Appels entrants</string>
+    <string name="ch_calls_silent">Appels entrants (Ne pas déranger)</string>
+    <string name="ch_ongoing">Appel en cours</string>
+    <string name="incoming_call">Appel vocal entrant</string>
+    <string name="call_header">Appel vocal · Lapid</string>
+    <string name="calling_you">t\'appelle…</string>
+    <string name="accept">Accepter</string>
+    <string name="decline">Refuser</string>
+    <string name="ongoing">Appel en cours</string>
+    <string name="ongoing_muted">Appel en cours · micro coupé</string>
+    <string name="mute">Couper le micro</string>
+    <string name="unmute">Activer le micro</string>
+    <string name="new_message">Nouveau message 🔒</string>
+    <string name="new_messages">%1$d nouveaux messages 🔒</string>
+    <string name="new_request">Nouvelle demande de message</string>
+    <string name="you">Toi</string>
+    <string name="friend_request">t\'a envoyé une demande d\'ami</string>
+    <string name="friend_ok">a accepté ta demande d\'ami</string>
+    <string name="missed_call">Appel manqué</string>
+    <string name="fsi_title">Appels en plein écran</string>
+    <string name="fsi_body">Pour que les appels Lapid s\'affichent en plein écran, même téléphone verrouillé, autorise les notifications plein écran.</string>
+    <string name="fsi_ok">Autoriser</string>
+    <string name="later">Plus tard</string>
+</resources>

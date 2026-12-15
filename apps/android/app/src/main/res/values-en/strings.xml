@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="offline_title">No connection</string>
+    <string name="offline_body">Lapid can\'t reach the server. Check your network: we\'ll retry as soon as it\'s back.</string>
+    <string name="retry">Retry</string>
+    <string name="ch_messages">Direct messages</string>
+    <string name="ch_social">Friends</string>
+    <string name="ch_calls">Incoming calls</string>
+    <string name="ch_calls_silent">Incoming calls (Do Not Disturb)</string>
+    <string name="ch_ongoing">Ongoing call</string>
+    <string name="incoming_call">Incoming voice call</string>
+    <string name="call_header">Voice call · Lapid</string>
+    <string name="calling_you">is calling you…</string>
+    <string name="accept">Accept</string>
+    <string name="decline">Decline</string>
+    <string name="ongoing">Ongoing call</string>
+    <string name="ongoing_muted">Ongoing call · muted</string>
+    <string name="mute">Mute</string>
+    <string name="unmute">Unmute</string>
+    <string name="new_message">New message 🔒</string>
+    <string name="new_messages">%1$d new messages 🔒</string>
+    <string name="new_request">New message request</string>
+    <string name="you">You</string>
+    <string name="friend_request">sent you a friend request</string>
+    <string name="friend_ok">accepted your friend request</string>
+    <string name="missed_call">Missed call</string>
+    <string name="fsi_title">Full-screen calls</string>
+    <string name="fsi_body">To show Lapid calls full screen, even when your phone is locked, allow full-screen notifications.</string>
+    <string name="fsi_ok">Allow</string>
+    <string name="later">Later</string>
+</resources>

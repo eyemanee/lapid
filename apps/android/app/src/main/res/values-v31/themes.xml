@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Lapid" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/lapid_bg</item>
+        <item name="android:colorAccent">@color/lapid_accent</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowSplashScreenBackground">@color/lapid_bg</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+    </style>
+    <style name="Theme.Lapid.Call" parent="Theme.Lapid" />
+</resources>
