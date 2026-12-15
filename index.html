@@ -3453,5 +3453,63 @@ console.info('Lapid v1 : rôles et permissions chargés');
 })();
 
 </script>
+<style id='lpEmo'>
+.msg img.inlineEmoji{cursor:pointer;transition:transform .12s ease}.msg img.inlineEmoji:hover{transform:scale(1.12)}
+.lpEt{position:fixed;z-index:9999;display:flex;align-items:center;gap:10px;max-width:280px;padding:8px 12px 8px 8px;border-radius:10px;background:#111214;border:1px solid rgba(255,255,255,.08);box-shadow:0 8px 24px rgba(0,0,0,.45);pointer-events:none;animation:lpEi .12s ease-out}
+.lpEt img{width:40px;height:40px;flex:none;object-fit:contain;border-radius:6px;background:rgba(255,255,255,.04)}
+.lpEt b{display:block;font-size:14px;font-weight:700;color:#fff;word-break:break-all}.lpEt span{display:block;font-size:12.5px;color:var(--mut,#b5bac1)}
+.lpEp{position:fixed;z-index:9999;width:300px;max-width:calc(100vw - 16px);border-radius:14px;overflow:hidden;background:#111214;border:1px solid rgba(255,255,255,.08);box-shadow:0 18px 44px rgba(0,0,0,.6);animation:lpEi .14s ease-out}
+.lpEpTop{display:flex;gap:12px;padding:16px 16px 14px}
+.lpEpBig{width:56px;height:56px;flex:none;object-fit:contain;border-radius:8px;background:rgba(255,255,255,.04)}
+.lpEpTop b{display:block;margin-bottom:3px;font-size:16px;font-weight:700;color:#fff;word-break:break-all}.lpEpTop p{margin:0;font-size:13px;line-height:1.4;color:var(--mut,#b5bac1)}
+.lpEpBtn{display:flex;align-items:center;justify-content:center;width:calc(100% - 32px);height:40px;margin:0 16px 16px;border:0;border-radius:10px;cursor:pointer;font:inherit;font-size:14px;font-weight:700;color:#1a0b04;background:linear-gradient(135deg,#ff3b2f,#ff7a2f 55%,#ffb347);box-shadow:0 0 22px rgba(255,122,47,.35);transition:filter .12s,transform .12s}
+.lpEpBtn:hover{filter:brightness(1.08)}.lpEpBtn:active{transform:scale(.98)}.lpEpBtn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.lpEpFoot{padding:12px 16px 14px;background:rgba(255,255,255,.03);border-top:1px solid rgba(255,255,255,.06)}
+.lpEpL{display:block;margin-bottom:8px;font-size:12px;color:var(--mut,#b5bac1)}
+.lpEpSrv{display:flex;align-items:center;gap:10px;width:calc(100% + 8px);margin:-4px;padding:4px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.lpEpSrv:hover{background:rgba(255,255,255,.05)}
+.lpEpIco{display:grid;place-items:center;width:36px;height:36px;flex:none;border-radius:10px;background:#2b2d31 center/cover no-repeat;font-size:13px;font-weight:700;color:#fff}
+.lpEpSrv b{display:block;font-size:14px;font-weight:700;color:#fff}.lpEpSrv small{display:block;font-size:12px;color:var(--mut,#b5bac1)}
+@keyframes lpEi{from{opacity:0;transform:translateY(4px) scale(.97)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.lpEt,.lpEp{animation:none}.msg img.inlineEmoji{transition:none}.msg img.inlineEmoji:hover{transform:none}}
+</style>
+<script>
+/* Lapid v1 : apercu des emojis personnalises (infobulle au survol, carte au clic) */
+(function(){'use strict';
+if(typeof S==='undefined'){console.error('[lapid émojis] script principal introuvable');return}
+const en=()=>/^en/i.test(document.documentElement.lang||'');const T=(f,e)=>en()?e:f;
+const X=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/'/g,'&#39;').split(String.fromCharCode(34)).join('&quot;');
+const U=u=>{try{return typeof safeUrl==='function'?(safeUrl(u)||''):String(u||'')}catch(e){return ''}};
+const INI=n=>{try{if(typeof initials==='function')return initials(n)}catch(e){}return String(n||'?').trim().slice(0,2).toUpperCase()};
+const skip=i=>!!i.closest('#picker,.lpEp,.lpEt,.lpEmoRow');
+const nm=i=>(i.getAttribute('alt')||i.dataset.lpN||'').replace(/^:|:$/g,'');
+let tip=null,pop=null,hov=null;
+function place(el,r){const w=el.offsetWidth,h=el.offsetHeight;let x=r.left+r.width/2-w/2;x=Math.max(8,Math.min(x,innerWidth-w-8));let y=r.top-h-8;if(y<8)y=Math.min(r.bottom+8,innerHeight-h-8);el.style.left=Math.round(x)+'px';el.style.top=Math.round(Math.max(8,y))+'px'}
+function hideTip(){if(tip)tip.remove();tip=null}
+function showTip(i){hideTip();const t=i.getAttribute('title');if(t){i.dataset.lpN=t;i.removeAttribute('title')}
+  tip=document.createElement('div');tip.className='lpEt';tip.setAttribute('role','tooltip');
+  tip.innerHTML=`<img src='${X(i.src)}' alt=''><div><b>:${X(nm(i))}:</b><span>${T('Clique pour en savoir plus','Click to learn more')}</span></div>`;
+  document.body.append(tip);place(tip,i.getBoundingClientRect())}
+function closePop(){if(pop)pop.remove();pop=null}
+function openPop(i){closePop();hideTip();const n=nm(i),sid=(S.cur&&S.cur.serverId)||S.serverId,s=(S.servers||[]).find(x=>x.id===sid),ico=s?U(s.icon_url):'';
+  pop=document.createElement('div');pop.className='lpEp';pop.setAttribute('role','dialog');pop.setAttribute('aria-label',':'+n+':');
+  pop.innerHTML=`<div class='lpEpTop'><img class='lpEpBig' src='${X(i.src)}' alt=''><div><b>:${X(n)}:</b><p>${T('Cet émoji vient de ce serveur. Tu peux l’utiliser gratuitement dans tes messages ici.','This emoji is from this server. You can use it for free in your messages here.')}</p></div></div>`
+   +`<button type='button' class='lpEpBtn' data-a='use'>${T('Utiliser l’émoji','Use this emoji')}</button>`
+   +(s?`<div class='lpEpFoot'><span class='lpEpL'>${T('Cet émoji vient de','This emoji is from')}</span><button type='button' class='lpEpSrv' data-a='srv'><span class='lpEpIco'${ico?` style='background-image:url(&quot;${X(ico)}&quot;)'`:''}>${ico?'':X(INI(s.name))}</span><span><b>${X(s.name)}</b><small>${T('Serveur sur invitation','Invite-only server')}</small></span></button></div>`:'');
+  pop.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;e.stopPropagation();
+    if(b.dataset.a==='use'){const cp=document.getElementById('composer');if(cp&&!cp.classList.contains('hidden')&&typeof insertAtCursor==='function')insertAtCursor(':'+n+': ');
+      else if(navigator.clipboard)navigator.clipboard.writeText(':'+n+':').then(()=>{if(typeof toast==='function')toast(T('Nom de l’émoji copié','Emoji name copied'))}).catch(()=>{})}
+    else if(b.dataset.a==='srv'&&sid&&S.serverId!==sid&&typeof selectServer==='function')selectServer(sid);
+    closePop()});
+  document.body.append(pop);place(pop,i.getBoundingClientRect());try{pop.querySelector('.lpEpBtn').focus({preventScroll:true})}catch(e){}}
+const emo=t=>{const i=t&&t.closest?t.closest('img.inlineEmoji'):null;return i&&!skip(i)?i:null};
+document.addEventListener('mouseover',e=>{const i=emo(e.target);if(i&&i!==hov&&!pop){hov=i;showTip(i)}},true);
+document.addEventListener('mouseout',e=>{if(hov&&e.target===hov){hov=null;hideTip()}},true);
+document.addEventListener('click',e=>{const i=emo(e.target);if(i){e.preventDefault();e.stopPropagation();hov=null;openPop(i);return}if(pop&&!e.target.closest('.lpEp'))closePop()},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&pop){e.stopPropagation();closePop()}},true);
+document.addEventListener('scroll',e=>{hideTip();if(pop&&!(e.target&&e.target.closest&&e.target.closest('.lpEp')))closePop()},true);
+addEventListener('resize',()=>{hideTip();closePop()});
+console.info('Lapid v1 : aperçu des émojis chargé');
+})();
+</script>
 </body>
 </html>
