@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "399194398890",
+    "project_id": "lapid-ba84d",
+    "storage_bucket": "lapid-ba84d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:399194398890:android:bd93c8d2d3dc9bd83ab0d3",
+        "android_client_info": {
+          "package_name": "tc.gt.lapid"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBuXS97VrNo8ULpv4WcfKbVknrjsY5GYOk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
