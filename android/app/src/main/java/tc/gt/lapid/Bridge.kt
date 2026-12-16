@@ -23,6 +23,8 @@ object WebLink {
 
     fun alive() = ref?.get() != null
 
+    fun activity(): MainActivity? = ref?.get()
+
     fun js(code: String) {
         ref?.get()?.js(code)
     }
@@ -71,6 +73,8 @@ class NativeBridge(private val ctx: Context) {
                 if (state == "none") CallService.stop(ctx)
                 else CallService.start(ctx, m.optString("name", "Lapid"), state)
             }
+            "screen_start" -> Screen.request(ctx, m.optString("id"), reply)
+            "screen_stop" -> if (m.optString("id") == Screen.session) Screen.stop(ctx)
             "notify" -> if (!LapidApp.foreground) {
                 Notifs.simple(ctx, m.optString("title", "Lapid"), m.optString("body", ""))
             }
