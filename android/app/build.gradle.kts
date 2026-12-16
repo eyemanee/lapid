@@ -1,0 +1,103 @@
+import java.net.URL
+
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+// Notifications push : actives seulement si android/app/google-services.json existe (projet Firebase).
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
+val runNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0
+
+android {
+    namespace = "tc.gt.lapid"
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = "tc.gt.lapid"
+        minSdk = 26
+        targetSdk = 35
+        versionCode = 100 + runNumber
+        versionName = "1.0.$runNumber"
+    }
+
+    val ks = System.getenv("LAPID_KEYSTORE_FILE")
+    if (ks != null && file(ks).exists()) {
+        signingConfigs {
+            create("lapid") {
+                storeFile = file(ks)
+                storePassword = System.getenv("LAPID_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("LAPID_KEY_ALIAS")
+                keyPassword = System.getenv("LAPID_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("lapid") ?: signingConfigs.getByName("debug")
+        }
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
+
+    sourceSets["main"].assets.srcDir(file("build/generated/lapidAssets"))
+    sourceSets["main"].res.srcDir(file("build/generated/lapidRes"))
+}
+
+// Copie l'interface web du dépôt (index.html + assets/) dans l'APK, la sonnerie lapid-ring.mp3
+// en ressource brute, et télécharge la police Bricolage Grotesque pour les écrans natifs.
+val prepareLapidWeb by tasks.registering {
+    doLast {
+        val repo = rootProject.projectDir.parentFile
+        val genAssets = file("build/generated/lapidAssets")
+        val genRes = file("build/generated/lapidRes")
+        val web = File(genAssets, "web").apply { mkdirs() }
+        File(repo, "index.html").copyTo(File(web, "index.html"), overwrite = true)
+        val assetsDir = File(repo, "assets")
+        if (assetsDir.isDirectory) assetsDir.copyRecursively(File(web, "assets"), overwrite = true)
+        val raw = File(genRes, "raw").apply { mkdirs() }
+        val ring = File(repo, "assets/sounds/lapid-ring.mp3")
+        if (ring.exists()) ring.copyTo(File(raw, "lapid_ring.mp3"), overwrite = true)
+        val font = File(genAssets, "fonts/bricolage.ttf")
+        if (!font.exists()) {
+            font.parentFile.mkdirs()
+            try {
+                URL("https://github.com/google/fonts/raw/main/ofl/bricolagegrotesque/BricolageGrotesque%5Bopsz%2Cwdth%2Cwght%5D.ttf")
+                    .openStream().use { input -> font.outputStream().use { input.copyTo(it) } }
+            } catch (e: Exception) {
+                font.delete()
+                logger.warn("Lapid : police Bricolage Grotesque non téléchargée (${e.message}), police système utilisée")
+            }
+        }
+    }
+}
+tasks.named("preBuild") { dependsOn(prepareLapidWeb) }
+
+dependencies {
+    implementation("androidx.core:core-ktx:1.13.1")
+    implementation("androidx.activity:activity-ktx:1.9.3")
+    implementation("androidx.webkit:webkit:1.12.1")
+    implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
+    implementation("com.google.firebase:firebase-messaging")
+}
