@@ -3763,5 +3763,52 @@ setInterval(()=>{if(!ready())return;callState();send({t:"poll"});if(tok)reg();ru
 console.info("[lapid natif] pont Android actif");
 })();
 </script>
+<script>
+/* Lapid : icône « caster » pour le partage d'écran + partage d'écran natif dans l'app Android (MediaProjection) */
+(function(){
+"use strict";
+const CAST=s=>`<svg class="lpCast" width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M1 18v3h3c0-1.66-1.34-3-3-3zm0-4v2c2.76 0 5 2.24 5 5h2c0-3.87-3.13-7-7-7zm0-4v2a9 9 0 0 1 9 9h2c0-6.08-4.93-11-11-11zM21 3H3c-1.1 0-2 .9-2 2v3h2V5h18v14h-7v2h7c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/></svg>`;
+function castIcons(){document.querySelectorAll('[data-act="screen"]').forEach(b=>{if(b.querySelector(".lpCast"))return;const o=b.querySelector("svg");if(o){const s=o.getAttribute("width")||22;o.insertAdjacentHTML("afterend",CAST(s));o.remove()}else b.insertAdjacentHTML("afterbegin",CAST(22))})}
+let qd=false;new MutationObserver(()=>{if(qd)return;qd=true;setTimeout(()=>{qd=false;castIcons()},40)}).observe(document.body,{childList:true,subtree:true});castIcons();
+
+const N=window.LapidNative,md=navigator.mediaDevices;
+if(!N||typeof N.postMessage!=="function"||!/LapidAndroid/.test(navigator.userAgent)||!md)return;
+const send=o=>{try{N.postMessage(JSON.stringify(o))}catch(e){}};
+const GEN=typeof MediaStreamTrackGenerator==="function"&&typeof VideoFrame==="function";
+let cur=null,seq=0;
+function bytes(d){const s=atob(d),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}
+function put(c,img){if(c.last&&c.last!==img)c.last.close();c.last=img;c.at=Date.now();
+  if(c.writer){try{c.writer.write(new VideoFrame(img,{timestamp:Math.round(performance.now()*1000)})).catch(()=>{})}catch(e){}}
+  else{if(c.cv.width!==img.width||c.cv.height!==img.height){c.cv.width=img.width;c.cv.height=img.height}c.g.drawImage(img,0,0)}}
+function draw(c,m){if(c.busy){c.next=m;return}c.busy=true;
+  createImageBitmap(new Blob([bytes(m.d)],{type:"image/jpeg"})).then(img=>{if(c.done)img.close();else put(c,img)}).catch(()=>{})
+  .finally(()=>{c.busy=false;const n=c.next;c.next=null;if(n&&!c.done)draw(c,n)})}
+function end(c,why,quiet){if(c.done)return;c.done=true;clearInterval(c.keep);clearTimeout(c.to);if(cur===c)cur=null;
+  try{c.stop0()}catch(e){}
+  if(c.pending){const p=c.pending;c.pending=null;p.rej(new DOMException(why==="denied"?"Partage d'écran refusé":"Partage d'écran impossible ("+why+")",why==="denied"?"NotAllowedError":"AbortError"))}
+  else if(!quiet){try{c.track.dispatchEvent(new Event("ended"))}catch(e){}}
+  if(c.last){try{c.last.close()}catch(e){}c.last=null}}
+function onMsg(e){let m;try{m=JSON.parse(e.data)}catch(x){return}
+  if(m.t!=="frame"&&m.t!=="screen")return;const c=cur;if(!c||m.id!==c.id)return;
+  if(m.t==="frame")draw(c,m);
+  else if(m.state==="started"){clearTimeout(c.to);if(c.pending){const p=c.pending;c.pending=null;p.res(c.stream)}}
+  else end(c,m.state)}
+if(typeof N.addEventListener==="function")N.addEventListener("message",onMsg);
+else{const prev=N.onmessage;N.onmessage=e=>{onMsg(e);if(typeof prev==="function")prev(e)}}
+md.getDisplayMedia=function(){return new Promise((res,rej)=>{
+  if(cur){send({t:"screen_stop",id:cur.id});end(cur,"replaced",true)}
+  const c={id:Date.now().toString(36)+"-"+(++seq),pending:{res,rej},done:false,busy:false,next:null,last:null,at:Date.now()};
+  if(GEN){c.track=new MediaStreamTrackGenerator({kind:"video"});c.writer=c.track.writable.getWriter()}
+  else{c.cv=document.createElement("canvas");c.cv.width=1280;c.cv.height=720;c.g=c.cv.getContext("2d");c.g.fillStyle="#000";c.g.fillRect(0,0,1280,720);c.track=c.cv.captureStream(15).getVideoTracks()[0]}
+  c.stream=new MediaStream([c.track]);
+  try{c.track.contentHint="detail"}catch(e){}
+  c.stop0=c.track.stop.bind(c.track);
+  c.track.stop=function(){if(!c.done){send({t:"screen_stop",id:c.id});end(c,"stopped",true)}};
+  c.keep=setInterval(()=>{if(c.last&&Date.now()-c.at>900)put(c,c.last)},1000);
+  c.to=setTimeout(()=>{if(c.pending){send({t:"screen_stop",id:c.id});end(c,"timeout")}},90000);
+  cur=c;send({t:"screen_start",id:c.id})})};
+console.info("[lapid natif] partage d'écran natif prêt",GEN?"(générateur)":"(canvas)");
+})();
+</script>
 </body>
 </html>
