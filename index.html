@@ -3704,5 +3704,64 @@ document.addEventListener('scroll',hide,true);addEventListener('resize',hide);do
 console.info('Lapid v1 : aperçu des émojis par défaut chargé');
 })();
 </script>
+<script>
+/* ===== Lapid V1 : sonnerie push des appels privés + pont avec l'app Android native (dossier android/) ===== */
+(function(){"use strict";
+if(typeof S==="undefined"||typeof V==="undefined"||typeof sb==="undefined"){console.error("[lapid natif] script principal introuvable");return}
+const ready=()=>!!(S.user&&S.started);
+
+/* 1. Appels privés : fait sonner le téléphone de la personne appelée (notification push), même app fermée */
+let ring=null;
+if(typeof sendInbox==="function"){const _send=sendInbox;
+  sendInbox=function(uid,event,payload){const r=_send.apply(this,arguments);
+    try{if(event==="call"&&V.dm&&V.dm.uid===uid&&V.dm.state==="out"){const d=V.dm;
+      sb.rpc("lapid_ring",{p_callee:uid,p_dm:payload&&payload.dmId,p_peer:String((payload&&payload.peerId)||"")}).then(({data,error})=>{
+        if(error)return console.warn("[lapid natif] sonnerie",error.message);
+        if(data){ring={d:d,id:data,reason:null};endRing()}})}}catch(e){console.warn("[lapid natif]",e)}
+    return r}}
+if(typeof onInbox==="function"){const _in=onInbox;
+  onInbox=function(ev,p){if(ring&&p&&p.from===ring.d.uid&&(ev==="call-decline"||ev==="call-busy"))ring.reason="declined";return _in.apply(this,arguments)}}
+function endRing(){if(!ring)return;const d=ring.d;if(V.dm===d&&d.state==="out")return;
+  const reason=V.dm===d?"answered":(ring.reason||"cancelled"),id=ring.id;ring=null;
+  sb.rpc("lapid_ring_end",{p_id:id,p_reason:reason}).then(({error})=>{if(error)console.warn("[lapid natif] fin de sonnerie",error.message)})}
+setInterval(endRing,700);
+
+/* 2. Pont avec l'app Android (injecté seulement dans l'app, jamais sur le site) */
+const N=window.LapidNative;
+if(!N||typeof N.postMessage!=="function")return;
+document.documentElement.classList.add("native-android");
+const send=o=>{try{N.postMessage(JSON.stringify(o))}catch(e){}};
+let tok="",regKey="",queue=[],busy=false,lastCall="";
+async function reg(t){if(t)tok=t;if(!tok||!S.user)return;const k=S.user.id+"|"+tok;if(k===regKey)return;regKey=k;
+  const{error}=await sb.rpc("lapid_register_push",{p_token:tok,p_platform:"android"});
+  if(error){regKey="";console.warn("[lapid natif] push",error.message)}}
+async function handle(a){if(!a||!a.action)return;
+  if(a.action==="accept"){
+    if(V.dm&&V.dm.uid===a.from&&V.dm.state==="in")return acceptCall();
+    if(V.dm||V.chanId){toast("Tu es déjà en communication","bad");return}
+    if(!a.from||!a.peer)return;
+    await loadProfiles([a.from]);
+    V.dm={uid:a.from,dmId:a.dm,peerId:a.peer,state:"in"};return acceptCall()}
+  if(a.action==="hangup"){if(V.dm)endDmCall(true);else if(V.chanId)await leaveVoice();return}
+  if(a.action==="open_dm"){let d=S.dms.find(x=>x.id===a.dm);if(!d){await loadDms();d=S.dms.find(x=>x.id===a.dm)}if(d)openDm(d);return}
+  if(a.action==="home")selectServer(null,false)}
+async function run(){if(busy||!ready())return;busy=true;
+  try{while(queue.length){const a=queue.shift();try{await handle(a)}catch(e){console.warn("[lapid natif]",e)}}}finally{busy=false}}
+N.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
+  if(m.t==="token")reg(m.v);else if(m.t==="intent"){queue.push(m.d);run()}};
+function callState(){let s={state:"none"};
+  if(V.dm&&V.dm.state!=="in")s={state:"dm",name:(prof(V.dm.uid)||{}).username||"Lapid"};
+  else if(V.chanId){const c=Object.values(S.channels||{}).flat().find(x=>x&&x.id===V.chanId);s={state:"voice",name:(c&&c.name)||"Vocal"}}
+  const j=JSON.stringify(s);if(j!==lastCall){lastCall=j;send(Object.assign({t:"call"},s))}}
+if(typeof notify==="function")notify=function(title,body){if(regKey)return;send({t:"notify",title:String(title||"Lapid"),body:String(body||"")})};
+window.__lapidPoll=()=>{if(ready())send({t:"poll"})};
+window.__lapidBack=function(){
+  const open=[...document.querySelectorAll("#modal,#viewer,.ctxMenu,.ctx,.popout,.pcard,.profileCard")].some(el=>!el.classList.contains("hidden")&&el.offsetParent!==null);
+  document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",code:"Escape",bubbles:true}));return open};
+send({t:"hello"});
+setInterval(()=>{if(!ready())return;callState();send({t:"poll"});if(tok)reg();run()},900);
+console.info("[lapid natif] pont Android actif");
+})();
+</script>
 </body>
 </html>
