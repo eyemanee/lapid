@@ -6,6 +6,8 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.app.Activity
+import android.media.projection.MediaProjectionManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -50,6 +52,23 @@ class MainActivity : ComponentActivity() {
     }
     private val askMedia = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answerPermission() }
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
+    private var screenId = ""
+    private val askScreen = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val data = r.data
+        if (r.resultCode == Activity.RESULT_OK && data != null) ScreenService.start(this, screenId, r.resultCode, data)
+        else Screen.state(screenId, "denied")
+    }
+
+    /** Partage d'écran : fenêtre Android « Commencer l'enregistrement ou la diffusion ». */
+    fun askScreenCapture(id: String) = runOnUiThread {
+        screenId = id
+        try {
+            askScreen.launch(getSystemService(MediaProjectionManager::class.java).createScreenCaptureIntent())
+        } catch (e: Exception) {
+            Screen.state(id, "error")
+        }
+    }
 
     private fun has(p: String) = ContextCompat.checkSelfPermission(this, p) == PackageManager.PERMISSION_GRANTED
 
@@ -232,7 +251,7 @@ class MainActivity : ComponentActivity() {
     override fun onPause() {
         LapidApp.foreground = false
         // Hors appel, la page se met en pause : les notifications push prennent le relais.
-        if (!CallService.running) {
+        if (!CallService.running && !ScreenService.running) {
             web.onPause()
             web.pauseTimers()
         }
