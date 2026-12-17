@@ -1,10 +1,14 @@
 {
   "name": "lapid-intro-video",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "scripts": {
+    "postinstall": "node scripts/postinstall.mjs",
+    "audio": "node scripts/make-audio.mjs",
     "studio": "remotion studio src/index.ts",
-    "render": "remotion render src/index.ts LapidIntro out/lapid-intro.mp4 --codec h264"
+    "render": "npm run render:fr && npm run render:en",
+    "render:fr": "remotion render src/index.ts LapidIntro out/lapid-intro.mp4 --codec h264",
+    "render:en": "remotion render src/index.ts LapidIntroEN out/lapid-intro-en.mp4 --codec h264"
   },
   "dependencies": {
     "@remotion/cli": "^4.0.0",
