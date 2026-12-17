@@ -1,0 +1,4 @@
+node_modules/
+out/
+# Musique et bruitages générés par scripts/make-audio.mjs
+public/
