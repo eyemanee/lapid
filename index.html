@@ -3810,5 +3810,71 @@ md.getDisplayMedia=function(){return new Promise((res,rej)=>{
 console.info("[lapid natif] partage d'écran natif prêt",GEN?"(générateur)":"(canvas)");
 })();
 </script>
+<style id=lapidGlass>
+/* ===== Lapid v1 : liquid glass (skill liquid-glass-css). Modele 6 couches : flou + teinte + bord + reflet + profondeur + elevation.
+   Fallback d'abord : sans backdrop-filter, les surfaces restent quasi opaques et lisibles.
+   Pas de flou sur les grands panneaux (ils ne recouvrent qu'un fond fixe) : evite le cout GPU et les bugs de position:fixed.
+   Desactivable : Parametres > Apparence > Liquid glass. Supprimer ce bloc et le script suivant pour revenir en arriere. ===== */
+/* 1) fond ambiant : le verre a besoin de quelque chose derriere lui. Statique, suit l'accent du theme. */
+html.lg body{background:radial-gradient(55vw 55vh at 6% -4%,color-mix(in srgb,var(--acc) 30%,transparent),transparent 70%),radial-gradient(45vw 60vh at 104% 18%,rgba(122,44,255,.17),transparent 70%),radial-gradient(70vw 55vh at 58% 112%,color-mix(in srgb,var(--acc2) 20%,transparent),transparent 72%),var(--bg0)!important;background-attachment:fixed!important}
+/* 2) grands panneaux (bureau) : teinte translucide + bord qui accroche la lumiere, sans flou */
+@media (min-width:769px){
+html.lg .sidebar{background:linear-gradient(158deg,rgba(255,255,255,.06),rgba(255,255,255,0) 34%),color-mix(in srgb,var(--bg1) 60%,transparent)!important;border-color:rgba(255,255,255,.09)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 20px 50px -24px rgba(0,0,0,.7)!important}
+html.lg .main{background:linear-gradient(170deg,rgba(255,255,255,.045),rgba(255,255,255,0) 26%),color-mix(in srgb,var(--bg2) 74%,transparent)!important;border-color:rgba(255,255,255,.09)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 24px 60px -26px rgba(0,0,0,.75)!important}
+html.lg .members,html.lg .activeNow{background:color-mix(in srgb,var(--bg1) 46%,transparent)!important;border-color:rgba(255,255,255,.07)!important}
+html.lg .topbar,html.lg .sideHead{background:transparent!important;border-bottom-color:rgba(255,255,255,.07)!important}
+html.lg .titlebar{background:transparent!important}
+}
+/* 3) surfaces flottantes : base lisible (fallback) */
+html.lg #ctx,html.lg .ctx,html.lg .modal,html.lg .lp9Dlg,html.lg #pop5 .pop,html.lg .toast,html.lg .lpEt,html.lg .userBar,html.lg .mobileNav,html.lg .picker,html.lg .rxPick{background:color-mix(in srgb,var(--bg2) 95%,transparent)!important;border:1px solid rgba(255,255,255,.13)!important;box-shadow:0 22px 56px -14px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.16),inset 0 -10px 24px rgba(0,0,0,.16)!important}
+/* 3b) ... puis le vrai verre quand le navigateur sait flouter */
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+html.lg #ctx,html.lg .ctx,html.lg .modal,html.lg .lp9Dlg,html.lg #pop5 .pop,html.lg .toast,html.lg .lpEt,html.lg .userBar,html.lg .mobileNav,html.lg .picker,html.lg .rxPick{background:linear-gradient(158deg,rgba(255,255,255,.11),rgba(255,255,255,.02) 40%,rgba(255,255,255,0) 60%),color-mix(in srgb,var(--bg2) 58%,transparent)!important;-webkit-backdrop-filter:blur(26px) saturate(175%);backdrop-filter:blur(26px) saturate(175%);box-shadow:0 22px 56px -14px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.24),inset 1px 0 0 rgba(255,255,255,.06),inset 0 -12px 26px rgba(0,0,0,.18)!important}
+/* fenetres : le fond ne fait que tamiser (sinon il deviendrait la racine du flou et la fenetre ne flouterait rien) */
+html.lg .modalBack,html.lg .lp9Back{background:rgba(4,4,8,.38)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.lg .modal,html.lg .lp9Dlg{-webkit-backdrop-filter:blur(34px) saturate(180%);backdrop-filter:blur(34px) saturate(180%)}
+html.lg #settings{background:linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,255,255,0) 30%),color-mix(in srgb,var(--bg1) 78%,transparent)!important;-webkit-backdrop-filter:blur(40px) saturate(160%);backdrop-filter:blur(40px) saturate(160%)}
+}
+/* 4) zone de saisie : verre sans flou (rien ne defile derriere), anneau braise au focus */
+html.lg .composer{background:linear-gradient(170deg,rgba(255,255,255,.07),rgba(255,255,255,.015) 55%),color-mix(in srgb,var(--bg3) 62%,transparent)!important;border:1px solid rgba(255,255,255,.12)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -8px 20px rgba(0,0,0,.14),0 14px 34px -18px rgba(0,0,0,.7)!important}
+html.lg .composer:focus-within{border-color:color-mix(in srgb,var(--acc) 50%,rgba(255,255,255,.12))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -8px 20px rgba(0,0,0,.14),0 0 0 3px color-mix(in srgb,var(--acc) 20%,transparent),0 14px 34px -18px rgba(0,0,0,.7)!important}
+/* 5) boutons : secondaires en verre, principaux gardent le degrade avec un reflet en haut */
+html.lg .btn.sec{background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.04))!important;border:1px solid rgba(255,255,255,.13)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.18)!important}
+html.lg .btn.sec:hover{background:linear-gradient(180deg,rgba(255,255,255,.15),rgba(255,255,255,.06))!important}
+html.lg .btn:not(.sec):not(.danger):not(.ok){box-shadow:inset 0 1px 0 rgba(255,255,255,.38),inset 0 -6px 14px rgba(0,0,0,.14),0 8px 22px -10px color-mix(in srgb,var(--acc) 70%,transparent)!important}
+/* 6) cartes (boutique, quetes, stats, amis) : verre fixe, aucun mouvement */
+html.lg .shopCard,html.lg .quest,html.lg .stat,html.lg .sCard,html.lg .hero{background:linear-gradient(158deg,rgba(255,255,255,.07),rgba(255,255,255,.015) 45%),color-mix(in srgb,var(--bg3) 55%,transparent)!important;border-color:rgba(255,255,255,.1)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)!important}
+html.lg .srv{box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 6px 16px -8px rgba(0,0,0,.6)}
+/* 7) menus : survol en verre clair */
+html.lg #ctx button:hover,html.lg .ctx button:hover{background:rgba(255,255,255,.1)!important;color:var(--txt)!important}
+html.lg #ctx .d:hover,html.lg .ctx .d:hover{background:rgba(237,66,69,.18)!important;color:#ff9b9d!important}
+/* mobile : flou plus leger (GPU) */
+@media (max-width:768px){html.lg .mobileNav,html.lg #pop5 .pop,html.lg .ctx,html.lg #ctx{-webkit-backdrop-filter:blur(18px) saturate(160%)!important;backdrop-filter:blur(18px) saturate(160%)!important}}
+/* accessibilite : transparence reduite ou contraste eleve -> surfaces opaques, aucun flou */
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){
+html.lg *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.lg #ctx,html.lg .ctx,html.lg .modal,html.lg .lp9Dlg,html.lg #pop5 .pop,html.lg .toast,html.lg .lpEt,html.lg .userBar,html.lg .mobileNav,html.lg .picker,html.lg .rxPick,html.lg .composer,html.lg #settings,html.lg .sidebar,html.lg .main{background:var(--bg2)!important}
+html.lg body{background:var(--bg0)!important}
+}
+</style>
+<script>
+/* ===== Lapid v1 : interrupteur liquid glass (active par defaut, memorise dans le navigateur) ===== */
+(function(){
+var K='lapid.glass',root=document.documentElement;
+function get(){try{return localStorage.getItem(K)!=='0'}catch(e){return true}}
+function set(v){try{localStorage.setItem(K,v?'1':'0')}catch(e){}root.classList.toggle('lg',!!v)}
+root.classList.toggle('lg',get());
+function en(){return /^en/i.test(root.lang||'')||(function(){try{return /^en/.test(localStorage.getItem('lapid.lang')||'')}catch(e){return false}})()}
+function row(){var s=document.getElementById('settings');if(!s||s.classList.contains('hidden')||document.getElementById('lgRow'))return;
+ var t=[].find.call(s.querySelectorAll('.sTitle'),function(x){return /^(Apparence|Appearance)/i.test((x.textContent||'').trim())});if(!t)return;
+ var d=document.createElement('label');d.id='lgRow';d.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:16px;margin:14px 0 18px;padding:14px 16px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);cursor:pointer';
+ var E=en();d.innerHTML='<span><b style="display:block;font-weight:600;color:var(--txt)">Liquid glass</b><span style="font-size:13px;color:var(--mut)">'+(E?'Translucent, frosted panels. Turn it off if the app feels slow.':"Panneaux translucides et floutés. Désactive-le si l'app rame.")+'</span></span>';
+ var c=document.createElement('input');c.type='checkbox';c.checked=get();c.style.cssText='width:20px;height:20px;accent-color:var(--acc);flex:none;cursor:pointer';c.onchange=function(){set(c.checked)};d.appendChild(c);
+ t.insertAdjacentElement('afterend',d)}
+var q=0;new MutationObserver(function(){if(q)return;q=requestAnimationFrame(function(){q=0;row()})}).observe(document.body,{childList:true,subtree:true});
+window.LapidGlass={on:get,set:set};
+console.info('Lapid v1 : liquid glass '+(get()?'activé':'désactivé'));
+})();
+</script>
 </body>
 </html>
