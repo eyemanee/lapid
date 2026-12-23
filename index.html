@@ -3876,5 +3876,639 @@ window.LapidGlass={on:get,set:set};
 console.info('Lapid v1 : liquid glass '+(get()?'activé':'désactivé'));
 })();
 </script>
+<style id="lapidV10Css">
+/* ===== Lapid v10 : sondages, commandes, favoris, export, zen, planification ===== */
+.pollCard{margin-top:6px;max-width:520px;padding:14px;border-radius:14px;background:linear-gradient(158deg,rgba(255,255,255,.07),rgba(255,255,255,.015) 45%),color-mix(in srgb,var(--bg3) 72%,transparent);border:1px solid var(--line2);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+.pollQ{font-weight:750;font-size:1.05em;margin-bottom:10px;overflow-wrap:anywhere}
+.pollOpt{position:relative;display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 12px;margin-top:7px;border-radius:10px;background:var(--bg4);border:1px solid var(--line2);color:var(--txt);overflow:hidden;cursor:pointer;font:inherit}
+.pollOpt:hover{border-color:color-mix(in srgb,var(--acc) 55%,var(--line2))}
+.pollOpt .fill{position:absolute;inset:0;width:0;background:color-mix(in srgb,var(--acc) 24%,transparent);transition:width .35s ease}
+.pollOpt .lab{position:relative;flex:1;overflow-wrap:anywhere}
+.pollOpt .pct{position:relative;color:var(--mut);font-weight:700;font-size:.92em;white-space:nowrap}
+.pollOpt.mine{border-color:var(--acc)}
+.pollMeta{margin-top:9px;color:var(--mut);font-size:.9em}
+.msg.pollMsg .rxBar .rx.pollRx{display:none}
+.codeWrap{position:relative}
+.codeCopy{position:absolute;top:6px;right:6px;padding:3px 9px;border-radius:7px;background:var(--bg4);border:1px solid var(--line2);color:var(--mut);font-size:12px;cursor:pointer;opacity:0;transition:opacity .15s}
+.codeWrap:hover .codeCopy,.codeCopy:focus-visible{opacity:1}
+.codeCopy:hover{color:var(--txt)}
+.msg .bmMark{color:var(--acc);font-size:12px;margin-left:6px}
+.msg.flash{animation:lpFlash 1.6s ease}
+@keyframes lpFlash{0%,40%{background:color-mix(in srgb,var(--acc) 22%,transparent)}100%{background:transparent}}
+.bmItem{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;padding:10px;border-radius:12px;background:var(--bg3);border:1px solid var(--line);margin-top:8px;color:var(--txt)}
+.bmItem .grow{flex:1;min-width:0}
+.bmItem .txt{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:2px}
+.accRow{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 4px}
+.accSw{width:38px;height:38px;border-radius:50%;border:2px solid transparent;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.accSw.on{border-color:var(--txt)}
+body.zen .rail,body.zen .sidebar,body.zen .members,body.zen .userBar,body.zen .mobileNav,body.zen .titlebar{display:none!important}
+body.zen .app{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;padding:0!important}
+body.zen .main{grid-column:1;grid-row:1;border-radius:0!important}
+.schedItem{display:flex;gap:10px;align-items:center;padding:10px;border-radius:12px;background:var(--bg3);border:1px solid var(--line);margin-top:8px}
+.schedItem .grow{flex:1;min-width:0;overflow-wrap:anywhere}
+.kbd{display:inline-block;padding:1px 7px;border-radius:6px;background:var(--bg4);border:1px solid var(--line2);border-bottom-width:2px;font-size:.92em;font-weight:650}
+.scRow{display:flex;justify-content:space-between;gap:16px;padding:7px 0;border-bottom:1px solid var(--line)}
+.scRow:last-child{border-bottom:0}
+.dropHint{outline:2px dashed var(--acc);outline-offset:-8px}
+</style>
+<script>
+/* ===== Lapid v10 : sondages, TURN personnel, images compressées, commandes slash,
+   recherche floue, favoris, export, apparence, mode zen, messages programmés.
+   Aucun Supabase Storage : les images passent toujours par ImgBB comme avant. ===== */
+(()=>{'use strict';
+if(typeof S==='undefined'||typeof sb==='undefined'){console.warn('Lapid v10 : script principal introuvable');return}
+const L=(fr,en)=>S.settings.lang==='en'?en:fr;
+const NUM=['1️⃣','2️⃣','3️⃣','4️⃣','5️⃣','6️⃣','7️⃣','8️⃣','9️⃣'];
+
+/*PURE-START*/
+function parsePoll(text){
+  const m=/^📊 \[lapid-poll\] (.+)$/s.exec(String(text||'').trim());
+  if(!m)return null;
+  const parts=m[1].split('|').map(s=>s.trim()).filter(Boolean);
+  if(parts.length<3||parts.length>10)return null;
+  return{question:parts[0],options:parts.slice(1)};
+}
+function encodePoll(question,options){
+  return '📊 [lapid-poll] '+[question,...options].map(s=>String(s).trim().replace(/\|/g,'/')).join(' | ');
+}
+function parseSlash(text){
+  const m=/^\/(\w+)(?:\s+([\s\S]*))?$/.exec(String(text||'').trim());
+  if(!m)return null;
+  return{cmd:m[1].toLowerCase(),arg:(m[2]||'').trim()};
+}
+function rollDice(spec,rng){
+  const m=/^(\d{1,2})?d(\d{1,3})$/i.exec(String(spec||'1d6').trim());
+  if(!m)return null;
+  const n=Math.min(20,Math.max(1,parseInt(m[1]||'1',10))),faces=Math.min(1000,Math.max(2,parseInt(m[2],10)));
+  const rand=rng||Math.random,rolls=[];
+  for(let i=0;i<n;i++)rolls.push(1+Math.floor(rand()*faces));
+  return{n,faces,rolls,total:rolls.reduce((a,b)=>a+b,0)};
+}
+function fuzzyScore(query,target){
+  const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+  const q=norm(query).trim(),t=norm(target);
+  if(!q)return 1;
+  const idx=t.indexOf(q);
+  if(idx===0)return 1000-q.length;
+  if(idx>0)return 800-idx;
+  let score=0,ti=0;
+  for(const ch of q){
+    const found=t.indexOf(ch,ti);
+    if(found<0)return -1;
+    score+=found===ti?12:4;
+    if(found===0||/[\s#@\-_]/.test(t[found-1]))score+=10;
+    ti=found+1;
+  }
+  return score;
+}
+/*PURE-END*/
+window.LapidV10={parsePoll,encodePoll,parseSlash,rollDice,fuzzyScore};
+
+/* ---------- 8. Apparence : accent, densité, taille ---------- */
+const ACCENTS={orange:['#ff7900','#ff9a3d'],rouge:['#ff3b2f','#ff7a5c'],bleu:['#4d8dff','#7fb0ff'],violet:['#a66bff','#c9a2ff'],vert:['#2fd38a','#7af0bd'],rose:['#ff6fae','#ffa6cd'],cyan:['#22c3d6','#7fe3f0'],jaune:['#f5c518','#ffe066']};
+function applyAccent(){
+  const a=ACCENTS[S.settings.accent];
+  const h=document.documentElement;
+  if(a){h.style.setProperty('--acc',a[0]);h.style.setProperty('--acc2',a[1])}
+  else{h.style.removeProperty('--acc');h.style.removeProperty('--acc2')}
+  h.classList.toggle('compact',S.settings.density==='compact'||(!!S.settings.compact&&!S.settings.density));
+  if(S.settings.fs)h.style.setProperty('--fs',(parseInt(S.settings.fs,10)||14)+'px');
+}
+applyAccent();
+const _applyLook=applyLook;
+applyLook=function(){_applyLook.apply(this,arguments);applyAccent()};
+
+/* ---------- 2. TURN personnel (réglages locaux, jamais codé en dur) ---------- */
+function userTurn(){
+  const urls=String(S.settings.turnUrls||'').split(/[\s,]+/).map(s=>s.trim()).filter(u=>/^turns?:/i.test(u));
+  if(!urls.length)return[];
+  const e={urls};
+  if(S.settings.turnUser)e.username=S.settings.turnUser;
+  if(S.settings.turnCred)e.credential=S.settings.turnCred;
+  return[e];
+}
+function applyTurn(){
+  const base=ICE.filter(e=>{const u=Array.isArray(e.urls)?e.urls:[e.urls];return!u.some(x=>/^turns?:/i.test(String(x)))});
+  ICE.splice(0,ICE.length,...base,...userTurn());
+}
+applyTurn();
+async function testTurn(){
+  const servers=userTurn();
+  if(!servers.length)return toast(L('Renseigne d’abord une URL TURN (turn:… ou turns:…)','Enter a TURN URL first (turn:… or turns:…)'),'bad');
+  toast(L('Test du relais TURN…','Testing TURN relay…'));
+  let pc;
+  try{
+    pc=new RTCPeerConnection({iceServers:servers,iceTransportPolicy:'relay'});
+    pc.createDataChannel('lapid-test');
+    const found=await new Promise(res=>{
+      const to=setTimeout(()=>res(false),9000);
+      pc.onicecandidate=e=>{
+        if(!e.candidate){clearTimeout(to);res(false);return}
+        if(/ typ relay /.test(e.candidate.candidate)){clearTimeout(to);res(true)}
+      };
+      pc.createOffer().then(o=>pc.setLocalDescription(o)).catch(()=>{clearTimeout(to);res(false)});
+    });
+    toast(found?L('Relais TURN OK ✔ le vocal passera même en NAT strict','TURN relay OK ✔ voice will work even behind strict NAT')
+               :L('Aucun candidat relais : vérifie l’URL, l’utilisateur et le mot de passe TURN','No relay candidate: check the TURN URL, username and password'),found?'':'bad');
+  }catch(e){toast(L('Test TURN impossible : ','TURN test failed: ')+e.message,'bad')}
+  finally{try{pc&&pc.close()}catch{}}
+}
+
+/* ---------- Réglages : voix (TURN) + apparence ---------- */
+if(typeof USER_SEC!=='undefined'&&USER_SEC.voice){
+  const _v=USER_SEC.voice.r;
+  USER_SEC.voice.r=async()=>{
+    const h=await _v();
+    const turn=`<div class="shr"></div><h2 class="sTitle">${L('Serveur TURN personnel','Personal TURN server')}</h2>
+    <p class="sub">${L('Indispensable pour le vocal entre réseaux différents (4G, NAT strict). Utilise ton propre serveur TURN (par exemple coturn) : Lapid ne fournit aucun identifiant TURN. Ces réglages restent sur cet appareil.','Needed for voice across different networks (4G, strict NAT). Use your own TURN server (e.g. coturn): Lapid provides no TURN credentials. These settings stay on this device.')}</p>
+    <label class="f">${L('URL(s) TURN (séparées par des espaces)','TURN URL(s) (space-separated)')}</label>
+    <input class="in" id="v10TurnUrls" placeholder="turn:turn.exemple.com:3478 turns:turn.exemple.com:5349" value="${esc(S.settings.turnUrls||'')}" autocomplete="off">
+    <div class="g2"><div><label class="f">${L('Utilisateur TURN','TURN username')}</label><input class="in" id="v10TurnUser" value="${esc(S.settings.turnUser||'')}" autocomplete="off"></div>
+    <div><label class="f">${L('Mot de passe TURN','TURN password')}</label><input class="in" id="v10TurnCred" type="password" value="${esc(S.settings.turnCred||'')}" autocomplete="off"></div></div>
+    <div class="row" style="margin-top:14px"><button class="btn sec sm" id="v10TurnTest" type="button">${L('Tester le relais TURN','Test TURN relay')}</button><span class="sub">${L('Après modification, raccroche et rejoins le vocal pour appliquer.','After changing, hang up and rejoin voice to apply.')}</span></div>`;
+    return h+turn;
+  };
+}
+if(typeof USER_SEC!=='undefined'&&USER_SEC.look){
+  const _l=USER_SEC.look.r;
+  USER_SEC.look.r=async()=>{
+    const h=await _l();
+    const cur=S.settings.accent||'orange',dens=S.settings.density||(S.settings.compact?'compact':'cozy'),fs=parseInt(S.settings.fs,10)||14;
+    const extra=`<div class="shr"></div><h2 class="sTitle">${L('Couleur d’accent','Accent color')}</h2>
+    <div class="accRow">${Object.entries(ACCENTS).map(([k,v])=>`<button type="button" class="accSw${cur===k?' on':''}" data-v10acc="${k}" title="${k}" style="background:linear-gradient(135deg,${v[0]},${v[1]})"></button>`).join('')}</div>
+    <label class="f">${L('Densité','Density')}</label>
+    <select class="in" id="v10Density" style="max-width:220px"><option value="cozy"${dens==='cozy'?' selected':''}>${L('Confortable','Cozy')}</option><option value="compact"${dens==='compact'?' selected':''}>${L('Compacte','Compact')}</option></select>
+    <label class="f">${L('Taille du texte','Text size')} : <span id="v10FsVal">${fs} px</span></label>
+    <input type="range" id="v10Fs" min="12" max="18" step="1" value="${fs}" style="width:220px;accent-color:var(--acc)">
+    <div class="shr"></div><h2 class="sTitle">${L('Outils','Tools')}</h2>
+    <div class="row" style="flex-wrap:wrap"><button class="btn sec sm" type="button" data-v10="bookmarks">🔖 ${L('Messages favoris','Bookmarks')}</button>
+    <button class="btn sec sm" type="button" data-v10="shortcuts">⌨️ ${L('Raccourcis clavier','Keyboard shortcuts')}</button>
+    <button class="btn sec sm" type="button" data-v10="scheduled">🕐 ${L('Messages programmés','Scheduled messages')}</button>
+    <button class="btn sec sm" type="button" data-v10="zen">🧘 ${L('Mode zen','Zen mode')}</button></div>`;
+    return h+extra;
+  };
+}
+document.addEventListener('click',e=>{
+  /* Choisir un thème complet réinitialise l'accent personnalisé */
+  if(e.target instanceof Element&&e.target.closest('[data-lpth]')&&S.settings.accent){
+    delete S.settings.accent;saveSettings();setTimeout(applyAccent,0);
+  }
+},true);
+document.addEventListener('change',e=>{
+  const t=e.target;if(!t)return;
+  if(t.dataset&&t.dataset.set==='compact'){S.settings.density=t.checked?'compact':'cozy';saveSettings();applyLook();return}
+  if(!t.id)return;
+  if(t.id==='v10TurnUrls'){S.settings.turnUrls=t.value.trim();saveSettings();applyTurn();toast(L('TURN enregistré ✔','TURN saved ✔'))}
+  else if(t.id==='v10TurnUser'){S.settings.turnUser=t.value.trim();saveSettings();applyTurn()}
+  else if(t.id==='v10TurnCred'){S.settings.turnCred=t.value;saveSettings();applyTurn()}
+  else if(t.id==='v10Density'){S.settings.density=t.value;S.settings.compact=t.value==='compact';saveSettings();applyLook()}
+});
+document.addEventListener('input',e=>{
+  if(e.target&&e.target.id==='v10Fs'){S.settings.fs=e.target.value;saveSettings();applyLook();const v=document.getElementById('v10FsVal');if(v)v.textContent=e.target.value+' px'}
+});
+document.addEventListener('click',e=>{
+  const t=e.target;if(!(t instanceof Element))return;
+  if(t.id==='v10TurnTest'){testTurn();return}
+  const sw=t.closest('[data-v10acc]');
+  if(sw){S.settings.accent=sw.dataset.v10acc;saveSettings();applyAccent();document.querySelectorAll('[data-v10acc]').forEach(x=>x.classList.toggle('on',x===sw));toast(L('Accent appliqué ✔','Accent applied ✔'));return}
+  const b=t.closest('[data-v10]');
+  if(b){const a=b.dataset.v10;if(a==='bookmarks')openBookmarks();else if(a==='shortcuts')openShortcuts();else if(a==='scheduled')openScheduled();else if(a==='zen')toggleZen()}
+});
+
+/* ---------- 1. Sondages (votes = réactions numéro) ---------- */
+function pollCounts(id,options){
+  const m=window.LapidV7&&LapidV7.R.get(id);
+  return options.map((_,i)=>{const s=m&&m.get(NUM[i]);return s?s.size:0});
+}
+function myVote(id,options){
+  const m=window.LapidV7&&LapidV7.R.get(id);
+  if(!m||!S.user)return-1;
+  for(let i=0;i<options.length;i++){const s=m.get(NUM[i]);if(s&&s.has(S.user.id))return i}
+  return-1;
+}
+function pollHTML(m,poll){
+  const counts=pollCounts(m.id,poll.options),total=counts.reduce((a,b)=>a+b,0),mine=myVote(m.id,poll.options);
+  const opts=poll.options.map((o,i)=>{
+    const pct=total?Math.round(counts[i]/total*100):0;
+    return`<button type="button" class="pollOpt${mine===i?' mine':''}" data-v10vote="${i}"><span class="fill" style="width:${pct}%"></span><span class="lab">${NUM[i]} ${esc(o)}${mine===i?' ✓':''}</span><span class="pct">${pct}% · ${counts[i]}</span></button>`;
+  }).join('');
+  return`<div class="pollCard"><div class="pollQ">📊 ${esc(poll.question)}</div>${opts}<div class="pollMeta">${total} ${L(total>1?'votes':'vote','vote'+(total>1?'s':''))} · ${L('clique pour voter, re-clique pour retirer','click to vote, click again to remove')}</div></div>`;
+}
+async function vote(msgId,idx,options){
+  if(!S.user||String(msgId).startsWith('tmp-'))return;
+  const mine=myVote(msgId,options);
+  try{
+    for(let i=0;i<options.length;i++){
+      if(i!==idx&&myVote(msgId,options)===i){
+        await sb.from('lapid_reactions').delete().match({message_id:msgId,user_id:S.user.id,emoji:NUM[i]});
+        const s=LapidV7.R.get(msgId)&&LapidV7.R.get(msgId).get(NUM[i]);if(s)s.delete(S.user.id);
+      }
+    }
+    if(mine===idx){
+      await sb.from('lapid_reactions').delete().match({message_id:msgId,user_id:S.user.id,emoji:NUM[idx]});
+      const s=LapidV7.R.get(msgId)&&LapidV7.R.get(msgId).get(NUM[idx]);if(s)s.delete(S.user.id);
+    }else{
+      const{error}=await sb.from('lapid_reactions').insert({message_id:msgId,user_id:S.user.id,emoji:NUM[idx]});
+      if(error&&error.code!=='23505')throw error;
+      let mm=LapidV7.R.get(msgId);if(!mm)LapidV7.R.set(msgId,mm=new Map());
+      let s=mm.get(NUM[idx]);if(!s)mm.set(NUM[idx],s=new Set());s.add(S.user.id);
+    }
+  }catch(e){toast(L('Vote impossible : ','Vote failed: ')+e.message,'bad')}
+  decorateMsgs(true);
+}
+function decorateMsgs(force){
+  document.querySelectorAll('#messages .msg[data-id]').forEach(el=>{
+    const m=S.msgs.find(x=>x.id===el.dataset.id);if(!m)return;
+    /* sondages */
+    const poll=!m._locked&&m.content?parsePoll(m.content):null;
+    if(poll){
+      el.classList.add('pollMsg');
+      const body=el.querySelector(':scope > .c > .body');
+      const sig=pollCounts(m.id,poll.options).join(',')+'/'+myVote(m.id,poll.options);
+      if(body&&(force||el.dataset.pollSig!==sig)){el.dataset.pollSig=sig;body.innerHTML=pollHTML(m,poll);body.classList.remove('big')}
+      el.querySelectorAll('.rxBar .rx').forEach(r=>{if(NUM.includes((r.dataset.rx||'').trim()))r.classList.add('pollRx')});
+    }
+    /* favori marqué */
+    const c=el.querySelector(':scope > .c');
+    if(c&&isBookmarked(m.id)&&!c.querySelector('.bmMark')){
+      const meta=c.querySelector('.meta');
+      if(meta)meta.insertAdjacentHTML('beforeend','<span class="bmMark" title="Favori">🔖</span>');
+    }
+    /* 9. bouton copier sur les blocs de code */
+    el.querySelectorAll('pre').forEach(pre=>{
+      if(pre.parentElement.classList.contains('codeWrap'))return;
+      const w=document.createElement('div');w.className='codeWrap';
+      pre.replaceWith(w);w.append(pre);
+      const b=document.createElement('button');b.type='button';b.className='codeCopy';b.textContent=L('Copier','Copy');
+      b.onclick=()=>copy(pre.innerText);
+      w.append(b);
+    });
+  });
+}
+document.addEventListener('click',e=>{
+  const b=e.target instanceof Element&&e.target.closest('[data-v10vote]');
+  if(!b)return;
+  const el=b.closest('.msg[data-id]');if(!el)return;
+  const m=S.msgs.find(x=>x.id===el.dataset.id),poll=m&&parsePoll(m.content||'');
+  if(poll)vote(m.id,parseInt(b.dataset.v10vote,10),poll.options);
+});
+const _renderMsgs=renderMsgs;
+renderMsgs=function(){const r=_renderMsgs.apply(this,arguments);try{decorateMsgs()}catch(e){console.warn('v10',e)}return r};
+setInterval(()=>{try{decorateMsgs()}catch{}},1200);
+
+/* ---------- 6. Favoris (localStorage) ---------- */
+const bmKey=()=>'bookmarks'+(S.user?':'+S.user.id:'');
+const getBookmarks=()=>LS.get(bmKey(),[]);
+const isBookmarked=id=>getBookmarks().some(b=>b.id===id);
+function toggleBookmark(m){
+  let a=getBookmarks();
+  if(a.some(b=>b.id===m.id)){a=a.filter(b=>b.id!==m.id);toast(L('Retiré des favoris','Removed from bookmarks'))}
+  else{
+    a.unshift({id:m.id,content:m.content||'',image_url:m.image_url||null,author:prof(m.user_id).username,at:m.created_at,
+      cur:S.cur?{kind:S.cur.kind,id:S.cur.id,name:S.cur.name,serverId:S.cur.serverId||null,other:S.cur.other||null}:null,savedAt:Date.now()});
+    toast(L('Ajouté aux favoris 🔖','Bookmarked 🔖'));
+  }
+  LS.set(bmKey(),a.slice(0,200));
+  if(S.cur)renderMsgs('keep');
+}
+function jumpToBookmark(b){
+  closeModal();
+  if(!b.cur)return toast(L('Conversation d’origine inconnue','Original conversation unknown'),'bad');
+  if(b.cur.kind==='ch'){const ch=chanById(b.cur.id);if(!ch)return toast(L('Salon introuvable','Channel not found'),'bad');openChannel(ch)}
+  else{const d=S.dms.find(x=>x.id===b.cur.id);if(!d)return toast(L('Conversation introuvable','Conversation not found'),'bad');openDm(d)}
+  setTimeout(()=>{
+    const el=document.querySelector(`#messages .msg[data-id="${CSS.escape(b.id)}"]`);
+    if(el){el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1700)}
+    else toast(L('Conversation ouverte — le message est plus ancien que l’historique chargé, fais défiler vers le haut','Conversation opened — the message is older than the loaded history, scroll up'));
+  },900);
+}
+function openBookmarks(){
+  const a=getBookmarks();
+  const m=modal(`<h2>🔖 ${L('Messages favoris','Bookmarks')}</h2>
+    <p class="sub">${L('Stockés uniquement sur cet appareil. Clique pour rouvrir la conversation.','Stored on this device only. Click to reopen the conversation.')}</p>
+    <div>${a.map((b,i)=>`<div class="bmItem"><div class="grow"><b>${esc(b.author)}</b> <span class="sub">· ${esc(b.cur?(b.cur.kind==='ch'?'#':'@')+b.cur.name:'')} · ${new Date(b.at).toLocaleString('fr-FR')}</span><div class="txt">${esc(b.content||(b.image_url?'📷 Image':''))}</div></div>
+      <button class="btn sec sm" data-bmgo="${i}">${L('Ouvrir','Open')}</button><button class="ib red" data-bmdel="${i}" title="${L('Retirer','Remove')}">✕</button></div>`).join('')||`<p class="empty">${L('Aucun favori. Menu ⋯ d’un message → « Ajouter aux favoris ».','No bookmarks yet. Message ⋯ menu → “Add to bookmarks”.')}</p>`}</div>
+    <div class="row end"><button class="btn sec" data-x>${L('Fermer','Close')}</button></div>`);
+  m.onclick=e=>{
+    const go=e.target.closest('[data-bmgo]'),del=e.target.closest('[data-bmdel]');
+    if(go)jumpToBookmark(getBookmarks()[+go.dataset.bmgo]);
+    else if(del){const a2=getBookmarks();a2.splice(+del.dataset.bmdel,1);LS.set(bmKey(),a2);openBookmarks();if(S.cur)renderMsgs('keep')}
+    else if(e.target.closest('[data-x]'))closeModal();
+  };
+}
+const _msgMenu=msgMenu;
+msgMenu=function(id,x,y){
+  const _sc=showCtx;
+  showCtx=function(x2,y2,items){
+    showCtx=_sc;
+    const m=S.msgs.find(z=>z.id===id);
+    if(m&&!m._pending&&!m._failed)items.unshift({t:isBookmarked(id)?L('Retirer des favoris','Remove bookmark'):L('Ajouter aux favoris 🔖','Add to bookmarks 🔖'),f:()=>toggleBookmark(m)});
+    return _sc(x2,y2,items);
+  };
+  try{return _msgMenu(id,x,y)}finally{showCtx=_sc}
+};
+
+/* ---------- 7. Export de la conversation ---------- */
+function download(name,text,type){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([text],{type}));
+  a.download=name;document.body.append(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
+}
+function exportConv(fmt){
+  if(!S.cur)return toast(L('Ouvre d’abord une conversation','Open a conversation first'),'bad');
+  const title=(S.cur.kind==='ch'?'#':'@')+S.cur.name;
+  const rows=S.msgs.filter(m=>!m._pending).map(m=>({
+    auteur:prof(m.user_id).username,date:m.created_at,
+    contenu:m._locked?'[message chiffré illisible sur cet appareil]':(m.content||''),
+    image:m.image_url||null
+  }));
+  const stamp=new Date().toISOString().slice(0,10),base='lapid-'+S.cur.name.replace(/[^\w-]+/g,'-')+'-'+stamp;
+  if(fmt==='json')download(base+'.json',JSON.stringify({conversation:title,exporte_le:new Date().toISOString(),note:'Contenu déchiffré localement (E2E), messages visibles uniquement.',messages:rows},null,2),'application/json');
+  else download(base+'.md','# '+title+'\n\n_Export Lapid du '+new Date().toLocaleString('fr-FR')+' — contenu déchiffré localement (E2E), messages visibles uniquement._\n\n'+
+    rows.map(r=>`**${r.auteur}** · ${new Date(r.date).toLocaleString('fr-FR')}\n\n${r.contenu||''}${r.image?'\n\n![image]('+r.image+')':''}\n`).join('\n---\n\n'),'text/markdown');
+  toast(L('Export téléchargé ✔','Export downloaded ✔'));
+}
+
+/* ---------- 10. Raccourcis + mode zen ---------- */
+function toggleZen(force){
+  const on=force!==undefined?force:!document.body.classList.contains('zen');
+  document.body.classList.toggle('zen',on);
+  toast(on?L('Mode zen 🧘 Échap pour sortir','Zen mode 🧘 Esc to exit'):L('Mode zen désactivé','Zen mode off'));
+}
+function openShortcuts(){
+  const rows=[
+    ['Ctrl/⌘ + K',L('Recherche rapide (salons, MP, actions)','Quick switcher (channels, DMs, actions)')],
+    ['Ctrl/⌘ + ,',L('Paramètres','Settings')],
+    ['?',L('Cette fenêtre de raccourcis','This shortcuts window')],
+    ['Entrée',L('Envoyer le message','Send message')],
+    ['Maj + Entrée',L('Nouvelle ligne','New line')],
+    ['↑ (champ vide)',L('Modifier ton dernier message','Edit your last message')],
+    ['Échap',L('Fermer / sortir du mode zen','Close / exit zen mode')],
+    ['/help',L('Liste des commandes slash','Slash commands list')]
+  ];
+  const m=modal(`<h2>⌨️ ${L('Raccourcis clavier','Keyboard shortcuts')}</h2>
+    ${rows.map(r=>`<div class="scRow"><span><span class="kbd">${esc(r[0])}</span></span><span class="sub">${esc(r[1])}</span></div>`).join('')}
+    <div class="row end"><button class="btn sec" data-x>${L('Fermer','Close')}</button></div>`);
+  m.onclick=e=>{if(e.target.closest('[data-x]'))closeModal()};
+}
+document.addEventListener('keydown',e=>{
+  const typing=/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName||'')||e.target.isContentEditable;
+  if(e.key==='Escape'&&document.body.classList.contains('zen')){toggleZen(false);return}
+  if(typing||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.key==='?'&&S.started){e.preventDefault();openShortcuts()}
+});
+
+/* ---------- 11. Messages programmés (app ouverte requise) ---------- */
+const schedKey=()=>'scheduled'+(S.user?':'+S.user.id:'');
+const getSched=()=>LS.get(schedKey(),[]);
+const setSched=a=>LS.set(schedKey(),a);
+function scheduleMessage(text,minutes){
+  if(!S.cur)return toast(L('Ouvre d’abord une conversation','Open a conversation first'),'bad');
+  const a=getSched();
+  a.push({id:uid4(),at:Date.now()+minutes*60000,text,
+    cur:{kind:S.cur.kind,id:S.cur.id,name:S.cur.name,serverId:S.cur.serverId||null,other:S.cur.other||null}});
+  setSched(a);
+  toast(L(`Message programmé dans ${minutes} min 🕐 (garde Lapid ouvert)` ,`Message scheduled in ${minutes} min 🕐 (keep Lapid open)`));
+}
+let schedBusy=false;
+async function runScheduled(){
+  if(schedBusy||!S.started||!S.user)return;
+  const a=getSched(),due=a.filter(x=>x.at<=Date.now());
+  if(!due.length)return;
+  schedBusy=true;
+  try{
+    for(const item of due){
+      setSched(getSched().filter(x=>x.id!==item.id));
+      if(!S.cur||S.cur.id!==item.cur.id){
+        if(item.cur.kind==='ch'){const ch=chanById(item.cur.id);if(ch)openChannel(ch)}
+        else{const d=S.dms.find(x=>x.id===item.cur.id);if(d)openDm(d)}
+        await new Promise(r=>setTimeout(r,1200));
+      }
+      if(S.cur&&S.cur.id===item.cur.id){await send(item.text);toast(L('Message programmé envoyé ✔','Scheduled message sent ✔'))}
+      else toast(L('Message programmé non envoyé : conversation introuvable','Scheduled message not sent: conversation not found'),'bad');
+    }
+  }finally{schedBusy=false}
+}
+setInterval(runScheduled,15000);
+setTimeout(runScheduled,4000);
+function openScheduled(prefill){
+  const a=getSched().sort((x,y)=>x.at-y.at);
+  const m=modal(`<h2>🕐 ${L('Messages programmés','Scheduled messages')}</h2>
+    <p class="sub">${L('⚠️ Lapid doit rester ouvert : l’envoi se fait depuis cet appareil, le contenu reste chiffré de bout en bout au moment de l’envoi.','⚠️ Lapid must stay open: sending happens from this device, content is end-to-end encrypted at send time.')}</p>
+    <label class="f">${L('Message','Message')}</label>
+    <textarea class="in" id="v10SchedTxt" rows="3" maxlength="4000" placeholder="${L('Ton message…','Your message…')}">${esc(prefill||'')}</textarea>
+    <label class="f">${L('Envoyer dans','Send in')}</label>
+    <div class="row" style="flex-wrap:wrap">
+      ${[1,5,60].map(n=>`<button class="btn sec sm" data-schedmin="${n}">${n<60?n+' min':'1 h'}</button>`).join('')}
+      <input class="in" id="v10SchedCustom" type="number" min="1" max="10080" placeholder="${L('minutes','minutes')}" style="width:110px">
+      <button class="btn sm" data-schedcustom>${L('Programmer','Schedule')}</button>
+    </div>
+    <div>${a.map(x=>`<div class="schedItem"><div class="grow"><b>${esc((x.cur.kind==='ch'?'#':'@')+x.cur.name)}</b> <span class="sub">· ${new Date(x.at).toLocaleString('fr-FR')}</span><div>${esc(x.text)}</div></div><button class="ib red" data-scheddel="${esc(x.id)}" title="${L('Annuler','Cancel')}">✕</button></div>`).join('')||`<p class="empty">${L('Aucun message programmé.','No scheduled messages.')}</p>`}</div>
+    <div class="row end"><button class="btn sec" data-x>${L('Fermer','Close')}</button></div>`);
+  m.onclick=e=>{
+    const txt=()=>document.getElementById('v10SchedTxt').value.trim();
+    const b=e.target.closest('[data-schedmin]'),cu=e.target.closest('[data-schedcustom]'),del=e.target.closest('[data-scheddel]');
+    if(b){if(!txt())return toast(L('Écris d’abord ton message','Write your message first'),'bad');scheduleMessage(txt(),+b.dataset.schedmin);closeModal()}
+    else if(cu){const n=parseInt(document.getElementById('v10SchedCustom').value,10);if(!txt()||!(n>0))return toast(L('Message et délai (minutes) requis','Message and delay (minutes) required'),'bad');scheduleMessage(txt(),Math.min(n,10080));closeModal()}
+    else if(del){setSched(getSched().filter(x=>x.id!==del.dataset.scheddel));openScheduled(prefill)}
+    else if(e.target.closest('[data-x]'))closeModal();
+  };
+}
+
+/* ---------- 4. Commandes slash ---------- */
+const SLASH_HELP=[
+  ['/poll Question | Option A | Option B',L('Créer un sondage (2 à 9 options)','Create a poll (2–9 options)')],
+  ['/roll 2d6',L('Lancer des dés','Roll dice')],
+  ['/shrug [texte]',L('Ajouter ¯\\_(ツ)_/¯','Append ¯\\_(ツ)_/¯')],
+  ['/tableflip',L('(╯°□°)╯︵ ┻━┻','(╯°□°)╯︵ ┻━┻')],
+  ['/unflip',L('┬─┬ ノ( ゜-゜ノ)','┬─┬ ノ( ゜-゜ノ)')],
+  ['/me texte',L('Action en italique','Italic action')],
+  ['/spoiler texte',L('Texte masqué (cliquer pour révéler)','Hidden text (click to reveal)')],
+  ['/remind 10 texte',L('Rappel local dans X minutes','Local reminder in X minutes')],
+  ['/help',L('Cette liste','This list')]
+];
+function openSlashHelp(){
+  const m=modal(`<h2>⌨️ ${L('Commandes slash','Slash commands')}</h2>
+    ${SLASH_HELP.map(r=>`<div class="scRow"><span><code>${esc(r[0])}</code></span><span class="sub">${esc(r[1])}</span></div>`).join('')}
+    <div class="row end"><button class="btn sec" data-x>${L('Fermer','Close')}</button></div>`);
+  m.onclick=e=>{if(e.target.closest('[data-x]'))closeModal()};
+}
+function handleSlash(raw){
+  const p=parseSlash(raw);
+  if(!p)return null; /* pas une commande */
+  const{cmd,arg}=p;
+  switch(cmd){
+    case 'help':openSlashHelp();return{handled:true};
+    case 'poll':{
+      const parts=arg.split('|').map(s=>s.trim()).filter(Boolean);
+      if(parts.length<3||parts.length>10){toast(L('Usage : /poll Question | Option A | Option B (2 à 9 options)','Usage: /poll Question | Option A | Option B (2–9 options)'),'bad');return{handled:true,keep:true}}
+      return{text:encodePoll(parts[0],parts.slice(1))};
+    }
+    case 'roll':{
+      const r=rollDice(arg||'1d6');
+      if(!r){toast(L('Usage : /roll 2d6','Usage: /roll 2d6'),'bad');return{handled:true,keep:true}}
+      return{text:`🎲 ${r.n}d${r.faces} : ${r.rolls.join(' + ')}${r.n>1?' = **'+r.total+'**':''}`};
+    }
+    case 'shrug':return{text:(arg?arg+' ':'')+'¯\\_(ツ)_/¯'};
+    case 'tableflip':return{text:(arg?arg+' ':'')+'(╯°□°)╯︵ ┻━┻'};
+    case 'unflip':return{text:(arg?arg+' ':'')+'┬─┬ ノ( ゜-゜ノ)'};
+    case 'me':return arg?{text:'*'+arg+'*'}:{handled:true,keep:true};
+    case 'spoiler':return arg?{text:'||'+arg.replace(/\|\|/g,'|')+'||'}:{handled:true,keep:true};
+    case 'remind':{
+      const m=/^(\d{1,5})\s+([\s\S]+)$/.exec(arg);
+      if(!m){toast(L('Usage : /remind 10 texte du rappel','Usage: /remind 10 reminder text'),'bad');return{handled:true,keep:true}}
+      const mins=Math.min(parseInt(m[1],10),10080),txt=m[2];
+      setTimeout(()=>{toast('⏰ '+txt);notify('Lapid — '+L('Rappel','Reminder'),txt)},mins*60000);
+      toast(L(`Rappel dans ${mins} min ⏰ (garde Lapid ouvert)`,`Reminder in ${mins} min ⏰ (keep Lapid open)`));
+      return{handled:true};
+    }
+    default:return null; /* commande inconnue : envoyer tel quel */
+  }
+}
+const _submit=submit;
+submit=function(){
+  const ta=document.getElementById('input');
+  const raw=ta?ta.value:'';
+  if(raw.trim().startsWith('/')){
+    const r=handleSlash(raw);
+    if(r){
+      if(r.handled){if(!r.keep){ta.value='';autosize()}return}
+      if(r.text!==undefined)ta.value=r.text;
+    }
+  }
+  return _submit.apply(this,arguments);
+};
+
+/* ---------- 3. Images : coller / glisser plusieurs, compression locale ---------- */
+async function compressImage(file){
+  if(!file.type.startsWith('image/')||/gif|svg/.test(file.type))return file;
+  try{
+    const bmp=await createImageBitmap(file);
+    const scale=Math.min(1,2048/Math.max(bmp.width,bmp.height));
+    if(scale===1&&file.size<900000){bmp.close&&bmp.close();return file}
+    const c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round(bmp.width*scale));c.height=Math.max(1,Math.round(bmp.height*scale));
+    c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+    bmp.close&&bmp.close();
+    const blob=await new Promise(r=>c.toBlob(r,'image/webp',0.82))||await new Promise(r=>c.toBlob(r,'image/jpeg',0.85));
+    if(!blob||blob.size>=file.size)return file;
+    const ext=blob.type==='image/webp'?'webp':'jpg';
+    return new File([blob],(file.name||'image').replace(/\.[^.]+$/,'')+'.'+ext,{type:blob.type});
+  }catch{return file}
+}
+async function sendImages(files){
+  const imgs=[...files].filter(f=>f&&f.type&&f.type.startsWith('image/'));
+  if(!imgs.length||!S.cur)return;
+  let ok=0;
+  for(let i=0;i<imgs.length;i++){
+    toast(L(`Image ${i+1}/${imgs.length} : compression et envoi…`,`Image ${i+1}/${imgs.length}: compressing and uploading…`));
+    const f=await compressImage(imgs[i]);
+    await sendImage(f);
+    ok++;
+  }
+  if(imgs.length>1)toast(L(`${ok} image(s) traitée(s) ✔`,`${ok} image(s) processed ✔`));
+}
+document.addEventListener('paste',e=>{
+  const files=[...(e.clipboardData&&e.clipboardData.files||[])].filter(f=>f.type.startsWith('image/'));
+  if(!files.length||!S.cur)return;
+  if(e.target&&e.target.closest&&e.target.closest('#settings,#modal'))return;
+  e.preventDefault();e.stopPropagation();
+  sendImages(files);
+},true);
+const mainEl=document.getElementById('main');
+if(mainEl){
+  mainEl.addEventListener('dragover',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files'))mainEl.classList.add('dropHint')});
+  mainEl.addEventListener('dragleave',()=>mainEl.classList.remove('dropHint'));
+  mainEl.addEventListener('drop',e=>{
+    mainEl.classList.remove('dropHint');
+    const files=[...(e.dataTransfer&&e.dataTransfer.files||[])].filter(f=>f.type.startsWith('image/'));
+    if(!files.length||!S.cur)return;
+    e.preventDefault();e.stopPropagation();
+    sendImages(files);
+  },true);
+}
+const fileInput=document.getElementById('file');
+if(fileInput){
+  fileInput.multiple=true;
+  document.addEventListener('change',e=>{
+    if(e.target!==fileInput)return;
+    const files=[...fileInput.files];
+    if(files.length>1){e.stopPropagation();fileInput.value='';sendImages(files)}
+    else if(files.length===1){e.stopPropagation();fileInput.value='';sendImages(files)}
+  },true);
+}
+
+/* ---------- 5. Recherche rapide floue (Ctrl/⌘+K) ---------- */
+quickSwitch=function(){
+  if(!S.started)return;
+  const items=[
+    {t:'🔖 '+L('Messages favoris','Bookmarks'),s:L('Action','Action'),f:openBookmarks},
+    {t:'⌨️ '+L('Raccourcis clavier','Keyboard shortcuts'),s:L('Action','Action'),f:openShortcuts},
+    {t:'🕐 '+L('Messages programmés','Scheduled messages'),s:L('Action','Action'),f:()=>openScheduled()},
+    {t:'🧘 '+L('Mode zen','Zen mode'),s:L('Action','Action'),f:()=>toggleZen()},
+    {t:'⬇️ '+L('Exporter la conversation (Markdown)','Export conversation (Markdown)'),s:L('Action','Action'),f:()=>exportConv('md')},
+    {t:'⬇️ '+L('Exporter la conversation (JSON)','Export conversation (JSON)'),s:L('Action','Action'),f:()=>exportConv('json')},
+    {t:'👋 '+L('Amis','Friends'),s:L('Accueil','Home'),f:()=>openHome('friends')},
+    ...(reqList().length?[{t:'✉️ '+L('Demandes de message','Message requests'),s:L('Accueil','Home'),f:()=>openHome('requests')}]:[]),
+    {t:'🛍️ '+L('Boutique','Shop'),s:L('Accueil','Home'),f:()=>openHome('shop')},
+    {t:'🧭 '+L('Quêtes','Quests'),s:L('Accueil','Home'),f:()=>openHome('quests')},
+    {t:'⚙️ '+L('Paramètres','Settings'),s:L('Compte','Account'),f:()=>openShell('user','account')},
+    {t:'🎨 '+L('Apparence','Appearance'),s:L('Paramètres','Settings'),f:()=>openShell('user','look')},
+    {t:'🎙️ '+L('Voix et audio (TURN)','Voice and audio (TURN)'),s:L('Paramètres','Settings'),f:()=>openShell('user','voice')},
+    ...(S.isAdmin?[{t:'🛡️ Administration',s:'Staff',f:()=>openShell('admin','overview')}]:[]),
+    ...S.servers.map(s=>({t:'🖥️ '+s.name,s:L('Serveur','Server'),f:()=>selectServer(s.id)})),
+    ...S.servers.flatMap(s=>(S.channels[s.id]||[]).filter(c=>c.type!=='voice').map(c=>({t:'# '+c.name,s:s.name,f:()=>openChannel(c)}))),
+    ...S.servers.flatMap(s=>(S.channels[s.id]||[]).filter(c=>c.type==='voice').map(c=>({t:'🔊 '+c.name,s:s.name+' · '+L('vocal','voice'),f:()=>{selectServer(s.id,false);joinVoice(c.id)}}))),
+    ...S.dms.filter(d=>visibleDm(d)&&!isRequest(d)).map(d=>({t:'@ '+prof(d.other).username,s:L('Message privé','Direct message'),f:()=>openDm(d)})),
+    ...S.friends.filter(f=>f.status==='accepted').map(otherOf).filter(u=>!S.dms.some(d=>d.other===u)).map(u=>({t:'@ '+prof(u).username,s:L('Ami · nouvelle conversation','Friend · new conversation'),f:()=>startDm(u)}))
+  ];
+  const m=modal(`<input class="in" id="qsIn" placeholder="${L('Recherche floue : salon, serveur, ami, action…','Fuzzy search: channel, server, friend, action…')}" autocomplete="off"><div class="list" id="qsRes"></div>`);
+  const i=m.querySelector('#qsIn'),r=m.querySelector('#qsRes');
+  let sel=0,res=[];
+  const draw=()=>{
+    const q=i.value.trim();
+    res=items.map(x=>({x,score:fuzzyScore(q,x.t+' '+x.s)})).filter(o=>o.score>=0)
+      .sort((a,b)=>b.score-a.score).slice(0,14).map(o=>o.x);
+    sel=Math.max(0,Math.min(sel,res.length-1));
+    r.innerHTML=res.map((x,k)=>`<button class="item${k===sel?' on':''}" data-k="${k}"><span class="nm">${esc(x.t)}</span><span class="sub">${esc(x.s)}</span></button>`).join('')||`<p class="empty">${L('Aucun résultat','No results')}</p>`;
+    const on=r.querySelector('.item.on');if(on)on.scrollIntoView({block:'nearest'});
+  };
+  const go=k=>{const x=res[k];if(x){closeModal();closeShell();x.f()}};
+  draw();i.focus();
+  i.oninput=()=>{sel=0;draw()};
+  i.onkeydown=e=>{
+    if(e.key==='ArrowDown'){sel=Math.min(sel+1,res.length-1);draw();e.preventDefault()}
+    else if(e.key==='ArrowUp'){sel=Math.max(sel-1,0);draw();e.preventDefault()}
+    else if(e.key==='Enter')go(sel);
+  };
+  r.onclick=e=>{const b=e.target.closest('[data-k]');if(b)go(+b.dataset.k)};
+};
+
+/* ---------- Boutons d’entrée : favoris / programmer dans le compositeur et la barre du haut ---------- */
+function injectButtons(){
+  const cmp=document.getElementById('composer');
+  if(cmp&&!cmp.querySelector('[data-v10sched]')){
+    const b=document.createElement('button');
+    b.type='button';b.className='ib';b.dataset.v10sched='1';
+    b.title=L('Programmer l’envoi','Schedule send');b.textContent='🕐';
+    b.onclick=()=>openScheduled(document.getElementById('input').value);
+    const emoji=cmp.querySelector('[data-act="emoji"]');
+    if(emoji)emoji.insertAdjacentElement('beforebegin',b);else cmp.append(b);
+  }
+  const tb=document.getElementById('topbar');
+  if(tb&&S.cur&&!tb.querySelector('[data-v10bm]')){
+    const b=document.createElement('button');
+    b.type='button';b.className='ib';b.dataset.v10bm='1';
+    b.title=L('Messages favoris','Bookmarks');b.textContent='🔖';
+    b.onclick=openBookmarks;
+    tb.append(b);
+  }
+}
+new MutationObserver(()=>{try{injectButtons()}catch{}}).observe(document.body,{childList:true,subtree:true});
+injectButtons();
+console.info('Lapid v10 chargé : sondages, slash, favoris, export, zen, TURN, planification');
+})();
+</script>
 </body>
 </html>
