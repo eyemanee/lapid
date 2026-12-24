@@ -12,12 +12,12 @@ import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Storefront
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,6 +46,7 @@ import java.time.ZoneId
 private val SECTIONS = listOf(
     Triple("overview", "Vue d'ensemble", Icons.Rounded.BarChart),
     Triple("users", "Utilisateurs", Icons.Rounded.Group),
+    Triple("reports", "Signalements", Icons.Rounded.Flag),
     Triple("servers", "Serveurs", Icons.Rounded.Dns),
     Triple("quests", "Quêtes", Icons.Rounded.EmojiEvents),
     Triple("shop", "Boutique", Icons.Rounded.Storefront),
@@ -72,6 +73,7 @@ fun AdminPage() {
     when (s.first) {
         "overview" -> Overview(back)
         "users" -> Users(back)
+        "reports" -> ReportList(back)
         "servers" -> Servers(back)
         "quests" -> QuestList(back)
         "shop" -> ShopList(back)
@@ -92,7 +94,7 @@ private fun Card(onClick: (() -> Unit)? = null, content: @Composable ColumnScope
 @Composable
 private fun Title(t: String) = Text(t, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
 
-private fun date(s: String?): String = if (s == null) "jamais" else day(parseTime(s))
+private fun date(s: String?): String = if (s == null) tr("jamais") else day(parseTime(s))
 
 /** Liste chargée depuis la base, avec une fonction pour la recharger. */
 @Composable
@@ -152,7 +154,7 @@ private fun Users(back: () -> Unit) {
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(C.raised).clickable { cur = u }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Pic(u.str("avatar_url"), u.str("username") ?: "?", 42.dp)
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                    Title(u.str("username") ?: "Sans profil")
+                    Title(u.str("username") ?: tr("Sans profil"))
                     Sub(u.str("email") ?: "", max = 1)
                     Sub("${u.optLong("msgs")} messages · ${u.optLong("orbs")} orbes")
                 }
@@ -167,14 +169,14 @@ private fun Users(back: () -> Unit) {
 @Composable
 private fun UserSheet(u: JSONObject, close: () -> Unit, done: () -> Unit) {
     val id = u.getString("id")
-    val name = u.str("username") ?: "ce compte"
+    val name = u.str("username") ?: tr("ce compte")
     var reason by remember { mutableStateOf("") }
     var orbs by remember { mutableStateOf("100") }
     var todo by remember { mutableStateOf<Todo?>(null) }
     Sheet(close) {
-        H(name)
+        H(name, max = 2)
         Sub("Inscrit : ${date(u.str("created_at"))} · Dernière connexion : ${date(u.str("last_sign_in_at"))}")
-        if (u.optBoolean("banned")) Sub("Raison du bannissement : " + (u.str("ban_reason") ?: "non précisée"))
+        if (u.optBoolean("banned")) Sub("Raison du bannissement : " + (u.str("ban_reason") ?: tr("non précisée")))
         Spacer(Modifier.height(16.dp))
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
@@ -214,7 +216,7 @@ private fun Servers(back: () -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Title(s.optString("name"))
-                        Sub("Propriétaire : " + (s.str("owner_name") ?: "inconnu"))
+                        Sub("Propriétaire : " + (s.str("owner_name") ?: tr("inconnu")))
                         Sub("${s.optLong("members")} membres · ${s.optLong("channels")} salons · ${s.optLong("msgs")} messages")
                     }
                     IconBtn(Icons.Rounded.Delete, "Supprimer le serveur", tint = C.bad) { del = s }
@@ -248,7 +250,7 @@ private fun QuestList(back: () -> Unit) {
             Card({ edit = q }) {
                 Title(q.optString("name"))
                 Sub(q.optString("description"))
-                Sub("${METRICS.firstOrNull { it.first == q.optString("metric") }?.second} : ${q.optInt("target")} · ${q.optInt("reward")} orbes" + if (q.optBoolean("active")) "" else " · désactivée")
+                Sub(tr(METRICS.firstOrNull { it.first == q.optString("metric") }?.second ?: "?") + (if (Lang.en) ": " else " : ") + "${q.optInt("target")} · " + tr("${q.optInt("reward")} orbes") + if (q.optBoolean("active")) "" else " · " + tr("désactivée"))
             }
         }
     }
