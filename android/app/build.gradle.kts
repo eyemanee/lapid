@@ -3,6 +3,7 @@ import java.net.URL
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 // Notifications push : actives seulement si android/app/google-services.json existe (projet Firebase).
@@ -45,6 +46,7 @@ android {
 
     buildFeatures {
         buildConfig = true
+        compose = true
     }
 
     compileOptions {
@@ -56,6 +58,10 @@ android {
         jvmTarget = "17"
     }
 
+    packaging {
+        resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
+    }
+
     lint {
         checkReleaseBuilds = false
         abortOnError = false
@@ -65,20 +71,13 @@ android {
     sourceSets["main"].res.srcDir(file("build/generated/lapidRes"))
 }
 
-// Copie l'interface web du dépôt (index.html + assets/) dans l'APK, la sonnerie lapid-ring.mp3
-// en ressource brute, et télécharge la police Bricolage Grotesque pour les écrans natifs.
-val prepareLapidWeb by tasks.registering {
+// Sonnerie du dépôt en ressource brute, et police Bricolage Grotesque.
+val prepareLapid by tasks.registering {
     doLast {
         val repo = rootProject.projectDir.parentFile
         val genAssets = file("build/generated/lapidAssets")
-        val genRes = file("build/generated/lapidRes")
-        val web = File(genAssets, "web").apply { mkdirs() }
-        File(repo, "index.html").copyTo(File(web, "index.html"), overwrite = true)
-        val assetsDir = File(repo, "assets")
-        if (assetsDir.isDirectory) assetsDir.copyRecursively(File(web, "assets"), overwrite = true)
-        val raw = File(genRes, "raw").apply { mkdirs() }
-        val ring = File(repo, "assets/sounds/lapid-ring.mp3")
-        if (ring.exists()) ring.copyTo(File(raw, "lapid_ring.mp3"), overwrite = true)
+        val raw = File(file("build/generated/lapidRes"), "raw").apply { mkdirs() }
+        File(repo, "assets/sounds/lapid-ring.mp3").copyTo(File(raw, "lapid_ring.mp3"), overwrite = true)
         val font = File(genAssets, "fonts/bricolage.ttf")
         if (!font.exists()) {
             font.parentFile.mkdirs()
@@ -92,12 +91,22 @@ val prepareLapidWeb by tasks.registering {
         }
     }
 }
-tasks.named("preBuild") { dependsOn(prepareLapidWeb) }
+tasks.named("preBuild") { dependsOn(prepareLapid) }
 
 dependencies {
+    implementation(platform("androidx.compose:compose-bom:2024.12.01"))
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.foundation:foundation")
+    implementation("androidx.compose.animation:animation")
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.material:material-icons-extended")
+    implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.core:core-ktx:1.13.1")
-    implementation("androidx.activity:activity-ktx:1.9.3")
-    implementation("androidx.webkit:webkit:1.12.1")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("io.coil-kt:coil-compose:2.7.0")
+    implementation("io.coil-kt:coil-gif:2.7.0")
+    implementation("io.getstream:stream-webrtc-android:1.3.10")
     implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
     implementation("com.google.firebase:firebase-messaging")
 }

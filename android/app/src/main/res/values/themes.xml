@@ -1,16 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.Lapid" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/lapid_bg</item>
-        <item name="android:colorPrimary">@color/lapid_orange</item>
-        <item name="android:colorAccent">@color/lapid_orange</item>
+        <item name="android:windowBackground">@color/lapid_base</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:windowLightStatusBar">false</item>
-    </style>
-
-    <style name="Theme.Lapid.Call">
-        <item name="android:windowBackground">@color/lapid_bg</item>
-        <item name="android:windowAnimationStyle">@android:style/Animation.Dialog</item>
+        <item name="android:colorAccent">@color/lapid_flame</item>
     </style>
 </resources>
