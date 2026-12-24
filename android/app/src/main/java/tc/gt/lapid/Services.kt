@@ -103,6 +103,7 @@ object Notifs {
     private const val CALLS = "lapid_appels_v2"
     private const val CALLS_SILENT = "lapid_appels_silencieux"
     private const val MSGS = "lapid_messages_v2"
+    private const val SERVERS = "lapid_serveurs"
     private const val SOCIAL = "lapid_amis"
     const val ONGOING = "lapid_en_cours"
     private const val CALL_ID = 71
@@ -123,6 +124,7 @@ object Notifs {
                 },
                 NotificationChannel(CALLS_SILENT, "Appels en Ne pas déranger", NotificationManager.IMPORTANCE_LOW),
                 NotificationChannel(MSGS, "Messages privés", NotificationManager.IMPORTANCE_HIGH),
+                NotificationChannel(SERVERS, "Messages de serveur", NotificationManager.IMPORTANCE_HIGH),
                 NotificationChannel(SOCIAL, "Amis et appels manqués", NotificationManager.IMPORTANCE_DEFAULT),
                 NotificationChannel(ONGOING, "Appel en cours", NotificationManager.IMPORTANCE_LOW),
             ),
@@ -181,8 +183,15 @@ object Notifs {
 
     fun incoming(r: Rtc.Ring, silent: Boolean) {
         appScope.launch {
-            val pic = avatar(r.avatar)
-            if (Rtc.phase != Rtc.Phase.IN || Rtc.ring?.from != r.from) return@launch
+            // L'appel s'affiche tout de suite ; la photo est ajoutée ensuite, sans relancer la sonnerie.
+            ringing(r, silent, null, false)
+            avatar(r.avatar)?.let { ringing(r, silent, it, true) }
+        }
+    }
+
+    private fun ringing(r: Rtc.Ring, silent: Boolean, pic: Bitmap?, again: Boolean) {
+        run {
+            if (Rtc.phase != Rtc.Phase.IN || Rtc.ring?.from != r.from) return
             val full = PendingIntent.getActivity(app, 1, Intent(app, IncomingCallActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putRing(r), FIXED)
             val no = PendingIntent.getBroadcast(app, 2, Intent(app, ActionReceiver::class.java).setAction("decline").putRing(r), FIXED)
             val yes = main("accept", 3) { putRing(r) }
@@ -190,7 +199,7 @@ object Notifs {
                 .setContentTitle(r.name).setContentText("Appel Lapid entrant")
                 .setCategory(NotificationCompat.CATEGORY_CALL).setPriority(NotificationCompat.PRIORITY_MAX)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-                .setOngoing(true).setAutoCancel(false).setTimeoutAfter(50_000)
+                .setOngoing(true).setAutoCancel(false).setTimeoutAfter(50_000).setOnlyAlertOnce(again)
                 .setContentIntent(full).setFullScreenIntent(full, !silent)
                 .setStyle(NotificationCompat.CallStyle.forIncomingCall(person(r.name, r.from, pic), no, yes))
                 .build()
@@ -212,17 +221,18 @@ object Notifs {
         show("ami$from", 3, builder(SOCIAL).setContentTitle(title).setContentText(text).setAutoCancel(true).setContentIntent(main("friends", 5)).build())
     }
 
-    suspend fun message(conv: String, from: String, name: String, pic: String?, text: String, reply: Boolean) {
+    suspend fun message(conv: String, from: String, name: String, pic: String?, text: String, reply: Boolean, server: String? = null, title: String? = null) {
         val who = person(name, from, avatar(pic))
         val old = nm.activeNotifications.firstOrNull { it.tag == conv }?.notification
         val style = old?.let { NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(it) }
             ?: NotificationCompat.MessagingStyle(Person.Builder().setName("Moi").build())
         style.addMessage(text, System.currentTimeMillis(), who)
-        val b = builder(MSGS).setStyle(style).setCategory(NotificationCompat.CATEGORY_MESSAGE).setAutoCancel(true)
+        if (title != null) style.setConversationTitle(title).setGroupConversation(true)
+        val b = builder(if (server != null) SERVERS else MSGS).setStyle(style).setCategory(NotificationCompat.CATEGORY_MESSAGE).setAutoCancel(true)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            .setContentIntent(main("dm", conv.hashCode()) { putExtra("uid", from) })
+            .setContentIntent(main(if (server != null) "channel" else "dm", conv.hashCode()) { putExtra("uid", from).putExtra("conv", conv).putExtra("server", server) })
         if (reply) {
-            val i = Intent(app, ActionReceiver::class.java).setAction("reply").putExtra("conv", conv).putExtra("uid", from)
+            val i = Intent(app, ActionReceiver::class.java).setAction("reply").putExtra("conv", conv).putExtra("uid", from).putExtra("server", server)
             val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
             val pi = PendingIntent.getBroadcast(app, conv.hashCode(), i, flags)
             b.addAction(
@@ -330,12 +340,13 @@ class ActionReceiver : BroadcastReceiver() {
                 val text = RemoteInput.getResultsFromIntent(i)?.getCharSequence("text")?.toString()?.trim() ?: return
                 val conv = i.getStringExtra("conv") ?: return
                 val uid = i.getStringExtra("uid") ?: return
+                val server = i.getStringExtra("server")
                 if (text.isEmpty()) return
                 val p = goAsync()
                 appScope.launch {
                     try {
                         E2E.initLocal()
-                        Lapid.post(Target(conv, null, uid), text, null)
+                        Lapid.post(Target(conv, server, if (server == null) uid else null), text, null)
                         Notifs.cancelMessage(conv)
                     } catch (e: Exception) {
                         Log.w(TAG, "réponse", e)
@@ -366,24 +377,29 @@ class PushService : FirebaseMessagingService() {
             "call_end" -> appScope.launch { Rtc.ringOver(d["invite"], from, d["reason"], name) }
             "friend" -> Notifs.social("Demande d'ami", "$name veut t'ajouter en ami", from)
             "friend_ok" -> Notifs.social("Demande acceptée", "$name et toi êtes maintenant amis", from)
-            "msg" -> runBlocking { message(d["dm"] ?: "", from, name, d["avatar"], d["request"] == "true") }
+            "msg", "smsg" -> runBlocking { message(d, from, name) }
         }
     }
 
     /** Le texte est déchiffré sur le téléphone : la notification reçue ne contient que l'expéditeur. */
-    private suspend fun message(conv: String, from: String, name: String, avatar: String?, request: Boolean) {
-        if (conv.isEmpty() || (LapidApp.foreground && Lapid.chat?.t?.id == conv)) return
+    private suspend fun message(d: Map<String, String>, from: String, name: String) {
+        val server = d["server"]
+        val conv = (if (server != null) d["channel"] else d["dm"]) ?: return
+        val avatar = d["avatar"]
+        val request = d["request"] == "true"
+        if (server != null && (LapidApp.foreground || Extra.quiet(server))) return
+        if ((LapidApp.foreground && Lapid.chat?.t?.id == conv)) return
         if (Vault.prefs.getString("presence", "online") == "dnd") return
         val text = if (request) "Nouvelle demande de message" else try {
             withTimeoutOrNull(7000) {
                 E2E.initLocal()
-                Api.select("messages", "select=*&conversation_id=eq.$conv&user_id=eq.$from&order=created_at.desc&limit=1").firstOrNull()
-                    ?.let { Lapid.preview(Lapid.read(it, Target(conv, null, from))) }
+                Api.select("messages", "select=*&id=eq.${d["mid"]}").firstOrNull()
+                    ?.let { Lapid.preview(Lapid.read(it, Target(conv, server, if (server == null) from else null))) }
             }
         } catch (e: Exception) {
             Log.w(TAG, "aperçu", e)
             null
         } ?: "Nouveau message"
-        Notifs.message(conv, from, name, avatar, text, !request)
+        Notifs.message(conv, from, name, avatar, text, !request, server, server?.let { "#${d["channel_name"]} · ${d["server_name"]}" })
     }
 }

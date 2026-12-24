@@ -233,7 +233,11 @@ fun CallScreen(minimize: () -> Unit) {
             }
         }
         Spacer(Modifier.height(18.dp))
-        Round(Icons.Rounded.CallEnd, "Raccrocher", C.bad, 70) { Rtc.hang() }
+        Row(Modifier, Arrangement.spacedBy(28.dp), Alignment.CenterVertically) {
+            SoundButton()
+            Round(Icons.Rounded.CallEnd, "Raccrocher", C.bad, 70) { Rtc.hang() }
+            Spacer(Modifier.size(58.dp))
+        }
         Spacer(Modifier.height(18.dp))
     }
 }

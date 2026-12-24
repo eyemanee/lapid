@@ -46,7 +46,7 @@ data class Embed(val color: String?, val author: String?, val title: String?, va
 data class Msg(
     val id: String, val user: String, val at: String, val edited: Boolean, val text: String?, val image: String?,
     val reply: String? = null, val forwarded: Boolean = false, val poll: Poll? = null, val file: FileRef? = null, val embed: Embed? = null,
-    val locked: Boolean = false, val pending: Boolean = false, val failed: Boolean = false,
+    val locked: Boolean = false, val pending: Boolean = false, val failed: Boolean = false, val raw: String? = null,
 ) {
     val time: Instant get() = parseTime(at)
 }
@@ -141,6 +141,7 @@ object Lapid {
                 started = true
                 realtime()
                 registerPush()
+                act { Extra.start() }
                 act { loadWallet() }
                 shareKeys()
             } catch (e: CancellationException) {
@@ -188,6 +189,7 @@ object Lapid {
         me = null
         servers.clear(); channels.clear(); dms.clear(); friends.clear(); blocks.clear(); online.clear(); unread.clear(); profiles.clear()
         wallet = null
+        Extra.reset()
         Notifs.clearAll()
     }
 
@@ -273,7 +275,7 @@ object Lapid {
                 "native-$uid",
                 tables = listOf(
                     "messages", "lapid_friendships", "dm_conversations", "servers", "server_members", "server_channels",
-                    "lapid_reactions", "lapid_poll_votes", "lapid_key_shares",
+                    "lapid_reactions", "lapid_poll_votes", "lapid_key_shares", "lapid_pins",
                 ),
                 onChange = { t, ty, n, o -> appScope.launch { change(t, ty, n, o) } },
             ),
@@ -334,6 +336,7 @@ object Lapid {
             when (table) {
                 "messages" -> message(type, n, o)
                 "lapid_friendships" -> loadFriends()
+                "lapid_pins" -> if (c != null) Extra.loadPins(c.t)
                 "dm_conversations" -> if (type != "UPDATE" || dms.none { it.id == n.str("id") && it.pendingFor == n.str("pending_for") }) loadDms()
                 "servers", "server_channels" -> loadServers()
                 "server_members" -> if (n.str("user_id") == Api.uid || o.str("user_id") == Api.uid) loadServers() else n.str("server_id")?.let { if (E2E.ready) E2E.share(it) }
@@ -566,7 +569,7 @@ object Lapid {
         val full = (c.reply?.let { "::rp::${it.id}::" } ?: "") + body
         c.reply?.let { c.refs[it.id] = it }
         c.reply = null
-        val tmp = decorate(Msg("tmp-" + UUID.randomUUID(), Api.uid, Instant.now().toString(), false, null, image, pending = true), full)
+        val tmp = decorate(Msg("tmp-" + UUID.randomUUID(), Api.uid, Instant.now().toString(), false, null, image, pending = true, raw = full), full)
         c.msgs.add(tmp)
         appScope.launch {
             try {
@@ -589,7 +592,7 @@ object Lapid {
         val c = chat ?: return
         c.msgs.removeAll { it.id == m.id }
         val head = m.poll?.let { POLL + obj("q" to it.q, "o" to JSONArray(it.options)) }
-        send(head ?: m.text ?: "", m.image)
+        send(m.raw ?: head ?: m.text ?: "", m.image)
     }
 
     fun edit(m: Msg, text: String) = act {

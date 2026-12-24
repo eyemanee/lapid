@@ -49,6 +49,7 @@ object Nav {
     var call by mutableStateOf(false)
     var profile by mutableStateOf<String?>(null)
     var unlock by mutableStateOf(false)
+    var page by mutableStateOf<String?>(null)
 
     fun back() = Lapid.closeChat()
 
@@ -129,7 +130,17 @@ class MainActivity : ComponentActivity() {
      "dm" -> i.getStringExtra("uid")?.let { u ->
          appScopeWhenReady { Nav.dm(u) }
      }
-     "friends" -> Nav.tab = Tab.FRIENDS
+     "channel" -> {
+                val id = i.getStringExtra("conv") ?: return
+                val server = i.getStringExtra("server") ?: return
+                appScopeWhenReady {
+                    Nav.page = null
+                    Nav.tab = Tab.HOME
+                    Nav.server = server
+                    Lapid.openChat(Target(id, server, null))
+                }
+            }
+            "friends" -> Nav.tab = Tab.FRIENDS
      "call" -> Nav.call = Rtc.active
         }
     }
@@ -209,6 +220,7 @@ private fun App() {
         BackHandler { Nav.back() }
         Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } }) { last?.let { ChatScreen(it) } }
     }
+    PageHost()
     Nav.profile?.let { u -> ProfileSheet(u) { Nav.profile = null } }
     if (Nav.unlock && !E2E.ready) UnlockSheet { Nav.unlock = false }
 }
