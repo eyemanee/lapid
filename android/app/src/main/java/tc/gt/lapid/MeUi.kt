@@ -27,7 +27,6 @@ import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.PersonRemove
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -76,11 +75,11 @@ fun ProfileCard(uid: String, modifier: Modifier = Modifier) {
      }
      Box(Modifier.align(Alignment.BottomStart).padding(start = 18.dp).clip(CircleShape).background(C.raised).padding(6.dp)) { Avatar(uid, 88.dp, true, C.raised) }
      if (!p.status.isNullOrBlank()) Text(
-         p.status, Modifier.align(Alignment.BottomStart).padding(start = 130.dp, end = 14.dp).clip(RoundedCornerShape(16.dp)).background(C.high).padding(14.dp, 8.dp), fontSize = 14.sp, maxLines = 2,
+         androidx.compose.ui.text.AnnotatedString(p.status), Modifier.align(Alignment.BottomStart).padding(start = 130.dp, end = 14.dp).clip(RoundedCornerShape(16.dp)).background(C.high).padding(14.dp, 8.dp), fontSize = 14.sp, maxLines = 2,
             )
         }
  Column(Modifier.padding(18.dp)) {
-     H(p.shown, 28)
+     H(p.shown, 28, max = 3)
      Sub(p.name + "#" + p.tag + (p.pronouns?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""))
      if (!p.bio.isNullOrBlank()) {
          Spacer(Modifier.height(12.dp))
@@ -113,6 +112,7 @@ fun ProfileSheet(uid: String, close: () -> Unit) {
      else -> MenuRow(Icons.Rounded.PersonRemove, if (f.status == "pending") "Annuler la demande" else "Retirer de mes amis") { Lapid.act { Lapid.removeFriend(f) } }
  }
         MenuRow(Icons.Rounded.Block, if (blocked) "Débloquer" else "Bloquer", !blocked) { Lapid.act { if (blocked) Lapid.unblock(uid) else Lapid.block(uid) } }
+        ReportRow(uid, close = close)
     }
 }
 
@@ -140,6 +140,7 @@ fun MeScreen() {
         Text("Réglages", Modifier.padding(top = 10.dp), color = C.mut, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         Column(Modifier.clip(RoundedCornerShape(18.dp)).background(C.raised).padding(4.dp)) {
      AdminEntry()
+            LangChoice()
             MenuRow(Icons.Rounded.Notifications, "Notifications et sonnerie") { ctx.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)) }
      if (Build.VERSION.SDK_INT >= 34 && !ctx.getSystemService(android.app.NotificationManager::class.java).canUseFullScreenIntent()) {
   MenuRow(Icons.Rounded.Call, "Autoriser l'écran d'appel sur écran verrouillé") {
@@ -148,6 +149,7 @@ fun MeScreen() {
      }
      if (!E2E.ready) MenuRow(Icons.Rounded.Lock, "Déverrouiller mes messages") { Nav.unlock = true }
      MenuRow(Icons.AutoMirrored.Rounded.Logout, if (out) "Confirmer la déconnexion" else "Se déconnecter", true) { if (out) Lapid.logout() else out = true }
+            AccountRows()
         }
         if (Lapid.blocks.isNotEmpty()) {
      Text("Comptes bloqués", Modifier.padding(top = 10.dp), color = C.mut, fontSize = 13.sp, fontWeight = FontWeight.Bold)
@@ -155,7 +157,7 @@ fun MeScreen() {
      Lapid.blocks.toList().forEach { u ->
   Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
       Avatar(u, 38.dp)
-      Text(Lapid.prof(u).shown, Modifier.weight(1f).padding(horizontal = 12.dp), fontWeight = FontWeight.SemiBold)
+      Text(androidx.compose.ui.text.AnnotatedString(Lapid.prof(u).shown), Modifier.weight(1f).padding(horizontal = 12.dp), fontWeight = FontWeight.SemiBold)
       Btn("Débloquer", kind = "soft") { Lapid.act { Lapid.unblock(u) } }
          }
      }
