@@ -740,4 +740,41 @@ désactivée|disabled
 Voir le profil|View profile
 Le texte du message restera chiffré : seul un administrateur verra ce signalement.|The message stays encrypted: only an admin will see this report.
 Impossible de supprimer tes fichiers, réessaie|Could not delete your files, try again
+Missions|Missions
+Mission indisponible|Mission unavailable
+Mission pas encore terminée|Mission not finished yet
+Séance courte|Short screening
+Regarde la bande-annonce de Sintel, un film libre de la fondation Blender|Watch the trailer for Sintel, an open film by the Blender Foundation
+Petit tour|Quick tour
+Ouvre le site de Lapid et prends le temps de le lire|Open the Lapid website and take the time to read it
+Causette|Small talk
+Envoie 10 messages aujourd'hui|Send 10 messages today
+Sous le capot|Under the hood
+Découvre le code source de Lapid sur GitHub|Explore the Lapid source code on GitHub
+Regarder|Watch
+Ouvrir|Open
+Revient chaque jour|Resets every day
+Vidéos, liens et défis à faire pour gagner des orbes.|Videos, links and challenges that earn you orbs.
+Le temps ne compte que pendant la lecture.|Time only counts while the video is playing.
+Cette vidéo ne peut pas être lue ici|This video can't be played here
+Mission terminée|Mission complete
+Nouvelle mission|New mission
+Modifier la mission|Edit mission
+Supprimer la mission|Delete mission
+Mission enregistrée|Mission saved
+Aucune mission|No missions
+Aucune mission. Ajoute une vidéo ou un lien.|No missions. Add a video or a link.
+Regarder une vidéo|Watch a video
+Ouvrir un lien|Open a link
+Envoyer des messages|Send messages
+Lien (https://…)|Link (https://…)
+Durée (secondes)|Duration (seconds)
+Nombre de messages|Number of messages
+Chaque jour|Every day
+Décochée : la mission ne se fait qu'une seule fois.|When off, the mission can only be done once.
+Visible par tout le monde.|Visible to everyone.
+La vidéo doit être un lien YouTube ou un fichier .mp4 ou .webm|The video must be a YouTube link or an .mp4 or .webm file
+Le lien doit commencer par https://|The link must start with https://
+La durée maximale est de 3600|The maximum is 3600
+YouTube interdit de récompenser les vues : préfère un fichier .mp4 ou .webm.|YouTube forbids rewarding views: prefer an .mp4 or .webm file.
 `;
