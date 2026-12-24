@@ -643,3 +643,90 @@ Autoriser tout le monde à mentionner ce rôle|Let everyone mention this role
 Supprimer le rôle|Delete role
 Les membres perdront ce rôle et ses permissions.|Members will lose this role and its permissions.
 Rechercher un membre|Search a member
+
+250 rôles maximum|250 roles maximum
+50 messages épinglés maximum|50 pinned messages maximum
+100 serveurs maximum|100 servers maximum
+200 serveurs maximum|200 servers maximum
+Trop de serveurs créés aujourd'hui. Réessaie demain.|Too many servers created today. Try again tomorrow.
+Accès refusé|Access denied
+Accès réservé aux administrateurs|Admins only
+Action inconnue|Unknown action
+Appel impossible|Call failed
+Article introuvable|Item not found
+Article non possédé|You don't own this item
+Aucun utilisateur ne porte ce nom. Vérifie l'orthographe et le #.|Nobody has this name. Check the spelling and the #.
+Auteur du message invalide|Invalid message author
+Bannière invalide|Invalid banner
+Bio trop longue (400 caractères max)|Bio too long (400 characters max)
+Ce rôle est au-dessus (ou au niveau) de ton rôle le plus élevé|This role is above or level with your highest role
+Cet article n'est plus disponible|This item is no longer available
+Cette personne a un rôle aussi haut ou plus haut que le tien|This person's role is as high as yours or higher
+Cette personne n'est pas membre du serveur|This person is not in the server
+Code d'invitation invalide|Invalid invite code
+Code d'invitation requis|Enter an invite code
+Compte banni|Account banned
+Compte suspendu|Account suspended
+Conversation introuvable|Conversation not found
+Demande déjà envoyée|Request already sent
+Demande introuvable|Request not found
+Destinataire invalide|Invalid recipient
+Donne un nom au rôle|Give the role a name
+Donne un nom au salon|Give the channel a name
+Donne un nom au serveur|Give the server a name
+Doucement ! Trop d'appels|Slow down! Too many calls
+Doucement ! Tu envoies trop de messages, attends quelques secondes.|Slow down! You are sending too many messages, wait a few seconds.
+Émoji invalide|Invalid emoji
+Il faut la permission « Gérer les messages » pour épingler ici|You need “Manage messages” to pin here
+Il te faut la permission « Gérer le serveur »|You need “Manage server”
+Il te faut la permission « Gérer les messages »|You need “Manage messages”
+Il te faut la permission « Gérer les rôles »|You need “Manage roles”
+Il te faut la permission « Gérer les rôles » dans ce salon|You need “Manage roles” in this channel
+Il te faut la permission « Gérer les salons »|You need “Manage channels”
+Il te faut la permission « Gérer les salons » pour créer un salon|You need “Manage channels” to create a channel
+Il te faut la permission « Gérer les salons » pour supprimer un salon|You need “Manage channels” to delete a channel
+Il te faut la permission « Voir les statistiques du serveur »|You need “View server insights”
+Impossible d'agir sur le propriétaire du serveur|You cannot do this to the server owner
+Impossible d'écrire à cet utilisateur|You cannot message this user
+Impossible d'envoyer une demande à cet utilisateur|You cannot send this user a request
+Impossible de bannir un administrateur|Admins cannot be banned
+L'icône doit être un lien https://|The icon must be an https:// link
+Le nom d'utilisateur doit faire entre 2 et 32 caractères|Usernames must be 2 to 32 characters
+~^Le nom d'utilisateur ne peut pas contenir.*$|Usernames cannot contain spaces or special characters
+Le rôle @everyone ne peut pas être supprimé|The @everyone role cannot be deleted
+Lien d'avatar invalide (https uniquement)|Invalid avatar link (https only)
+Liste de rôles incomplète, recharge la page|Role list incomplete, reload the page
+Message introuvable|Message not found
+Nom d'affichage trop long|Display name too long
+Nom de serveur requis|Enter a server name
+Non authentifié|Not logged in
+Pas assez d'orbes|Not enough orbs
+Pronoms trop longs|Pronouns too long
+Quête inconnue|Unknown quest
+Quête pas encore terminée|Quest not finished yet
+Réaction invalide|Invalid reaction
+Récompense déjà récupérée|Reward already claimed
+Récompense déjà récupérée aujourd'hui|Reward already claimed today
+Rôle introuvable|Role not found
+Salon introuvable|Channel not found
+Serveur introuvable|Server not found
+Seuls les messages de serveur peuvent être modérés|Only server messages can be moderated
+Tout le monde a déjà le rôle @everyone|Everyone already has the @everyone role
+Trop d'utilisateurs portent ce nom, choisis-en un autre|Too many users have this name, pick another one
+Trop de demandes d'ami envoyées. Réessaie dans une heure.|Too many friend requests sent. Try again in an hour.
+Trop de réactions, attends un peu.|Too many reactions, wait a moment.
+Tu dois avoir un rôle plus haut pour créer des rôles|You need a higher role to create roles
+Tu es banni de ce serveur|You are banned from this server
+Tu n'as pas la permission pour cette action|You don't have permission for this action
+Tu ne peux déplacer que les rôles situés sous ton rôle le plus élevé|You can only move roles below your highest role
+Tu ne peux pas donner ou retirer des permissions que tu n'as pas toi-même|You cannot give or remove permissions you don't have
+Tu ne peux pas faire ça sur toi-même|You cannot do this to yourself
+Tu ne peux pas modifier des permissions que tu n'as pas toi-même|You cannot change permissions you don't have
+Tu ne peux pas t'ajouter toi-même|You cannot add yourself
+Tu possèdes déjà cet article|You already own this item
+Type de salon invalide|Invalid channel type
+Type invalide|Invalid type
+~^Un salon s'appelle déjà « (.+) » dans ce serveur$|This server already has a channel called “$1”
+Utilisateur invalide|Invalid user
+Vous êtes déjà amis|You are already friends
+`;
