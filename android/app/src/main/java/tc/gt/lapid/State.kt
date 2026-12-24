@@ -452,9 +452,9 @@ object Lapid {
     }
 
     fun preview(m: Msg): String = when {
-        m.locked -> "Message chiffré"
-        m.poll != null -> "Sondage : ${m.poll.q}"
-        m.file != null -> if (m.file.voice) "Message vocal" else m.file.name
+        m.locked -> tr("Message chiffré")
+        m.poll != null -> tr("Sondage : ${m.poll.q}")
+        m.file != null -> if (m.file.voice) tr("Message vocal") else m.file.name
         !m.text.isNullOrEmpty() -> m.text
         m.image != null -> "Image"
         m.embed != null -> m.embed.title ?: "Embed"
