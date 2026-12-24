@@ -51,7 +51,6 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Tag
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -108,9 +107,9 @@ fun hour(i: Instant): String = DateTimeFormatter.ofPattern("HH:mm").withZone(zon
 fun day(i: Instant): String {
     val d = i.atZone(zone).toLocalDate()
     return when (d) {
-        LocalDate.now() -> "Aujourd'hui"
-        LocalDate.now().minusDays(1) -> "Hier"
-        else -> DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.FRENCH).format(d)
+        LocalDate.now() -> tr("Aujourd'hui")
+        LocalDate.now().minusDays(1) -> tr("Hier")
+        else -> DateTimeFormatter.ofPattern(if (Lang.en) "EEEE, MMMM d, yyyy" else "EEEE d MMMM yyyy", Lang.locale).format(d)
     }
 }
 
@@ -242,7 +241,7 @@ private fun ChatHeader(c: Chat) {
             Icon(Icons.Rounded.Tag, null, Modifier.size(22.dp), tint = C.mut)
             Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
-                H(ch?.name ?: "salon", 18, max = 1)
+                H(ch?.name ?: tr("salon"), 18, max = 1)
                 if (!ch?.topic.isNullOrBlank()) Sub(ch!!.topic!!, max = 1)
             }
             PinsButton(c)
@@ -257,7 +256,7 @@ private fun Intro(c: Chat) {
         if (c.t.other != null) Avatar(c.t.other, 72.dp)
         else Box(Modifier.size(64.dp).clip(CircleShape).background(C.high), Alignment.Center) { Icon(Icons.Rounded.Tag, null, Modifier.size(34.dp)) }
         Spacer(Modifier.height(14.dp))
-        H(if (c.t.other != null) Lapid.prof(c.t.other).shown else "Bienvenue dans #${Lapid.channel(c.t.id)?.name ?: ""}", 28)
+        H(if (c.t.other != null) Lapid.prof(c.t.other).shown else tr("Bienvenue dans #${Lapid.channel(c.t.id)?.name ?: ""}"), 28, max = 3)
         Spacer(Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.Lock, null, Modifier.size(14.dp), tint = C.mut)
@@ -317,7 +316,7 @@ private fun Quote(c: Chat, id: String) {
         Spacer(Modifier.width(8.dp))
         if (r == null) Sub(if (c.refs.containsKey(id)) "Message supprimé ou inaccessible" else "…")
         else {
-            Text(Lapid.prof(r.user).shown, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = C.mut)
+            Text(AnnotatedString(Lapid.prof(r.user).shown), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = C.mut)
             Spacer(Modifier.width(6.dp))
             Sub(Lapid.preview(r).replace("\n", " "), max = 1)
         }
@@ -383,7 +382,7 @@ private fun Video(id: String) {
 private fun PollCard(c: Chat, m: Msg, p: Poll) {
     val v = c.votes[m.id] ?: emptyMap()
     Column(Modifier.widthIn(max = 340.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(C.raised).padding(14.dp), Arrangement.spacedBy(8.dp)) {
-        Text(p.q, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Text(AnnotatedString(p.q), fontWeight = FontWeight.Bold, fontSize = 16.sp)
         p.options.forEachIndexed { i, o ->
             val n = v.values.count { it == i }
             val on = v[Api.uid] == i
@@ -393,7 +392,7 @@ private fun PollCard(c: Chat, m: Msg, p: Poll) {
             ) {
                 if (v.isNotEmpty()) Box(Modifier.fillMaxHeight().fillMaxWidth(n / v.size.toFloat()).background(C.soft))
                 Row(Modifier.padding(12.dp, 11.dp)) {
-                    Text(o, Modifier.weight(1f), fontWeight = FontWeight.Medium)
+                    Text(AnnotatedString(o), Modifier.weight(1f), fontWeight = FontWeight.Medium)
                     Text(if (v.isEmpty()) "0" else "$n · ${n * 100 / v.size} %", color = C.mut, fontSize = 13.sp)
                 }
             }
@@ -402,7 +401,7 @@ private fun PollCard(c: Chat, m: Msg, p: Poll) {
     }
 }
 
-private fun size(n: Long) = if (n < 1024 * 1024) "${maxOf(1, n / 1024)} Ko" else String.format(Locale.FRENCH, "%.1f Mo", n / 1048576.0)
+private fun size(n: Long) = if (n < 1024 * 1024) "${maxOf(1, n / 1024)} " + (if (Lang.en) "KB" else "Ko") else String.format(Lang.locale, if (Lang.en) "%.1f MB" else "%.1f Mo", n / 1048576.0)
 fun clock(s: Int): String = if (s >= 3600) String.format(Locale.ROOT, "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60) else String.format(Locale.ROOT, "%d:%02d", s / 60, s % 60)
 
 private suspend fun saveFile(f: FileRef) {
@@ -490,15 +489,15 @@ fun EmbedCard(e: Embed, onImage: (String) -> Unit) {
         Column(Modifier.padding(14.dp), Arrangement.spacedBy(6.dp)) {
             Row {
                 Column(Modifier.weight(1f), Arrangement.spacedBy(5.dp)) {
-                    if (!e.author.isNullOrBlank()) Text(e.author, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                    if (!e.title.isNullOrBlank()) Text(e.title, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    if (!e.author.isNullOrBlank()) Text(AnnotatedString(e.author), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    if (!e.title.isNullOrBlank()) Text(AnnotatedString(e.title), fontSize = 17.sp, fontWeight = FontWeight.Bold)
                     if (!e.desc.isNullOrBlank()) Md(e.desc, 14)
                 }
                 if (e.thumb != null) AsyncImage(e.thumb, null, Modifier.padding(start = 10.dp).size(64.dp).clip(RoundedCornerShape(10.dp)), contentScale = ContentScale.Crop)
             }
             // Hauteur fixe : IntrinsicSize ne peut pas mesurer une image distante.
             if (e.image != null) AsyncImage(e.image, null, Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(10.dp)).clickable { onImage(e.image) }, contentScale = ContentScale.Crop)
-            if (!e.footer.isNullOrBlank()) Sub(e.footer)
+            if (!e.footer.isNullOrBlank()) Sub(e.footer, max = 4)
         }
     }
 }
@@ -541,6 +540,7 @@ private fun MessageMenu(c: Chat, m: Msg, close: () -> Unit) {
         if (!m.text.isNullOrEmpty()) MenuRow(Icons.Rounded.ContentCopy, "Copier le texte") { clip.setText(AnnotatedString(m.text)); close() }
         if (mine && !m.pending && !m.failed && !m.text.isNullOrEmpty() && m.embed == null) MenuRow(Icons.Rounded.Edit, "Modifier") { c.editing = m; c.reply = null; close() }
         if (!m.pending && (mine || c.t.server != null)) MenuRow(Icons.Rounded.Delete, "Supprimer", true) { Lapid.delete(m); close() }
+        if (!m.pending && !m.failed) ReportRow(m.user, m, close)
     }
 }
 
@@ -551,7 +551,7 @@ private fun TypingLine(c: Chat) {
         if (who.isNotEmpty()) {
             Dots(C.flame)
             Spacer(Modifier.width(10.dp))
-            Sub(if (who.size > 3) "Plusieurs personnes écrivent" else who.joinToString(", ") { Lapid.prof(it).shown } + if (who.size > 1) " écrivent" else " est en train d'écrire", max = 1)
+            Sub(tr(if (who.size > 3) "Plusieurs personnes écrivent" else who.joinToString(", ") { Lapid.prof(it).shown } + if (who.size > 1) " écrivent" else " est en train d'écrire"), max = 1)
         }
     }
 }
@@ -628,7 +628,7 @@ private fun Composer(c: Chat) {
     Column(Modifier.fillMaxWidth().background(C.panel).windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))) {
         val bar = c.editing ?: c.reply
         if (bar != null) Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Sub((if (c.editing != null) "Modifier : " else "Réponse à ${Lapid.prof(bar.user).shown} : ") + Lapid.preview(bar).replace("\n", " "), Modifier.weight(1f), 1)
+            Sub(tr((if (c.editing != null) "Modifier : " else "Réponse à ${Lapid.prof(bar.user).shown} : ") + Lapid.preview(bar).replace("\n", " ")), Modifier.weight(1f), 1)
             IconBtn(Icons.Rounded.Close, "Annuler", size = 18.dp) { if (c.editing != null) text = ""; c.editing = null; c.reply = null }
         }
         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.Bottom) {
