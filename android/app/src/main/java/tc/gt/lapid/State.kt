@@ -293,7 +293,7 @@ object Lapid {
         RT.connect()
     }
 
-    fun setPresence(p: String) {
+    fun choosePresence(p: String) {
         presence = p
         Vault.prefs.edit().putString("presence", p).apply()
         trackPresence()
@@ -487,7 +487,8 @@ object Lapid {
         }))
         act {
             try {
-                c.msgs.addAll(page(c, null).filter { m -> c.msgs.none { it.id == m.id } })
+                val l = page(c, null)
+                c.msgs.addAll(0, l.filter { m -> c.msgs.none { it.id == m.id } })
             } finally {
                 c.loading = false
             }

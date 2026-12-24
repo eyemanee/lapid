@@ -790,11 +790,11 @@ object Rtc {
         am.requestAudioFocus(f)
         focus = f
         am.mode = AudioManager.MODE_IN_COMMUNICATION
-        setSpeaker(loud)
+        chooseSpeaker(loud)
     }
 
     @Suppress("DEPRECATION")
-    fun setSpeaker(on: Boolean) {
+    fun chooseSpeaker(on: Boolean) {
         speaker = on
         if (Build.VERSION.SDK_INT >= 31) {
             val l = am.availableCommunicationDevices
