@@ -139,7 +139,8 @@ fun MeScreen() {
         }
         Text("Réglages", Modifier.padding(top = 10.dp), color = C.mut, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         Column(Modifier.clip(RoundedCornerShape(18.dp)).background(C.raised).padding(4.dp)) {
-     MenuRow(Icons.Rounded.Notifications, "Notifications et sonnerie") { ctx.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)) }
+     AdminEntry()
+            MenuRow(Icons.Rounded.Notifications, "Notifications et sonnerie") { ctx.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)) }
      if (Build.VERSION.SDK_INT >= 34 && !ctx.getSystemService(android.app.NotificationManager::class.java).canUseFullScreenIntent()) {
   MenuRow(Icons.Rounded.Call, "Autoriser l'écran d'appel sur écran verrouillé") {
       ctx.startActivity(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, android.net.Uri.parse("package:" + ctx.packageName)))
