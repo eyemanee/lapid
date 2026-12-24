@@ -19,13 +19,29 @@ Le scan en direct (`scripts/check.py`) n'a PAS été lancé : il faut l'exécute
 
 Tests faits dans une transaction annulée : suffixe non modifiable par le client, pseudo avec `#` refusé, avatar `javascript:` refusé, 9e message en 5 s refusé, accès anonyme aux tables et fonctions refusé.
 
+## Ouverture au public — 24 décembre 2026 (migrations `lapid_public_launch` et `lapid_enforce_mfa`)
+
+| Problème | Gravité | Correction |
+|---|---|---|
+| Double authentification vérifiée seulement par l'app | Haute | Exigée par la base à chaque requête |
+| Journal d'audit falsifiable par tout compte connecté | Haute | Fonction retirée aux clients |
+| Création de serveurs sans limite | Moyenne | 10 par jour, 100 possédés, 200 rejoints |
+| Compte suspendu pouvant créer ou rejoindre un serveur | Moyenne | Refusé par la base |
+| Aucun moyen de signaler | Moyenne | Signalement d'un message ou d'un compte, 20 par jour, traité dans l'administration |
+| Aucun moyen de supprimer son compte | Moyenne | Suppression depuis le site et l'app, avec mot de passe |
+| Changer de mot de passe remplaçait la session vérifiée | Moyenne | Vérification dans un client séparé |
+| Version flottante de supabase-js | Basse | Fixée à 2.121.0 |
+| Mot de passe de 6 caractères | Basse | 8 minimum dans l'interface (à régler aussi dans Supabase) |
+
+Non traité : un membre expulsé garde l'ancienne clé de chiffrement du serveur ; pas de serveur TURN ; clé de signature de l'APK différente à chaque compilation.
+
 ## Suffixe #0000
 - Colonne `profiles.discriminator`, tirée au hasard par la base à l'inscription, unique avec le nom.
 - Non modifiable depuis l'app. Si le nom change et que `nom#tag` est pris, un nouveau tag est tiré.
 - Ajout d'ami : `nom#1234` ou `nom` seul.
 
 ## À faire par le propriétaire (non faisable depuis le code)
-1. Supabase → Authentication → activer **Leaked password protection**.
+1. Supabase → Authentication → activer **Leaked password protection** et fixer la longueur minimale à 8.
 2. Hébergeur : ajouter les en-têtes `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, puis une CSP en `Report-Only`.
 3. Clé ImgBB publique dans le dépôt : la régénérer si abus.
 4. Lancer `python3 scripts/check.py https://lapid.gt.tc/app` et `gitleaks detect`.
