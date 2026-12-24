@@ -223,7 +223,7 @@ fun CallScreen(minimize: () -> Unit) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), Arrangement.SpaceEvenly) {
             Round(if (Rtc.muted) Icons.Rounded.MicOff else Icons.Rounded.Mic, "Micro", if (Rtc.muted) lit else Color(0x29FFFFFF), tint = if (Rtc.muted) dark else lit) { Rtc.toggleMute() }
             Round(if (Rtc.deaf) Icons.Rounded.HeadsetOff else Icons.Rounded.Headset, "Sourdine", if (Rtc.deaf) lit else Color(0x29FFFFFF), tint = if (Rtc.deaf) dark else lit) { Rtc.toggleDeaf() }
-            Round(if (Rtc.speaker) Icons.AutoMirrored.Rounded.VolumeUp else Icons.Rounded.Hearing, "Haut-parleur", if (Rtc.speaker) lit else Color(0x29FFFFFF), tint = if (Rtc.speaker) dark else lit) { Rtc.setSpeaker(!Rtc.speaker) }
+            Round(if (Rtc.speaker) Icons.AutoMirrored.Rounded.VolumeUp else Icons.Rounded.Hearing, "Haut-parleur", if (Rtc.speaker) lit else Color(0x29FFFFFF), tint = if (Rtc.speaker) dark else lit) { Rtc.chooseSpeaker(!Rtc.speaker) }
             Round(if (Rtc.camOn) Icons.Rounded.Videocam else Icons.Rounded.VideocamOff, "Caméra", if (Rtc.camOn) lit else Color(0x29FFFFFF), tint = if (Rtc.camOn) dark else lit) {
                 MainActivity.need(Manifest.permission.CAMERA) { if (it) Rtc.toggleCam() else Lapid.say("Autorise la caméra dans les réglages du téléphone") }
             }
