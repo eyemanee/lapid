@@ -32,7 +32,6 @@ import androidx.compose.material.icons.rounded.MicOff
 import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.Tag
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -98,16 +97,17 @@ fun LoginScreen() {
         } else {
      if (mode == "signup") Field(name, { name = it.trim() }, "aymane", Modifier.padding(bottom = 14.dp), "Nom d'utilisateur")
      Field(email, { email = it }, "toi@exemple.fr", label = "E-mail", type = KeyboardType.Email, onDone = if (mode == "forgot") ::go else null)
-     if (mode != "forgot") Field(pass, { pass = it }, "Ton mot de passe", Modifier.padding(top = 14.dp), "Mot de passe", true, onDone = ::go)
+     if (mode != "forgot") Field(pass, { pass = it }, if (mode == "signup") "8 caractères minimum" else "Ton mot de passe", Modifier.padding(top = 14.dp), "Mot de passe", true, onDone = ::go)
      if (mode == "forgot") Sub("Le nouveau mot de passe se choisit sur le site. Tes anciens messages privés pourraient devenir illisibles.", Modifier.padding(top = 10.dp))
  }
         Spacer(Modifier.height(22.dp))
-        val ok = if (factor != null) code.length == 6 else email.isNotBlank() && (mode == "forgot" || pass.length >= 6)
+        val ok = if (factor != null) code.length == 6 else email.isNotBlank() && (mode == "forgot" || pass.length >= (if (mode == "signup") 8 else 6))
         Btn(if (busy) "Un instant…" else if (factor != null) "Vérifier" else if (mode == "signup") "Créer mon compte" else if (mode == "forgot") "Envoyer le lien" else "Se connecter", Modifier.fillMaxWidth(), enabled = ok && !busy) { go() }
         Spacer(Modifier.height(10.dp))
  if (factor == null) {
      Btn(if (mode == "login") "Créer un compte" else "J'ai déjà un compte", Modifier.fillMaxWidth(), "soft") { mode = if (mode == "login") "signup" else "login" }
      if (mode == "login") Text("Mot de passe oublié ?", Modifier.align(Alignment.CenterHorizontally).clip(CircleShape).clickable { mode = "forgot" }.padding(14.dp), color = C.mut, fontWeight = FontWeight.SemiBold)
+            LoginFooter(mode == "signup")
         }
     }
 }
@@ -278,7 +278,7 @@ private fun DmRow(d: Dm) {
         Avatar(d.other, 46.dp, true)
         Column(Modifier.weight(1f).padding(start = 14.dp, end = 8.dp)) {
      Text(p.shown, fontSize = 17.sp, fontWeight = if (n > 0) FontWeight.ExtraBold else FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Sub(if (Lapid.isTyping(d.other)) "Écrit…" else p.status?.takeIf { it.isNotBlank() } ?: statusLabel(presenceOf(d.other)), max = 1)
+            Sub(if (Lapid.isTyping(d.other)) tr("Écrit…") else p.status?.takeIf { it.isNotBlank() } ?: statusLabel(presenceOf(d.other)), max = 1)
  }
         Count(n)
     }
@@ -389,7 +389,7 @@ private fun ServerMenu(s: Server, can: Boolean, create: () -> Unit, close: () ->
         members?.sortedBy { presenceOf(it) == null }?.forEach { u ->
      Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { close(); Nav.profile = u }.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
   Avatar(u, 38.dp, true)
-         Text(Lapid.prof(u).shown, Modifier.padding(start = 12.dp), fontWeight = FontWeight.SemiBold, color = if (presenceOf(u) == null) C.mut else C.text)
+         Text(AnnotatedString(Lapid.prof(u).shown), Modifier.padding(start = 12.dp), fontWeight = FontWeight.SemiBold, color = if (presenceOf(u) == null) C.mut else C.text)
      }
         }
     }
