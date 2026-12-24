@@ -49,6 +49,7 @@ private val SECTIONS = listOf(
     Triple("reports", "Signalements", Icons.Rounded.Flag),
     Triple("servers", "Serveurs", Icons.Rounded.Dns),
     Triple("quests", "Quêtes", Icons.Rounded.EmojiEvents),
+    Triple("missions", "Missions", Icons.Rounded.PlayArrow),
     Triple("shop", "Boutique", Icons.Rounded.Storefront),
     Triple("changelogs", "Nouveautés", Icons.Rounded.NewReleases),
     Triple("sounds", "Soundboard", Icons.Rounded.MusicNote),
@@ -76,6 +77,7 @@ fun AdminPage() {
         "reports" -> ReportList(back)
         "servers" -> Servers(back)
         "quests" -> QuestList(back)
+        "missions" -> MissionAdmin(back)
         "shop" -> ShopList(back)
         "changelogs" -> Changelogs(back)
         "sounds" -> SoundList(back)
