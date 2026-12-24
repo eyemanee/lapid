@@ -357,7 +357,7 @@ class PushService : FirebaseMessagingService() {
     override fun onMessageReceived(m: RemoteMessage) {
         val d = m.data
         if (Api.session == null) return
-        val from = d["from"] ?: ""
+        val from = d["sender"] ?: ""
         val name = d["name"] ?: "Lapid"
         when (d["type"]) {
             "call" -> appScope.launch {
