@@ -78,6 +78,7 @@ val prepareLapid by tasks.registering {
         val genAssets = file("build/generated/lapidAssets")
         val raw = File(file("build/generated/lapidRes"), "raw").apply { mkdirs() }
         File(repo, "assets/sounds/lapid-ring.mp3").copyTo(File(raw, "lapid_ring.mp3"), overwrite = true)
+        File(repo, "i18n/en.js").copyTo(File(genAssets, "i18n/en.js"), overwrite = true)
         val font = File(genAssets, "fonts/bricolage.ttf")
         if (!font.exists()) {
             font.parentFile.mkdirs()
