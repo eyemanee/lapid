@@ -58,7 +58,7 @@ object Rtc {
 
     data class Ring(val from: String, val peer: String, val dm: String, val invite: String?, val secret: String?, val name: String, val avatar: String?)
 
-    private class Conn(val id: String, val peer: String, val uid: String, val kind: String, val src: String?) {
+    private class Conn(val id: String, val peer: String, val uid: String, val kind: String, val src: String?, val out: Boolean) {
         var pc: PeerConnection? = null
         var remoteSet = false
         var audio: AudioTrack? = null
@@ -99,6 +99,7 @@ object Rtc {
     private var timeout: Job? = null
     private var stats: Job? = null
     private var joinedAt = 0L
+    private val seen = HashSet<String>()
     private val conns = LinkedHashMap<String, Conn>()
     private val lost = HashMap<String, MutableList<IceCandidate>>()
     private val watched = HashMap<String, Chan>()
@@ -211,7 +212,7 @@ object Rtc {
 
     private fun close(c: Conn) {
         if (conns.remove(c.id) == null) return
-        if (c.kind == "vid" && c.src != null && c.uid != Api.uid) videos.remove(c.uid + ":" + c.src)
+        if (c.kind == "vid" && !c.out) videos.remove(c.uid + ":" + c.src)
         val pc = c.pc
         c.pc = null
         appScope.launch { try { pc?.dispose() } catch (e: Exception) { Log.w(TAG, "fermeture", e) } }
@@ -327,7 +328,7 @@ object Rtc {
 
     /** Appelle un pair : audio (dm, voice) ou vidéo seule (vid). */
     private suspend fun dialPeer(peer: String, uid: String, kind: String, meta: JSONObject, video: VideoTrack? = null, src: String? = null) {
-        val c = Conn("mc_" + java.lang.Long.toString(Random.nextLong(1, Long.MAX_VALUE), 36), peer, uid, kind, src)
+        val c = Conn("mc_" + java.lang.Long.toString(Random.nextLong(1, Long.MAX_VALUE), 36), peer, uid, kind, src, true)
         val pc = open(c)
         pc.addTrack(video ?: micTrack(), listOf("lapid"))
         val d = pc.create(true)
@@ -347,7 +348,7 @@ object Rtc {
             else -> false
         }
         if (!ok) return
-        val c = Conn(p.getString("connectionId"), src, uid, kind, if (kind == "vid") (if (meta.optString("src") == "screen") "screen" else "cam") else null)
+        val c = Conn(p.getString("connectionId"), src, uid, kind, if (kind == "vid") (if (meta.optString("src") == "screen") "screen" else "cam") else null, false)
         if (kind != "vid") conns.values.filter { it.uid == uid && it.kind == kind }.forEach { close(it) }
         val pc = open(c)
         remote(c, SessionDescription.Type.OFFER, p)
@@ -411,7 +412,7 @@ object Rtc {
             ring = cur.copy(invite = r.invite ?: cur.invite, secret = r.secret ?: cur.secret)
             return
         }
-        if (r.from in Lapid.blocks) return
+        if (r.from in Lapid.blocks || !seen.add(r.peer)) return
         if (active) {
             if (other != r.from) appScope.launch { inboxTo(r.from, "call-busy") }
             return
@@ -437,7 +438,7 @@ object Rtc {
     fun ringOver(id: String?, from: String?, reason: String?, name: String?) {
         if (phase == Phase.IN && ring != null && (ring?.invite == id || ring?.from == from)) {
             if (reason == "answered") end(false) else missed()
-        } else if (reason != "answered" && phase == Phase.NONE && name != null) {
+        } else if (reason == "cancelled" && phase == Phase.NONE && name != null) {
             Notifs.cancelCall()
             Notifs.missed(name, from ?: "")
         }
@@ -752,7 +753,7 @@ object Rtc {
     private fun stopVideo(src: String, tell: Boolean) {
         val cap = captures.remove(src) ?: return
         videos.remove(Api.uid + ":" + src)
-        conns.values.filter { it.kind == "vid" && it.src == src && videos[it.uid + ":" + src] == null }.forEach { c ->
+        conns.values.filter { it.kind == "vid" && it.src == src && it.out }.forEach { c ->
             if (tell) appScope.launch { try { Api.broadcast("lapid5-" + c.uid, "vid-off", obj("src" to src, "from" to Api.uid)) } catch (e: Exception) { Log.w(TAG, "vid-off", e) } }
             close(c)
         }
@@ -775,7 +776,7 @@ object Rtc {
     fun videoOff(uid: String, src: String) {
         val key = "$uid:$src"
         if (videos.remove(key) == null) return
-        conns.values.filter { it.uid == uid && it.kind == "vid" && it.src == src }.forEach { close(it) }
+        conns.values.filter { it.uid == uid && it.kind == "vid" && it.src == src && !it.out }.forEach { close(it) }
     }
 
     // ---------- son ----------
