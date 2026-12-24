@@ -2559,7 +2559,7 @@ const q=new Set();let raf=0;
 const mo=new MutationObserver(ms=>{for(const m of ms){if(m.type==='childList')m.addedNodes.forEach(n=>q.add(n));else q.add(m.target)}
   if(!raf)raf=requestAnimationFrame(()=>{raf=0;const a=[...q];q.clear();a.forEach(n=>{if(n.isConnected)trNode(n)})})});
 /* Dictionnaires partagés avec l'app Android : dossier i18n/ du dépôt. Mettre à jour I18N_REF (commit) après chaque modification. */
-const I18N_REF='b02c00f16b12b5afd6b03460f28e990e412bbd42';
+const I18N_REF='3f5630f6caff267b11f71f750e41d4181b021bf2';
 function addDict(raw){for(const l of String(raw||'').split('\n')){const i=l.lastIndexOf('|');if(i<1)continue;const a=l.slice(0,i).trim(),b=l.slice(i+1);if(a[0]==='~'){try{PAT.push([new RegExp(a.slice(1)),b])}catch(e){console.warn('i18n',a)}}else EN.set(a,b.trim())}}
 function loadDicts(){for(const[f,g]of[['en.js','LAPID_EN'],['en-web.js','LAPID_EN_WEB']]){const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/gh/eyemanee/lapid@'+I18N_REF+'/i18n/'+f;s.onload=()=>{addDict(window[g]);trNode(document.body)};document.head.append(s)}}
 window.LapidTr=s=>(lang()==='en'&&tr(String(s)))||s;
@@ -4191,6 +4191,62 @@ const _acc=USER_SEC.account.r;USER_SEC.account.r=async(...a)=>(await _acc(...a))
 const _prv=USER_SEC.privacy&&USER_SEC.privacy.r;if(_prv)USER_SEC.privacy.r=async(...a)=>(await _prv(...a))+links();
 const card=document.querySelector('#auth .card');if(card)card.insertAdjacentHTML('beforeend',`<p class="sub rpLegal">En créant un compte, tu acceptes les <a href="${legal('#terms')}" target="_blank" rel="noopener">conditions</a> et la <a href="${legal('#privacy')}" target="_blank" rel="noopener">politique de confidentialité</a>.</p>`);
 console.info('[lapid public] chargé');
+})();
+</script>
+<style id=lapidMissions>
+.mkH{margin:20px 0 0}.mkV{margin-top:12px;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000}.mkV video,.mkV iframe{display:block;width:100%;height:100%;border:0}.mkN{font-variant-numeric:tabular-nums;white-space:nowrap}
+</style>
+<script>
+/* ===== Missions : vidéos, liens et défis récompensés en orbes. Le temps et les gains sont calculés par la base de données. ===== */
+(()=>{'use strict';
+if(typeof S==='undefined'||typeof sb==='undefined')return;
+const M={list:null,uid:null,t:0,busy:false,away:{},run:null};
+const YTR=/^https:[/][/](?:www[.]|m[.])?(?:youtube[.]com[/](?:watch[?](?:[^#]*&)?v=|shorts[/]|embed[/]|live[/])|youtu[.]be[/])([A-Za-z0-9_-]{11})/,FILE=/[.](?:mp4|webm)(?:[?#]|$)/i;
+const onPage=()=>S.view==='quests'&&!S.cur,find=id=>(M.list||[]).find(m=>m.id===id);
+async function load(){if(M.busy||!S.user)return;M.busy=true;const u=S.user.id;let r;try{r=await sb.rpc('lapid_mission_list')}finally{M.busy=false}if(!S.user||S.user.id!==u)return;if(r.error)return console.warn('[missions]',r.error.message);
+  if(M.uid!==u){M.away={};M.run=null}M.uid=u;M.t=Date.now();M.list=r.data||[];if(onPage())renderPage()}
+/* lien : on compte le temps passé hors de Lapid, en plus du chronomètre du serveur */
+const prog=m=>m.kind!=='link'?m.progress:m.id in M.away?Math.min(m.target,Math.floor(M.away[m.id]/1000)):m.progress>=m.target?m.target:0;
+const done=m=>m.progress>=m.target&&prog(m)>=m.target;
+function card(m){const n=prog(m),u=m.kind==='messages'?'':' s',b=m.claimed?`<span class='sub'>Récupérée ✓</span>`:done(m)?`<button class='btn sm' data-act='mkClaim' data-id='${esc(m.id)}'>Récupérer</button>`:m.kind==='video'?`<button class='btn sm' data-act='mkWatch' data-id='${esc(m.id)}'>Regarder</button>`:m.kind==='link'?`<button class='btn sm' data-act='mkOpen' data-id='${esc(m.id)}'>Ouvrir</button>`:'';
+  return `<div class='quest${m.claimed?' done':''}'><div style='flex:1;min-width:0'><b>${esc(m.name)}</b> <span class='orbs' style='font-size:13px'>${ic('orb',13)}${m.reward}</span>${m.daily?` <span class='chip'>Revient chaque jour</span>`:''}<div class='sub'><span>${esc(m.desc)}</span>${m.ends_at?`<span>${LX(' · se termine le ',' · ends ')}${new Date(m.ends_at).toLocaleString(LOC(),{dateStyle:'short',timeStyle:'short'})}</span>`:''}</div><div class='row' style='gap:10px;margin-top:8px'><div class='meter'><i style='width:${Math.round((m.claimed?1:n/m.target)*100)}%'></i></div><span class='sub mkN'>${m.claimed?m.target:n}/${m.target}${u}</span></div></div>${b}</div>`}
+const _qh=questsHTML;questsHTML=function(){const h=_qh.apply(this,arguments);if(!S.wallet||!S.user)return h;const mine=M.uid===S.user.id;if(!mine||!M.list||Date.now()-M.t>60000)load().catch(()=>{});if(!mine||!M.list||!M.list.length)return h;
+  const s=`<h3 class='mkH'>Missions</h3><p class='sub'>Vidéos, liens et défis à faire pour gagner des orbes.</p>${M.list.map(card).join('')}<h3 class='mkH'>Quêtes</h3>`,i=h.indexOf('</section>');return i<0?s+h:h.slice(0,i+10)+s+h.slice(i+10)};
+async function claim(id){const{data,error}=await sb.rpc('lapid_mission_claim',{p_id:id});delete M.away[id];if(error){toast(error.message,'bad');load();return false}toast(LX('+'+data+' orbes ✨','+'+data+' orbs ✨'));SND.join();await Promise.all([loadWallet(),load()]);renderTop();if(onPage())renderPage();return true}
+/* --- liens --- */
+function openLink(id){const m=find(id);if(!m||!isHttp(m.url))return;if(!(id in M.away)){M.away={[id]:0};sb.rpc('lapid_mission_start',{p_id:id}).then(({error})=>{if(error){delete M.away[id];M.run=null;toast(error.message,'bad')}})}
+  M.run={id,t0:0};toast(LX(`Reste ${m.target} s sur la page, puis reviens ici`,`Stay on the page for ${m.target}s, then come back here`));window.open(m.url,'_blank','noopener,noreferrer')}
+function out(){if(M.run&&!M.run.t0)M.run.t0=Date.now()}
+function back(){const r=M.run;if(!r||!r.t0||document.hidden)return;M.run=null;M.away[r.id]=(M.away[r.id]||0)+Date.now()-r.t0;const m=find(r.id);if(!m)return;const left=m.target-prog(m);if(left>0)toast(LX(`Encore ${left} s : rouvre le lien pour continuer`,`${left}s left: open the link again to continue`));else setTimeout(()=>load().catch(()=>{}),900);if(onPage())renderPage()}
+window.addEventListener('blur',out);window.addEventListener('focus',back);document.addEventListener('visibilitychange',()=>document.hidden?out():back());
+/* --- vidéos --- */
+let api=null;const ytApi=()=>api||(api=new Promise((ok,no)=>{if(window.YT&&window.YT.Player)return ok(window.YT);window.onYouTubeIframeAPIReady=()=>ok(window.YT);const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>{api=null;no(new Error('YouTube'))};document.head.append(s)}));
+function watch(id){const m=find(id);if(!m)return;const yt=YTR.exec(m.url);
+  const el=modal(`<h2>${esc(m.name)}</h2><p class='sub'>Le temps ne compte que pendant la lecture.</p><div class='mkV'><div></div></div><div class='row' style='gap:10px;margin-top:12px'><div class='meter'><i></i></div><span class='sub mkN'></span></div><div class='row end'><button class='btn sec' data-x>Fermer</button><button class='btn' data-ok disabled>Récupérer</button></div>`,true);
+  const box=$('.mkV',el),ok=$('[data-ok]',el),bad=()=>toast('Cette vidéo ne peut pas être lue ici','bad');let n=m.progress,k=0,first=true,sending=false,over=false,pl=null,playing=()=>false;
+  const paint=()=>{const s=over?m.target:Math.max(0,Math.min(n+k,m.target-1));$('.meter i',el).style.width=s/m.target*100+'%';$('.mkN',el).textContent=s+'/'+m.target+' s'};
+  const finish=()=>{over=true;ok.disabled=false;paint()};
+  $('[data-x]',el).onclick=closeModal;ok.onclick=async()=>{ok.disabled=true;if(await claim(id)&&el.isConnected)closeModal()};
+  if(yt)ytApi().then(Y=>{if(!el.isConnected)return;pl=new Y.Player(box.firstElementChild,{host:'https://www.youtube-nocookie.com',videoId:yt[1],width:'100%',height:'100%',playerVars:{autoplay:1,playsinline:1,rel:0,loop:1,playlist:yt[1]},events:{onError:bad}});playing=()=>{try{return pl.getPlayerState()===1}catch(e){return false}}}).catch(bad);
+  else{const v=document.createElement('video');v.controls=v.loop=v.autoplay=v.playsInline=true;v.onerror=bad;v.src=safeUrl(m.url);box.replaceChildren(v);playing=()=>!v.paused&&v.readyState>2}
+  if(n>=m.target)finish();else paint();
+  const timer=setInterval(async()=>{if(!el.isConnected){clearInterval(timer);if(pl)try{pl.destroy()}catch(e){}return load().catch(()=>{})}if(over||sending)return;const on=!document.hidden&&playing();
+    if(!on){if(first||!k){first=true;k=0;return}}else if(!first){k++;paint();if(k<5&&n+k<m.target)return}
+    sending=true;let r;try{r=await sb.rpc('lapid_mission_beat',{p_id:id,p_restart:first})}catch(e){r={error:e}}sending=false;if(!el.isConnected)return;if(r.error){over=true;toast(r.error.message,'bad');return closeModal()}first=!on;n=r.data;k=0;if(n>=m.target){finish();toast('Mission terminée')}else paint()},1000)}
+Object.assign(ACT,{mkClaim:async a=>{a.disabled=true;await claim(a.dataset.id)},mkOpen:a=>openLink(a.dataset.id),mkWatch:a=>watch(a.dataset.id)});
+/* --- administration --- */
+const KINDS={video:'Regarder une vidéo',link:'Ouvrir un lien',messages:'Envoyer des messages'};let rows=[];
+const _aq=ADM_SEC.quests.r;ADM_SEC.quests.r=async(...a)=>{const{data,error}=await sb.from('lapid_missions').select('*').order('sort').order('created_at');if(error)throw error;rows=data||[];const now=Date.now();
+  return `<div class='row' style='margin-bottom:8px'><h2 class='sTitle' style='flex:1;margin:0'>Missions</h2><button class='btn' data-sa='mkNew'>Nouvelle mission</button></div>`+(rows.map(m=>{const off=!m.active||(m.ends_at&&new Date(m.ends_at)<now);return `<div class='aRow${off?' off':''}'><div style='flex:1;min-width:0'><b>${esc(m.name)}</b>${off?`<span class='chip'>Désactivée</span>`:`<span class='chip on'>Active</span>`}<div class='sub'>${esc(m.description)}</div><div class='sub' style='margin-top:4px'><span>${KINDS[m.kind]}</span><span> · ${m.target}${m.kind==='messages'?'':' s'} · </span><span class='orbs'>${ic('orb',12)}${m.reward}</span>${m.daily?`<span> · </span><span>Chaque jour</span>`:''}</div>${m.url?`<div class='sub' style='overflow-wrap:anywhere'>${esc(m.url)}</div>`:''}</div><button class='sBtn' data-sa='mkEdit' data-id='${esc(m.id)}'>Modifier</button><button class='ib red' data-sa='mkDel' data-id='${esc(m.id)}' title='Supprimer'>${ic('x',18)}</button></div>`}).join('')||`<p class='empty'>Aucune mission. Ajoute une vidéo ou un lien.</p>`)+`<div class='shr'></div>`+await _aq(...a)};
+function form(q){const isNew=!q;q=q||{kind:'video',name:'',description:'',url:'',target:30,reward:15,daily:true,active:true,ends_at:null,sort:(rows.length+1)*10};
+  const m=modal(`<h2>${isNew?'Nouvelle mission':'Modifier la mission'}</h2><label class='f' for='mkK'>Type</label><select class='in' id='mkK'>${Object.entries(KINDS).map(([k,l])=>`<option value='${k}'>${l}</option>`).join('')}</select><label class='f' for='mkNm'>Nom</label><input class='in' id='mkNm' maxlength='60'><label class='f' for='mkD'>Description</label><input class='in' id='mkD' maxlength='200'><div id='mkUW'><label class='f' for='mkU'>Lien (https://…)</label><input class='in' id='mkU' type='url' maxlength='500'><p class='sub' id='mkY'>YouTube interdit de récompenser les vues : préfère un fichier .mp4 ou .webm.</p></div><div class='g2'><div><label class='f' for='mkT' id='mkTL'></label><input class='in' type='number' min='1' max='3600' id='mkT'></div><div><label class='f' for='mkR'>Récompense (orbes)</label><input class='in' type='number' min='0' max='10000' id='mkR'></div></div><label class='f' for='mkE'>Date de fin (optionnelle)</label><input class='in' type='datetime-local' id='mkE'><label class='tgl'><span><span>Chaque jour</span><br><span class='sub'>Décochée : la mission ne se fait qu'une seule fois.</span></span><input type='checkbox' id='mkJ'><i></i></label><label class='tgl'><span><span>Active</span><br><span class='sub'>Visible par tout le monde.</span></span><input type='checkbox' id='mkA'><i></i></label><div class='row end'><button class='btn sec' data-x>Annuler</button><button class='btn' data-ok>Enregistrer</button></div>`);
+  const v=i=>$('#'+i,m);v('mkK').value=q.kind;v('mkNm').value=q.name;v('mkD').value=q.description||'';v('mkU').value=q.url||'';v('mkT').value=q.target;v('mkR').value=q.reward;v('mkE').value=q.ends_at?toLocalInput(q.ends_at):'';v('mkJ').checked=q.daily;v('mkA').checked=q.active;
+  const sync=()=>{const k=v('mkK').value;v('mkUW').style.display=k==='messages'?'none':'';v('mkY').style.display=k==='video'?'':'none';v('mkTL').textContent=k==='messages'?'Nombre de messages':'Durée (secondes)'};v('mkK').onchange=sync;sync();v('mkNm').focus();
+  $('[data-x]',m).onclick=closeModal;$('[data-ok]',m).onclick=async e=>{const kind=v('mkK').value,url=v('mkU').value.trim(),end=v('mkE').value,row={kind,name:v('mkNm').value.trim(),description:v('mkD').value.trim(),url:kind==='messages'?null:url,target:parseInt(v('mkT').value,10),reward:parseInt(v('mkR').value,10),daily:v('mkJ').checked,active:v('mkA').checked,ends_at:end?new Date(end).toISOString():null,sort:q.sort};
+    if(!row.name)return toast('Donne un nom à la quête','bad');if(kind!=='messages'&&!url.startsWith('https://'))return toast('Le lien doit commencer par https://','bad');if(kind==='video'&&!YTR.test(url)&&!FILE.test(url))return toast('La vidéo doit être un lien YouTube ou un fichier .mp4 ou .webm','bad');if(!(row.target>=1))return toast('La valeur à atteindre doit être au moins 1','bad');if(row.target>3600)return toast('La durée maximale est de 3600','bad');if(!(row.reward>=0&&row.reward<=10000))return toast('Récompense invalide','bad');
+    const b=e.currentTarget;b.disabled=true;const r=isNew?await sb.from('lapid_missions').insert(row):await sb.from('lapid_missions').update(row).eq('id',q.id);b.disabled=false;if(r.error)return toast(r.error.message,'bad');closeModal();toast('Mission enregistrée');refreshSec();load()}}
+Object.assign(SA,{mkNew:()=>form(),mkEdit:b=>form(rows.find(m=>m.id===b.dataset.id)),mkDel:async b=>{const m=rows.find(x=>x.id===b.dataset.id);if(!m||!await confirmBox('Supprimer la mission','Les orbes déjà gagnées restent acquises.','Supprimer'))return;const{error}=await sb.from('lapid_missions').delete().eq('id',m.id);if(error)return toast(error.message,'bad');refreshSec();load()}});
+console.info('[lapid missions] chargé');
 })();
 </script>
 </body>
