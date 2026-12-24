@@ -238,7 +238,8 @@ const css=document.createElement('style');css.id='lapidPlus';css.textContent=`
 #ctx{max-height:calc(100vh - 16px);overflow-y:auto}
 @media (max-width:768px){.lfDesk,.lfRq,#composer [data-act=lfMic]{display:none!important}#lfReply,#lfRec{margin:0 10px 6px}}
 @media (prefers-reduced-motion:reduce){.lfDot,.lfFlash{animation:none}.lfFlash{background:color-mix(in srgb,var(--acc) 22%,transparent)}}`;
-document.head.append(css);
+css.textContent+=`
+.main.drag::after{content:'${L('Dépose ton fichier ici','Drop your file here')}'}`;document.body.append(css);
 const comp=$('#composer'),ta=$('#input'),box=$('#messages');
 comp.insertAdjacentHTML('afterbegin',`<button type='button' class='ib' data-act='lfPlus' title='${L('Ajouter','Add')}'>${ic('plus')}</button>`);
 const sb2=comp.querySelector('button[type=submit]');if(sb2)sb2.insertAdjacentHTML('beforebegin',`<button type='button' class='ib' data-act='lfMic' title='${L('Message vocal','Voice message')}'>${ic('mic')}</button>`);
