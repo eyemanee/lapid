@@ -387,6 +387,7 @@ private fun ServerMenu(s: Server, can: Boolean, create: () -> Unit, close: () ->
         Spacer(Modifier.height(12.dp))
         MenuRow(Icons.Rounded.ContentCopy, "Copier le code d'invitation : ${s.invite}") { clip.setText(AnnotatedString(s.invite)); Lapid.say("Code copié"); close() }
  if (can) MenuRow(Icons.Rounded.Add, "Créer un salon") { close(); create() }
+        ServerExtras(s, close)
         if (s.owner != Api.uid) MenuRow(Icons.AutoMirrored.Rounded.Logout, if (sure) "Confirmer : quitter le serveur" else "Quitter le serveur", true) {
      if (!sure) sure = true else Lapid.act({ Nav.server = null; close() }) { Lapid.leaveServer(s.id) }
         }
