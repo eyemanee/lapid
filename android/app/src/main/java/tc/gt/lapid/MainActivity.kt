@@ -159,9 +159,10 @@ private fun Root(overLock: (Boolean) -> Unit) {
     Box(Modifier.fillMaxSize().background(C.base)) {
         when {
      Api.session == null -> LoginScreen()
-     !Lapid.started -> LoadingScreen()
-     else -> App()
+     Lapid.started -> App()
+     else -> {}
         }
+        AnimatedVisibility(Api.session != null && !Lapid.started, enter = fadeIn(tween(0)), exit = fadeOut(tween(280))) { LoadingScreen() }
         LaunchedEffect(Rtc.active) {
      if (!Rtc.active) {
          Nav.call = false
@@ -213,6 +214,7 @@ private fun App() {
         if (!E2E.ready) Nav.unlock = true
     }
     Tabs()
+    SearchHost()
     val c = Lapid.chat
     var last by remember { mutableStateOf(c) }
     if (c != null) last = c

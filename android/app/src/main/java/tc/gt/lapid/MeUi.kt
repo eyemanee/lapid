@@ -160,7 +160,7 @@ fun MeScreen() {
          }
      }
         }
- Sub("Lapid pour Android ${BuildConfig.VERSION_NAME} · ${Api.session?.email ?: ""}", Modifier.padding(vertical = 12.dp))
+ Sub("Lapid pour Android ${BuildConfig.VERSION_NAME} · ${Api.session?.email ?: ""}", Modifier.padding(top = 12.dp, bottom = barSpace()))
     }
     if (edit) EditProfile { edit = false }
 }
@@ -229,7 +229,8 @@ fun ShopScreen() {
      Btn("Quêtes", Modifier.weight(1f), if (quests) "main" else "soft") { quests = true }
      Btn("Boutique", Modifier.weight(1f), if (quests) "soft" else "main") { quests = false }
         }
-        if (w == null) Spinner() else if (quests) Quests(w) else Items(w)
+        if (w == null || (!quests && Lapid.shop.isEmpty())) CardsSkeleton(quests) else if (quests) Quests(w) else Items(w)
+        Spacer(Modifier.height(barSpace()))
     }
 }
 

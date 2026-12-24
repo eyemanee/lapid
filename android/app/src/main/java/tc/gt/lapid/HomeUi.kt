@@ -4,7 +4,9 @@ package tc.gt.lapid
 
 import android.Manifest
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -24,15 +26,11 @@ import androidx.compose.material.icons.rounded.CallEnd
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MicOff
-import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PersonAdd
-import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material.icons.rounded.Tag
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,14 +43,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
 
 // ---------- connexion ----------
 
@@ -112,12 +114,15 @@ fun LoginScreen() {
 
 @Composable
 fun LoadingScreen() {
+    if (Lapid.error == null) {
+        HomeSkeleton()
+        return
+    }
     Column(Modifier.fillMaxSize().background(C.base).padding(30.dp), Arrangement.Center, Alignment.CenterHorizontally) {
         Logo(88.dp)
         Spacer(Modifier.height(28.dp))
  val e = Lapid.error
-        if (e == null) Dots(C.flame, 9.dp)
-        else {
+        if (e != null) {
      Sub(e)
      Spacer(Modifier.height(16.dp))
      Btn("Réessayer") { Lapid.start() }
@@ -157,43 +162,31 @@ fun UnlockSheet(close: () -> Unit) {
 @Composable
 fun Tabs() {
     BackHandler(Nav.tab != Tab.HOME || Nav.server != null) { if (Nav.tab != Tab.HOME) Nav.tab = Tab.HOME else Nav.server = null }
-    Column(Modifier.fillMaxSize().background(C.panel)) {
-        Box(Modifier.weight(1f)) {
-     when (Nav.tab) {
+    val haze = remember { HazeState() }
+    val step = with(LocalDensity.current) { 24.dp.toPx() }
+    val watch = remember(step) { BarScroll(step) }
+    LaunchedEffect(Nav.tab, Nav.server) { Bar.small = false }
+    Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().hazeSource(haze).background(C.panel).nestedScroll(watch)) {
+            Crossfade(Nav.tab, animationSpec = tween(200), label = "onglet") { tab -> when (tab) {
          Tab.HOME -> Home()
   Tab.FRIENDS -> Friends()
   Tab.SHOP -> ShopScreen()
   Tab.ME -> MeScreen()
-            }
+            } }
         }
+        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(barSpace() + 20.dp).background(Brush.verticalGradient(listOf(Color.Transparent, C.base.copy(alpha = 0.8f)))))
+        Column(Modifier.align(Alignment.BottomCenter)) {
  if (Rtc.active) CallBar()
- Row(Modifier.fillMaxWidth().background(C.base).navigationBarsPadding().padding(vertical = 6.dp), Arrangement.SpaceEvenly) {
-     TabBtn(Tab.HOME, Icons.AutoMirrored.Rounded.Chat, "Discussions", Lapid.unread.values.sum())
-            TabBtn(Tab.FRIENDS, Icons.Rounded.Group, "Amis", Lapid.incoming.size)
-     TabBtn(Tab.SHOP, Icons.Rounded.Storefront, "Boutique", if (Lapid.daily?.optBoolean("available") == true) 1 else 0)
-            TabBtn(Tab.ME, Icons.Rounded.Person, "Toi", 0)
- }
-    }
-}
-
-@Composable
-private fun RowScope.TabBtn(t: Tab, icon: ImageVector, label: String, n: Int) {
-    val on = Nav.tab == t
-    Column(Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).clickable { Nav.tab = t }.padding(vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
- Box {
-     Box(Modifier.clip(CircleShape).then(if (on) Modifier.background(C.brand) else Modifier).padding(horizontal = 18.dp, vertical = 4.dp)) {
-         Icon(icon, label, Modifier.size(24.dp), tint = if (on) Color.White else C.mut)
-     }
-            Count(n, Modifier.align(Alignment.TopEnd))
+            BottomBar(haze)
         }
-        Text(label, Modifier.padding(top = 2.dp), fontSize = 12.sp, lineHeight = 16.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, color = if (on) C.text else C.mut)
     }
 }
 
 @Composable
 private fun CallBar() {
     val v = Rtc.voice
-    Row(Modifier.fillMaxWidth().background(Color(0xFF14291B)).clickable { Nav.call = true }.padding(start = 16.dp, end = 6.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.padding(16.dp, 0.dp, 16.dp, 10.dp).fillMaxWidth().clip(CircleShape).background(Color(0xFF14291B)).clickable { Nav.call = true }.padding(start = 16.dp, end = 6.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
  Icon(if (v != null) Icons.AutoMirrored.Rounded.VolumeUp else Icons.Rounded.Call, null, Modifier.size(20.dp), tint = C.ok)
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
      Text(if (v != null) "Voix connectée" else if (Rtc.phase == Rtc.Phase.ON) "Appel en cours" else "Connexion…", color = Color(0xFF6FD58D), fontWeight = FontWeight.Bold, fontSize = 14.sp)
@@ -213,7 +206,7 @@ private fun Home() {
     Row(Modifier.fillMaxSize().background(C.base)) {
         LazyColumn(
      Modifier.width(72.dp).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp),
-     contentPadding = WindowInsets.statusBars.asPaddingValues().let { PaddingValues(top = it.calculateTopPadding() + 10.dp, bottom = 12.dp) },
+     contentPadding = WindowInsets.statusBars.asPaddingValues().let { PaddingValues(top = it.calculateTopPadding() + 10.dp, bottom = barSpace()) },
         ) {
             item {
   RailItem(sel == null, Lapid.dms.sumOf { Lapid.unread[it.id] ?: 0 }, { Nav.server = null }) { r ->
@@ -248,7 +241,7 @@ private fun RailItem(on: Boolean, n: Int, click: () -> Unit, content: @Composabl
 @Composable
 private fun DmList() {
     val (req, list) = Lapid.dms.partition { Lapid.isRequest(it) }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = WindowInsets.statusBars.asPaddingValues().let { PaddingValues(10.dp, it.calculateTopPadding() + 14.dp, 10.dp, 16.dp) }) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = WindowInsets.statusBars.asPaddingValues().let { PaddingValues(10.dp, it.calculateTopPadding() + 14.dp, 10.dp, barSpace()) }) {
         item { H("Messages", 30, Modifier.padding(start = 6.dp, bottom = 14.dp)) }
         if (!E2E.ready) item {
      Row(Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(RoundedCornerShape(16.dp)).background(C.soft).clickable { Nav.unlock = true }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -306,7 +299,7 @@ private fun ServerPanel(s: Server) {
      can = false
         }
     }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = WindowInsets.statusBars.asPaddingValues().let { PaddingValues(8.dp, it.calculateTopPadding() + 8.dp, 8.dp, 16.dp) }) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = WindowInsets.statusBars.asPaddingValues().let { PaddingValues(8.dp, it.calculateTopPadding() + 8.dp, 8.dp, barSpace()) }) {
         item {
      Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { menu = true }.padding(8.dp, 10.dp), verticalAlignment = Alignment.CenterVertically) {
   H(s.name, 24, Modifier.weight(1f), max = 2)
@@ -381,7 +374,7 @@ private fun ServerMenu(s: Server, can: Boolean, create: () -> Unit, close: () ->
      Pic(s.icon, s.name, 56.dp, radius = 18.dp)
      Column(Modifier.padding(start = 14.dp)) {
   H(s.name, 24, max = 2)
-         Sub(members?.let { "${it.size} membre${if (it.size > 1) "s" else ""}" } ?: "Chargement…")
+         members?.let { Sub("${it.size} membre${if (it.size > 1) "s" else ""}") } ?: Bone(Modifier.padding(top = 5.dp).size(90.dp, 12.dp))
      }
         }
         Spacer(Modifier.height(12.dp))
@@ -392,6 +385,7 @@ private fun ServerMenu(s: Server, can: Boolean, create: () -> Unit, close: () ->
      if (!sure) sure = true else Lapid.act({ Nav.server = null; close() }) { Lapid.leaveServer(s.id) }
         }
         Section("Membres")
+        if (members == null) Spinner()
         members?.sortedBy { presenceOf(it) == null }?.forEach { u ->
      Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { close(); Nav.profile = u }.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
   Avatar(u, 38.dp, true)
@@ -463,7 +457,7 @@ private fun Friends() {
     val all = Lapid.friends.toList()
     val ok = all.filter { it.status == "accepted" }.sortedBy { presenceOf(it.other) == null }
     val out = all.filter { it.status == "pending" && it.requester == me }
-    LazyColumn(Modifier.fillMaxSize().background(C.panel), contentPadding = WindowInsets.statusBars.asPaddingValues().let { PaddingValues(16.dp, it.calculateTopPadding() + 14.dp, 16.dp, 16.dp) }) {
+    LazyColumn(Modifier.fillMaxSize().background(C.panel), contentPadding = WindowInsets.statusBars.asPaddingValues().let { PaddingValues(16.dp, it.calculateTopPadding() + 14.dp, 16.dp, barSpace()) }) {
         item { H("Amis", 32) }
         item {
      Row(Modifier.padding(vertical = 14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
@@ -505,6 +499,3 @@ private fun FriendRow(uid: String, actions: @Composable RowScope.() -> Unit) {
         actions()
     }
 }
-
-@Composable
-fun Spinner() = Box(Modifier.fillMaxWidth().padding(30.dp), Alignment.Center) { CircularProgressIndicator(Modifier.size(28.dp), C.flame, 3.dp) }

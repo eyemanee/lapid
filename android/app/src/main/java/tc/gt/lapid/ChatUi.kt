@@ -49,7 +49,6 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Poll
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Tag
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
@@ -208,7 +207,7 @@ fun ChatScreen(c: Chat) {
                     }
                 }
                 if (!c.loading && !c.more) item("intro") { Intro(c) }
-                if (c.loading) item("load") { Box(Modifier.fillMaxWidth().padding(24.dp), Alignment.Center) { CircularProgressIndicator(Modifier.size(28.dp), C.flame, 3.dp) } }
+                if (c.loading) item("load") { ChatSkeleton(c.msgs.isNotEmpty()) }
             }
         }
         TypingLine(c)
@@ -354,20 +353,28 @@ private fun Body(c: Chat, m: Msg, onImage: (String) -> Unit) {
 }
 
 @Composable
-private fun Photo(url: String, onImage: (String) -> Unit) = AsyncImage(
-    url, "Image", Modifier.widthIn(max = 280.dp).heightIn(min = 60.dp, max = 340.dp).clip(RoundedCornerShape(16.dp)).background(C.raised).clickable { onImage(url) },
-    contentScale = ContentScale.Fit,
-)
+private fun Photo(url: String, onImage: (String) -> Unit) {
+    var done by remember(url) { mutableStateOf(false) }
+    Box(Modifier.clip(RoundedCornerShape(16.dp)).background(C.raised).clickable { onImage(url) }) {
+        AsyncImage(
+            url, "Image", Modifier.widthIn(max = 280.dp).heightIn(min = 60.dp, max = 340.dp),
+            onSuccess = { done = true }, onError = { done = true }, contentScale = ContentScale.Fit,
+        )
+        if (!done) Bone(Modifier.size(240.dp, 180.dp), RoundedCornerShape(16.dp))
+    }
+}
 
 @Composable
 private fun Video(id: String) {
+    var done by remember(id) { mutableStateOf(false) }
     val ctx = LocalContext.current
     Box(
         Modifier.widthIn(max = 300.dp).fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(16.dp)).background(C.raised)
             .clickable { try { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/watch?v=$id"))) } catch (e: Exception) { Lapid.say("Aucune app pour ouvrir ce lien") } },
         Alignment.Center,
     ) {
-        AsyncImage("https://i.ytimg.com/vi/$id/hqdefault.jpg", "Vidéo YouTube", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        if (!done) Bone(Modifier.fillMaxSize(), RoundedCornerShape(16.dp))
+        AsyncImage("https://i.ytimg.com/vi/$id/hqdefault.jpg", "Vidéo YouTube", Modifier.fillMaxSize(), onSuccess = { done = true }, onError = { done = true }, contentScale = ContentScale.Crop)
         Box(Modifier.size(54.dp).clip(CircleShape).background(C.brand), Alignment.Center) { Icon(Icons.Rounded.PlayArrow, null, Modifier.size(32.dp), tint = Color.White) }
     }
 }
@@ -426,7 +433,7 @@ private fun FileCard(f: FileRef) {
             Text(f.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Sub(size(f.size))
         }
-        if (busy) CircularProgressIndicator(Modifier.size(24.dp), C.flame, 3.dp)
+        if (busy) Bone(Modifier.padding(8.dp).size(28.dp))
         else IconBtn(Icons.Rounded.Download, "Télécharger", tint = C.text) { busy = true; Lapid.act { try { saveFile(f) } finally { busy = false } } }
     }
 }
@@ -465,10 +472,11 @@ private fun Voice(f: FileRef) {
                 }
             }
         }, Alignment.Center) {
-            if (busy) CircularProgressIndicator(Modifier.size(22.dp), Color.White, 2.dp)
+            if (busy) Icon(Icons.Rounded.PlayArrow, "Chargement", Modifier.size(26.dp), tint = Color(0x80FFFFFF))
             else Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, "Lecture", Modifier.size(26.dp), tint = Color.White)
         }
         Box(Modifier.weight(1f).padding(horizontal = 12.dp).height(5.dp).clip(CircleShape).background(C.high)) {
+            if (busy) Bone(Modifier.fillMaxSize())
             Box(Modifier.fillMaxHeight().fillMaxWidth(if (total > 0) (at / total.toFloat()).coerceIn(0f, 1f) else 0f).background(C.brand))
         }
         Text(clock((if (at > 0) at else total) / 1000), Modifier.padding(end = 10.dp), color = C.mut, fontSize = 13.sp)

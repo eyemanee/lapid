@@ -105,6 +105,7 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("io.coil-kt:coil-compose:2.7.0")
+    implementation("dev.chrisbanes.haze:haze:1.2.2")
     implementation("io.coil-kt:coil-gif:2.7.0")
     implementation("io.getstream:stream-webrtc-android:1.3.10")
     implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
