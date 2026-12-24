@@ -3149,7 +3149,7 @@ const T0=Date.now(),spoken=new Set();
 function ttsCheck(){if(!('speechSynthesis' in window))return;const ch=curCh();if(!ch)return;try{if(typeof myStatus==='function'&&myStatus()==='dnd')return}catch(e){}
   for(const m of S.msgs){if(!m||spoken.has(m.id)||m._pending||typeof m.content!=='string'||!/^\/tts\s/i.test(m.content))continue;spoken.add(m.id);const at=new Date(m.created_at).getTime();
     if(at<T0||Date.now()-at>60000||(S.blocks&&S.blocks.has(m.user_id))||!has(cp(ch,m.user_id),P.TTS))continue;
-    const u=new SpeechSynthesisUtterance((nickOf(ch.server_id,m.user_id)||dname(prof(m.user_id)))+' a dit : '+m.content.replace(/^\/tts\s+/i,'').slice(0,300));u.lang=document.documentElement.lang==='en'?'en-US':'fr-FR';speechSynthesis.speak(u)}}
+    const u=new SpeechSynthesisUtterance((nickOf(ch.server_id,m.user_id)||dname(prof(m.user_id)))+LX(' a dit : ',' said: ')+m.content.replace(/^\/tts\s+/i,'').slice(0,300));u.lang=document.documentElement.lang==='en'?'en-US':'fr-FR';speechSynthesis.speak(u)}}
 const _renderMsgs=renderMsgs;
 renderMsgs=function(){const r=_renderMsgs.apply(this,arguments);try{decorateMsgs();ttsCheck()}catch(e){console.warn('[lapid rôles] messages',e)}return r};
 const _msgMenu=msgMenu;
