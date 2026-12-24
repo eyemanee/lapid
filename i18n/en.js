@@ -729,4 +729,15 @@ Type invalide|Invalid type
 ~^Un salon s'appelle déjà « (.+) » dans ce serveur$|This server already has a channel called “$1”
 Utilisateur invalide|Invalid user
 Vous êtes déjà amis|You are already friends
+~^([0-9]+) messages · ([0-9]+) orbes$|$1 messages · $2 orbs
+~^([0-9]+) membres · ([0-9]+) salons · ([0-9]+) messages$|$1 members · $2 channels · $3 messages
+~^Total : ([0-9]+)$|Total: $1
+~^Volume ([0-9]+) %$|Volume $1%
+non précisée|not given
+inconnu|unknown
+ce compte|this account
+désactivée|disabled
+Voir le profil|View profile
+Le texte du message restera chiffré : seul un administrateur verra ce signalement.|The message stays encrypted: only an admin will see this report.
+Impossible de supprimer tes fichiers, réessaie|Could not delete your files, try again
 `;
