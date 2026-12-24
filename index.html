@@ -2559,7 +2559,7 @@ const q=new Set();let raf=0;
 const mo=new MutationObserver(ms=>{for(const m of ms){if(m.type==='childList')m.addedNodes.forEach(n=>q.add(n));else q.add(m.target)}
   if(!raf)raf=requestAnimationFrame(()=>{raf=0;const a=[...q];q.clear();a.forEach(n=>{if(n.isConnected)trNode(n)})})});
 /* Dictionnaires partagés avec l'app Android : dossier i18n/ du dépôt. Mettre à jour I18N_REF (commit) après chaque modification. */
-const I18N_REF='2e57101301fb8bceee36ace9307a74d9b96d2449';
+const I18N_REF='b02c00f16b12b5afd6b03460f28e990e412bbd42';
 function addDict(raw){for(const l of String(raw||'').split('\n')){const i=l.lastIndexOf('|');if(i<1)continue;const a=l.slice(0,i).trim(),b=l.slice(i+1);if(a[0]==='~'){try{PAT.push([new RegExp(a.slice(1)),b])}catch(e){console.warn('i18n',a)}}else EN.set(a,b.trim())}}
 function loadDicts(){for(const[f,g]of[['en.js','LAPID_EN'],['en-web.js','LAPID_EN_WEB']]){const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/gh/eyemanee/lapid@'+I18N_REF+'/i18n/'+f;s.onload=()=>{addDict(window[g]);trNode(document.body)};document.head.append(s)}}
 window.LapidTr=s=>(lang()==='en'&&tr(String(s)))||s;
