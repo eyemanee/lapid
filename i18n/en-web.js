@@ -497,3 +497,4 @@ Refuser la demande|Decline request
 Avatar|Avatar
 web|web
 application de bureau|desktop app
+`;
