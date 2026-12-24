@@ -112,7 +112,11 @@ object Rtc {
     val egl: EglBase by lazy { EglBase.create() }
     private val factory: PeerConnectionFactory by lazy {
         PeerConnectionFactory.initialize(PeerConnectionFactory.InitializationOptions.builder(Vault.app).createInitializationOptions())
+        val audio = org.webrtc.audio.JavaAudioDeviceModule.builder(Vault.app)
+            .setAudioRecordDataCallback { _, channels, rate, buffer -> Sounds.mix(channels, rate, buffer) }
+            .createAudioDeviceModule()
         PeerConnectionFactory.builder()
+            .setAudioDeviceModule(audio)
             .setVideoEncoderFactory(DefaultVideoEncoderFactory(egl.eglBaseContext, true, true))
             .setVideoDecoderFactory(DefaultVideoDecoderFactory(egl.eglBaseContext))
             .createPeerConnectionFactory()
@@ -235,6 +239,12 @@ object Rtc {
         ws?.send(obj("type" to type, "payload" to payload, "dst" to dst).toString())
     }
 
+    /** Identifiant d'appel, connu avant même d'être connecté au serveur : on peut donc faire sonner tout de suite. */
+    private fun peerId(): String = myPeer ?: "lapid-${Api.uid}-${Random.nextInt(100000, 999999)}".also {
+        myPeer = it
+        token = java.lang.Long.toString(Random.nextLong(1, Long.MAX_VALUE), 36)
+    }
+
     private suspend fun ensurePeer(): String {
         val o = opened
         if (ws != null && o != null && o.isCompleted && myPeer != null) return myPeer!!
@@ -245,9 +255,10 @@ object Rtc {
             }
             dial()
         }
-        val ok = withTimeoutOrNull(12_000) { opened!!.await() } ?: false
+        val d = opened!!
+        val ok = withTimeoutOrNull(12_000) { d.await() } ?: false
         if (!ok) {
-            shut()
+            if (opened === d) shut()
             throw ApiError("Serveur d'appel injoignable, réessaie")
         }
         return myPeer!!
@@ -288,7 +299,9 @@ object Rtc {
         beat?.cancel()
         val s = ws
         ws = null
+        val o = opened
         opened = null
+        o?.complete(false)
         myPeer = null
         s?.close(1000, null)
     }
@@ -385,15 +398,25 @@ object Rtc {
         CallService.sync()
         appScope.launch {
             try {
-                val peer = ensurePeer()
-                if (phase != Phase.OUT) return@launch
-                inboxTo(uid, "call", obj("peerId" to peer, "dmId" to t.id))
+                // Tout part en même temps : signal direct, notification push et connexion au serveur d'appel.
+                val peer = peerId()
+                launch { inboxTo(uid, "call", obj("peerId" to peer, "dmId" to t.id)) }
+                launch {
+                    try {
+                        ensurePeer()
+                    } catch (e: ApiError) {
+                        if (phase == Phase.OUT && other == uid) {
+                            Lapid.say(e.message)
+                            end(true)
+                        }
+                    }
+                }
                 val id = Api.rpc("lapid_ring", "p_callee" to uid, "p_dm" to t.id, "p_peer" to peer) as? String
                 invite = id
                 if (phase == Phase.NONE) ringEnd("cancelled") else if (phase != Phase.OUT) ringEnd("answered")
             } catch (e: Exception) {
                 Lapid.say(if (e is ApiError) e.message else "Appel impossible, vérifie ton réseau")
-                if (phase == Phase.OUT && myPeer == null) end(true)
+                if (phase == Phase.OUT) end(true)
             }
         }
         timeout = appScope.launch {
@@ -422,6 +445,8 @@ object Rtc {
         dmId = r.dm
         ring = r
         Notifs.incoming(r, silent)
+        // Connexion préparée pendant la sonnerie : décrocher est presque instantané.
+        appScope.launch { try { ensurePeer() } catch (e: Exception) { Log.w(TAG, "préparation de l'appel", e) } }
         timeout?.cancel()
         timeout = appScope.launch {
             delay(50_000)
@@ -483,7 +508,7 @@ object Rtc {
         }
         appScope.launch {
             try {
-                Lapid.loadProfiles(listOf(r.from))
+                launch { try { Lapid.loadProfiles(listOf(r.from)) } catch (e: Exception) { Log.w(TAG, "profil", e) } }
                 ensurePeer()
                 if (phase == Phase.LINKING) dialPeer(r.peer, r.from, "dm", obj("kind" to "dm", "uid" to Api.uid))
             } catch (e: Exception) {
