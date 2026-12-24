@@ -471,7 +471,7 @@ let AC;const ac=()=>{AC=AC||new(window.AudioContext||window.webkitAudioContext)(
 function beep(fr,dur=.12,vol=.07){if(!S.settings.sounds||myStatus()==="dnd")return;try{const a=ac();let t=a.currentTime;for(const f of fr){const o=a.createOscillator(),g=a.createGain();o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(1e-4,t+dur);o.connect(g).connect(a.destination);o.start(t);o.stop(t+dur);t+=dur*.85}}catch{}}
 const SND={msg:()=>beep([740,988]),join:()=>beep([523,784]),leave:()=>beep([784,523]),ring:()=>beep([659,880,659,880],.16,.09)};
 function askNotif(){try{if(S.settings.notifs&&"Notification" in window&&Notification.permission==="default")Notification.requestPermission()?.catch?.(()=>{})}catch{}}
-function notify(title,body,onClick){if(!S.settings.notifs||myStatus()==="dnd"||!("Notification" in window)||Notification.permission!=="granted")return;try{const n=new Notification(title,{body:String(body).slice(0,140),silent:true});n.onclick=()=>{window.focus();n.close();onClick?.()}}catch{}}
+function notify(title,body,onClick){if(!S.settings.notifs||myStatus()==="dnd"||!("Notification" in window)||Notification.permission!=="granted")return;try{const tl=window.LapidTr||(x=>x),n=new Notification(tl(title),{body:String(tl(body)).slice(0,140),silent:true});n.onclick=()=>{window.focus();n.close();onClick?.()}}catch{}}
 
 /* ================= CHIFFREMENT DE BOUT EN BOUT =================
    - Chaque compte a une paire de clés ECDH P-256. La clé privée ne quitte jamais le navigateur en clair :
@@ -2547,7 +2547,7 @@ const EN=new Map();DICT.split('\n').forEach(l=>{const i=l.indexOf('|');if(i>0)EN
 const PAT=[[/^En ligne — (\d+)$/,'Online — $1'],[/^Hors ligne — (\d+)$/,'Offline — $1'],[/^Tous — (\d+)$/,'All — $1'],[/^En attente — (\d+)$/,'Pending — $1'],[/^Bloqués — (\d+)$/,'Blocked — $1'],[/^Membres — (\d+)$/,'Members — $1'],
   [/^Bienvenue dans #(.+) ! C'est le début du salon\.$/,'Welcome to #$1! This is the start of the channel.'],[/^C'est le début de ta conversation avec (.+)\.$/,'This is the beginning of your conversation with $1.'],
   [/^Envoyer un message (?:dans|à|sur) (.+)$/,'Message $1'],[/^(\d+) membres?$/,'$1 members'],[/^(\d+) en ligne$/,'$1 online'],[/^Aujourd'hui à (.+)$/,'Today at $1'],[/^Hier à (.+)$/,'Yesterday at $1'],[/^(\d+) orbes?$/,'$1 orbs'],[/^Acheter « (.+) » pour ([0-9]+) orbes [?]$/,'Buy “$1” for $2 orbs?'],[/^Tu veux vraiment retirer (.+) de tes amis [?]$/,'Do you really want to remove $1 from your friends?'],[/^(.+) t'a mentionné dans #(.+)$/,'$1 mentioned you in #$2'],[/^(.+) t'a mentionné en message privé$/,'$1 mentioned you in a DM'],[/^Statut : (.+)$/,'Status: $1'],[/^En vocal · (.+)$/,'In voice · $1'],[/^Demandes d'ami — ([0-9]+)$/,'Friend requests — $1'],[/^Rôles — ([0-9]+)$/,'Roles — $1'],[/^Tous les amis — ([0-9]+)$/,'All friends — $1'],[/^([0-9]+) nouveau[(]x[)] message[(]s[)]$/,'$1 new message(s)'],[/^Erreur : (.+)$/,'Error: $1'],[/^Serveurs : (.+)$/,'Servers: $1'],[/^(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche) ([0-9]{1,2}) (janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre) ([0-9]{4})$/,(_,d,n,m,y)=>({lundi:'Monday',mardi:'Tuesday',mercredi:'Wednesday',jeudi:'Thursday',vendredi:'Friday',samedi:'Saturday',dimanche:'Sunday'})[d]+', '+({janvier:'January',février:'February',mars:'March',avril:'April',mai:'May',juin:'June',juillet:'July',août:'August',septembre:'September',octobre:'October',novembre:'November',décembre:'December'})[m]+' '+n+', '+y]];
-function tr(s){if(!s)return null;const k=s.replace(/\s+/g,' ').trim();if(!k||k.length>200)return null;let v=EN.get(k);
+function tr(s){if(!s)return null;const k=s.replace(/\s+/g,' ').trim();if(!k||k.length>600)return null;let v=EN.get(k);if(v==null)v=EN.get(k.replace(/’/g,"'"));
   if(v==null)for(const[re,r]of PAT)if(re.test(k)){v=k.replace(re,r);break}
   if(v==null||v===k)return null;return s.match(/^\s*/)[0]+v+s.match(/\s*$/)[0]}
 const SKIP='.body,.embeds,.rxBar,.rxPick,#typing,pre,code,textarea,script,style,.meta .name,[data-noi18n],.bio,.legacy+*',SKIPA='.body,.embeds,.rxBar,.rxPick,[data-noi18n]';
@@ -2558,7 +2558,12 @@ function trNode(root){if(lang()!=='en'||!root)return;
 const q=new Set();let raf=0;
 const mo=new MutationObserver(ms=>{for(const m of ms){if(m.type==='childList')m.addedNodes.forEach(n=>q.add(n));else q.add(m.target)}
   if(!raf)raf=requestAnimationFrame(()=>{raf=0;const a=[...q];q.clear();a.forEach(n=>{if(n.isConnected)trNode(n)})})});
-if(lang()==='en'){document.documentElement.lang='en';trNode(document.body);mo.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['placeholder','title','aria-label']})}
+/* Dictionnaires partagés avec l'app Android : dossier i18n/ du dépôt. Mettre à jour I18N_REF (commit) après chaque modification. */
+const I18N_REF='2e57101301fb8bceee36ace9307a74d9b96d2449';
+function addDict(raw){for(const l of String(raw||'').split('\n')){const i=l.lastIndexOf('|');if(i<1)continue;const a=l.slice(0,i).trim(),b=l.slice(i+1);if(a[0]==='~'){try{PAT.push([new RegExp(a.slice(1)),b])}catch(e){console.warn('i18n',a)}}else EN.set(a,b.trim())}}
+function loadDicts(){for(const[f,g]of[['en.js','LAPID_EN'],['en-web.js','LAPID_EN_WEB']]){const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/gh/eyemanee/lapid@'+I18N_REF+'/i18n/'+f;s.onload=()=>{addDict(window[g]);trNode(document.body)};document.head.append(s)}}
+window.LapidTr=s=>(lang()==='en'&&tr(String(s)))||s;
+if(lang()==='en'){loadDicts();document.documentElement.lang='en';trNode(document.body);mo.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['placeholder','title','aria-label']})}
 function setLang(v){S.settings.lang=v==='en'?'en':'fr';saveSettings();setTimeout(()=>location.reload(),150)}
 if(typeof USER_SEC!=='undefined'&&USER_SEC.look){const _l=USER_SEC.look.r;USER_SEC.look.r=async(...a)=>{const h=await _l(...a);
   const sel=`<div data-noi18n><label class="f">Langue · Language</label><select class="in" id="v7lang" style="max-width:220px"><option value="fr"${lang()==='fr'?' selected':''}>Français</option><option value="en"${lang()==='en'?' selected':''}>English</option></select><p class="sub" style="margin-top:6px">${L('L’application se recharge pour appliquer la langue.','The app reloads to apply the language.')}</p></div><div class="shr"></div>`;
@@ -2965,7 +2970,7 @@ const errMsg=e=>(e&&(e.message||e.details||e.hint))||String(e);
 const me=()=>S.user&&S.user.id;
 const dname=p=>(p&&(p.display_name||p.username))||'Utilisateur';
 const fmtS=s=>s<60?s+' s':s<3600?Math.round(s/60)+' min':Math.round(s/3600)+' h';
-const ago=d=>{const s=(Date.now()-new Date(d))/1000;if(s<60)return'à l\'instant';if(s<3600)return'il y a '+Math.floor(s/60)+' min';if(s<86400)return'il y a '+Math.floor(s/3600)+' h';return new Date(d).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'})};
+const ago=d=>{const s=(Date.now()-new Date(d))/1000;if(s<60)return'à l\'instant';if(s<3600)return'il y a '+Math.floor(s/60)+' min';if(s<86400)return'il y a '+Math.floor(s/3600)+' h';return new Date(d).toLocaleDateString(LOC(),{day:'numeric',month:'short',year:'numeric'})};
 const I={
  shield:'M12 2 4 5v6c0 5.1 3.4 9.8 8 11 4.6-1.2 8-5.9 8-11V5l-8-3zm0 5.3a2.3 2.3 0 1 1 0 4.6 2.3 2.3 0 0 1 0-4.6zm0 6c2.1 0 3.9.9 4.4 2.3-1 1.5-2.6 2.6-4.4 3.1-1.8-.5-3.4-1.6-4.4-3.1.5-1.4 2.3-2.3 4.4-2.3z',
  person:'M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5z',
@@ -3156,7 +3161,7 @@ async function modDelete(m){if(!await confirmBox('Supprimer le message','Le mess
 
 /* ---------- zone de saisie : permission, exclusion, mode lent ---------- */
 function composerState(){const ta=q('#input'),comp=q('#composer');if(!ta)return;const ch=curCh();let msg=null;
-  if(ch){const p=cp(ch);if(!has(p,P.SEND))msg='Tu n\'as pas la permission d\'envoyer des messages dans ce salon.';else if(p!==ALL&&timedOut(ch.server_id,me())){const m=member(ch.server_id,me());msg='Tu es exclu temporairement jusqu\'à '+new Date(m.timeout_until).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+'.'}}
+  if(ch){const p=cp(ch);if(!has(p,P.SEND))msg='Tu n\'as pas la permission d\'envoyer des messages dans ce salon.';else if(p!==ALL&&timedOut(ch.server_id,me())){const m=member(ch.server_id,me());msg='Tu es exclu temporairement jusqu\'à '+new Date(m.timeout_until).toLocaleTimeString(LOC(),{hour:'2-digit',minute:'2-digit'})+'.'}}
   if(msg){if(ta.dataset.lpPh===undefined)ta.dataset.lpPh=ta.placeholder||'';ta.placeholder=msg;ta.disabled=true;comp&&comp.classList.add('lpLocked')}
   else if(ta.dataset.lpPh!==undefined){ta.placeholder=ta.dataset.lpPh;delete ta.dataset.lpPh;ta.disabled=false;comp&&comp.classList.remove('lpLocked')}
   const up=comp&&q('[data-act=upload]',comp);if(up)up.style.display=ch&&!has(cp(ch),P.ATTACH)?'none':'';
@@ -3225,6 +3230,7 @@ function memberMenu(sid,uid,x,y){const p=sp(sid),u=prof(uid),nm=nickOf(sid,uid)|
   if(!self&&has(p,P.MODERATE)&&act)items.push(timedOut(sid,uid)?{t:'Retirer l\'exclusion temporaire',f:()=>memberAct(sid,uid,'timeout',{minutes:0})}:{t:'Exclure temporairement '+nm,d:1,f:()=>timeoutModal(sid,uid)});
   if(!self&&has(p,P.KICK)&&act)items.push({t:'Expulser '+nm,d:1,f:async()=>{if(await confirmBox('Expulser '+nm,nm+' sera retiré du serveur. Il pourra revenir avec une invitation.','Expulser'))memberAct(sid,uid,'kick')}});
   if(!self&&has(p,P.BAN)&&act)items.push({t:'Bannir '+nm,d:1,f:()=>banModal(sid,uid)});
+  if(!self&&window.LapidReport)items.push({t:'Signaler',d:1,f:()=>window.LapidReport(uid)});
   items.push({t:'Copier l\'identifiant',f:()=>copy(uid)});
   showCtx(x,y,items)}
 function chanMenu(ch,x,y){const p=cp(ch),items=[];if(has(p,P.MANAGE_CH)||has(p,P.MANAGE_ROLES)){items.push({t:'Modifier le salon',f:()=>openChannelSettings(ch.id,'overview')});if(has(p,P.MANAGE_ROLES))items.push({t:'Permissions du salon',f:()=>openChannelSettings(ch.id,'perms')})}
@@ -3340,7 +3346,7 @@ function pageServer(){const s=srv(SS.sid);if(!s)return'<p class="empty">Serveur 
   case'members':return pageMembers();
   case'invites':{const link=typeof inviteLink==='function'?inviteLink(s):s.invite_code;return `<h2 class="lpH">Invitations</h2><p class="lpSub">Partage ce lien pour inviter des amis sur « ${E(s.name)} ». Les personnes bannies ne peuvent pas l'utiliser.</p><div class="lpInv"><input class="in" readonly value="${E(link)}"><button class="btn" data-lp="copyInv">Copier</button></div><p class="lpHint">Code : <code>${E(s.invite_code||'')}</code></p>`}
   case'bans':{const d=SS.cache.bans;if(!d)return'<h2 class="lpH">Bannissements</h2><p class="empty">Chargement…</p>';if(d.err)return`<h2 class="lpH">Bannissements</h2><p class="empty">${E(d.err)}</p>`;
-    return `<h2 class="lpH">Bannissements</h2><p class="lpSub">${d.length} membre${d.length>1?'s':''} banni${d.length>1?'s':''}.</p>${d.map(b=>{const u=prof(b.user_id),exp=b.expires_at&&new Date(b.expires_at);return `<div class="lpBan">${avHTML(u,'s')}<div><b>${E(dname(u))}</b><small>${E(b.reason||'Aucune raison')} · ${exp?(exp<new Date()?'expiré':'jusqu\'au '+exp.toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})):'définitif'}${b.banned_by?' · par '+E(dname(prof(b.banned_by))):''}</small></div><button class="btn sec sm" data-lp="unban" data-id="${E(b.user_id)}">Révoquer</button></div>`}).join('')||'<p class="empty">Personne n\'est banni. 🎉</p>'}`}
+    return `<h2 class="lpH">Bannissements</h2><p class="lpSub">${d.length} membre${d.length>1?'s':''} banni${d.length>1?'s':''}.</p>${d.map(b=>{const u=prof(b.user_id),exp=b.expires_at&&new Date(b.expires_at);return `<div class="lpBan">${avHTML(u,'s')}<div><b>${E(dname(u))}</b><small>${E(b.reason||'Aucune raison')} · ${exp?(exp<new Date()?'expiré':'jusqu\'au '+exp.toLocaleString(LOC(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})):'définitif'}${b.banned_by?' · par '+E(dname(prof(b.banned_by))):''}</small></div><button class="btn sec sm" data-lp="unban" data-id="${E(b.user_id)}">Révoquer</button></div>`}).join('')||'<p class="empty">Personne n\'est banni. 🎉</p>'}`}
   case'audit':return pageAudit();
   case'insights':return pageInsights();
   case'security':return `<h2 class="lpH">Chiffrement</h2><div class="lpCard"><p>🔒 Les messages de ce serveur sont chiffrés de bout en bout. La clé est transmise automatiquement aux nouveaux membres par les membres en ligne.</p>${s.owner_id===me()?'<button class="btn sec" data-lp="rekey" style="margin-top:12px">Réinitialiser la clé</button>':''}</div><p class="lpHint">Les rôles, permissions, pseudos de serveur et le journal d'audit ne sont pas chiffrés : le serveur en a besoin pour appliquer les règles.</p>`;
@@ -3381,7 +3387,7 @@ function pageRole(){const r=roleById(SS.roleId),sid=SS.sid;if(!r||!SS.draft)retu
 function pageMembers(){const sid=SS.sid,p=sp(sid),mem=(S.members[sid]||[]).slice().sort((a,b)=>topPos(sid,b.user_id)-topPos(sid,a.user_id)),s=srv(sid);
   return `<h2 class="lpH">Membres du serveur</h2><p class="lpSub">${mem.length} membre${mem.length>1?'s':''}. Clic droit sur un membre (ici ou ailleurs) pour plus d'actions.</p><div class="lpBar"><label class="lpSearch">${sv(I.search,18)}<input data-filter=".lpMemRow" placeholder="Rechercher des membres"></label></div>
   <div class="lpTblH lpMemH"><span>Nom</span><span>Membre depuis</span><span>Rôles</span><span></span></div>${mem.map(m=>{const u=prof(m.user_id),rs=userRoles(sid,m.user_id).sort((a,b)=>b.position-a.position);
-    return `<div class="lpMemRow" data-key="${E((dname(u)+' '+u.username+' '+(m.nickname||'')).toLowerCase())}" data-uid="${E(m.user_id)}">${avHTML(u,'s')}<div class="lpMN"><b data-lpname="${E(m.user_id)}">${E(m.nickname||dname(u))}</b><small>${E(u.username)}${s&&s.owner_id===m.user_id?' · 👑 propriétaire':''}${timedOut(sid,m.user_id)?' · ⏳ exclu':''}</small></div><span class="lpMD">${m.joined_at?new Date(m.joined_at).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'}):''}</span><div class="lpChipsR">${rs.map(r=>`<span class="lpChipR"><i class="lpDot" style="background:${r.color||'#99aab5'}"></i>${E(r.name)}</span>`).join('')}${has(p,P.MANAGE_ROLES)?`<button class="lpChipR lpAddR" data-lp="memRoles" data-id="${E(m.user_id)}" title="Gérer les rôles">+</button>`:''}</div><button class="lpSq" data-lp="memMenu" data-id="${E(m.user_id)}" title="Actions">${sv(I.dots,18)}</button></div>`}).join('')}`}
+    return `<div class="lpMemRow" data-key="${E((dname(u)+' '+u.username+' '+(m.nickname||'')).toLowerCase())}" data-uid="${E(m.user_id)}">${avHTML(u,'s')}<div class="lpMN"><b data-lpname="${E(m.user_id)}">${E(m.nickname||dname(u))}</b><small>${E(u.username)}${s&&s.owner_id===m.user_id?' · 👑 propriétaire':''}${timedOut(sid,m.user_id)?' · ⏳ exclu':''}</small></div><span class="lpMD">${m.joined_at?new Date(m.joined_at).toLocaleDateString(LOC(),{day:'numeric',month:'short',year:'numeric'}):''}</span><div class="lpChipsR">${rs.map(r=>`<span class="lpChipR"><i class="lpDot" style="background:${r.color||'#99aab5'}"></i>${E(r.name)}</span>`).join('')}${has(p,P.MANAGE_ROLES)?`<button class="lpChipR lpAddR" data-lp="memRoles" data-id="${E(m.user_id)}" title="Gérer les rôles">+</button>`:''}</div><button class="lpSq" data-lp="memMenu" data-id="${E(m.user_id)}" title="Actions">${sv(I.dots,18)}</button></div>`}).join('')}`}
 const AUD={channel_create:'a créé le salon',channel_delete:'a supprimé le salon',channel_update:'a modifié le salon',overwrite_update:'a modifié les permissions du salon',role_create:'a créé le rôle',role_update:'a modifié le rôle',role_delete:'a supprimé le rôle',role_reorder:'a réordonné les rôles',member_role_add:'a ajouté un rôle à',member_role_remove:'a retiré un rôle à',member_kick:'a expulsé',member_ban:'a banni',member_unban:'a révoqué le bannissement de',member_timeout:'a exclu temporairement',member_nick:'a changé le pseudo de',server_update:'a modifié le serveur',message_delete:'a supprimé un message de'};
 const AUD_IC={channel:'#️⃣',overwrite:'🔐',role:'🛡️',member:'👤',server:'⚙️',message:'🗑️'};
 function pageAudit(){const d=SS.cache.audit;if(!d)return'<h2 class="lpH">Journal d\'audit</h2><p class="empty">Chargement…</p>';if(d.err)return `<h2 class="lpH">Journal d'audit</h2><p class="empty">${E(d.err)}</p>`;
@@ -3391,7 +3397,7 @@ function pageAudit(){const d=SS.cache.audit;if(!d)return'<h2 class="lpH">Journal
 function pageInsights(){const d=SS.cache.insights;if(!d)return'<h2 class="lpH">Statistiques</h2><p class="empty">Chargement…</p>';if(d.err)return `<h2 class="lpH">Statistiques</h2><p class="empty">${E(d.err)}</p>`;
   const days=d.days||[],mx=Math.max(1,...days.map(x=>x.n)),chs=d.channels||[],cm=Math.max(1,...chs.map(x=>x.n));
   return `<h2 class="lpH">Statistiques du serveur</h2><p class="lpSub">Seuls des nombres sont calculés : le contenu des messages reste chiffré.</p><div class="lpStats"><div><b>${d.members}</b><span>membres</span></div><div><b>+${d.joined30}</b><span>arrivées (30 j)</span></div><div><b>${d.msgs7}</b><span>messages (7 j)</span></div><div><b>${d.active7}</b><span>membres actifs (7 j)</span></div></div>
-  <h3 class="lpH3">Messages par jour (14 derniers jours)</h3><div class="lpChart">${days.map(x=>`<div class="lpBarC" title="${E(x.d)} : ${x.n} message${x.n>1?'s':''}"><i style="height:${Math.round(x.n/mx*100)}%"></i><span>${new Date(x.d+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric'})}</span></div>`).join('')}</div>
+  <h3 class="lpH3">Messages par jour (14 derniers jours)</h3><div class="lpChart">${days.map(x=>`<div class="lpBarC" title="${E(x.d)} : ${x.n} message${x.n>1?'s':''}"><i style="height:${Math.round(x.n/mx*100)}%"></i><span>${new Date(x.d+'T12:00:00').toLocaleDateString(LOC(),{day:'numeric'})}</span></div>`).join('')}</div>
   <h3 class="lpH3">Salons les plus actifs (30 j)</h3>${chs.map(c=>`<div class="lpTop"><span>#${E(c.name)}</span><div><i style="width:${Math.round(c.n/cm*100)}%"></i></div><b>${c.n}</b></div>`).join('')||'<p class="empty">Pas encore de messages.</p>'}`}
 
 /* ---------- salon ---------- */
@@ -3755,7 +3761,7 @@ function callState(){let s={state:"none"};
   if(V.dm&&V.dm.state!=="in")s={state:"dm",name:(prof(V.dm.uid)||{}).username||"Lapid"};
   else if(V.chanId){const c=Object.values(S.channels||{}).flat().find(x=>x&&x.id===V.chanId);s={state:"voice",name:(c&&c.name)||"Vocal"}}
   const j=JSON.stringify(s);if(j!==lastCall){lastCall=j;send(Object.assign({t:"call"},s))}}
-if(typeof notify==="function")notify=function(title,body){if(regKey)return;send({t:"notify",title:String(title||"Lapid"),body:String(body||"")})};
+if(typeof notify==="function")notify=function(title,body){if(regKey)return;send({t:"notify",title:String((window.LapidTr||(x=>x))(title||"Lapid")),body:String((window.LapidTr||(x=>x))(body||""))})};
 window.__lapidPoll=()=>{if(ready())send({t:"poll"})};
 window.__lapidBack=function(){
   const open=[...document.querySelectorAll("#modal,#viewer,.ctxMenu,.ctx,.popout,.pcard,.profileCard")].some(el=>!el.classList.contains("hidden")&&el.offsetParent!==null);
@@ -3892,7 +3898,7 @@ const real=id=>!!id&&!String(id).startsWith('tmp-');
 const nm=u=>{const p=prof(u)||{};return p.display_name||p.username||'?'};
 const cut=(s,n)=>{s=String(s||'');return s.length>n?s.slice(0,n-1)+'…':s};
 const sec=n=>{n=Math.max(0,Math.round(n||0));return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')};
-const size=n=>n<1024?n+' o':n<1048576?Math.round(n/1024)+' Ko':(n/1048576).toFixed(1)+' Mo';
+const size=n=>n<1024?n+L(' o',' B'):n<1048576?Math.round(n/1024)+L(' Ko',' KB'):(n/1048576).toFixed(1)+L(' Mo',' MB');
 const fail=e=>toast((e&&e.message)||String(e),'bad');
 const I={reply:'M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z',fwd:'M14 9V5l7 7-7 7v-4.1c-5 0-8.500 1.600-11 5.100 1-5 4-10 11-11z',save:'M17 3H7a2 2 0 0 0-2 2v16l7-3 7 3V5a2 2 0 0 0-2-2z',play:'M8 5v14l11-7z',pause:'M6 5h4v14H6zm8 0h4v14h-4z',file:'M6 2a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6H6zm7 7V3.500L18.500 9H13z',down:'M16.590 8.590 12 13.170 7.410 8.590 6 10l6 6 6-6z'};
 const sv=(n,s=18)=>`<svg width='${s}' height='${s}' viewBox='0 0 24 24' fill='currentColor' aria-hidden='true'><path d='${I[n]}'/></svg>`;
@@ -4140,6 +4146,52 @@ setInterval(()=>{if(!S.started||!S.user||!S.me)return;if(F.uid!==S.user.id)start
 console.info('[lapid plus] fonctionnalités chargées');
 })();
 
+</script>
+<style id=lapidPublic>
+.rpW{display:grid;gap:6px;margin-top:6px}.rpO{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 12px;border-radius:10px;background:var(--bg3);border:1px solid var(--line);cursor:pointer}.rpO:hover{background:var(--bg4)}.rpO input{accent-color:var(--acc);width:18px;height:18px;margin:0}.rpO:focus-within{border-color:var(--acc)}
+.rpEx{margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--bg1);white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+.rpLegal{margin-top:16px;font-size:12px;text-align:center}.rpLegal a,.rpLinks a{color:var(--acc2)}.rpLinks{display:flex;gap:18px;flex-wrap:wrap;margin-top:24px;font-size:13px}
+</style>
+<script>
+/* ===== Ouverture au public : signalements, suppression de compte, liens légaux ===== */
+(()=>{'use strict';
+if(typeof S==='undefined'||typeof sb==='undefined')return;
+const LEGAL='https://lapid.gt.tc/legal.html',legal=h=>LEGAL+(S.settings.lang==='en'?'?lang=en':'?lang=fr')+h;
+const WHY=[['spam','Spam ou arnaque'],['harassment','Harcèlement'],['hate','Propos haineux'],['sexual','Contenu sexuel'],['violence','Violence ou menaces'],['illegal','Contenu illégal'],['other','Autre']];
+/* les fichiers, sondages et transferts contiennent des données techniques (clés) : on n'envoie que ce qui est lisible */
+function readable(m){if(!m)return'';let t=typeof m.content==='string'?m.content:'';const k=/^::([a-z]+)::/.exec(t);if(k){let o={};try{o=JSON.parse(t.slice(k[0].length))}catch(e){}const v=[o.n,o.q,o.t,o.title,o.description].filter(x=>typeof x==='string').join(' · ');t='['+k[1]+'] '+v}if(m.image_url)t+=(t?'\n':'')+m.image_url;return t.trim().slice(0,1000)}
+function report(uid,m){if(!uid||!S.user||uid===S.user.id)return;
+  const el=modal(`<h2>${m?'Signaler le message':'Signaler ce compte'}</h2><p class="sub">${m?'Le texte de ce message sera envoyé en clair à l\'équipe Lapid avec ton signalement. La personne signalée n\'est pas prévenue.':'Ton signalement est lu par l\'équipe Lapid. La personne signalée n\'est pas prévenue.'}</p><label class="f">${m?'Pourquoi signales-tu ce message ?':'Pourquoi signales-tu ce compte ?'}</label><div class="rpW">${WHY.map(([k,t])=>`<label class="rpO"><input type="radio" name="rpR" value="${k}"><span>${t}</span></label>`).join('')}</div><label class="f" for="rpD">Précisions (facultatif)</label><textarea class="in" id="rpD" rows="3" maxlength="1000" placeholder="Explique ce qui s'est passé"></textarea><div class="row end"><button class="btn sec" data-x>Annuler</button><button class="btn danger" data-ok>Envoyer le signalement</button></div>`);
+  $('[data-x]',el).onclick=closeModal;
+  $('[data-ok]',el).onclick=async e=>{const r=$('input[name=rpR]:checked',el);if(!r)return toast('Choisis un motif','bad');const b=e.currentTarget;b.disabled=true;const{error}=await sb.rpc('lapid_report',{p_user:uid,p_reason:r.value,p_details:$('#rpD',el).value.trim()||null,p_message:m?m.id:null,p_excerpt:m?readable(m)||null:null});b.disabled=false;if(error)return toast(error.message,'bad');closeModal();toast('Signalement envoyé. Merci.')}}
+window.LapidReport=report;
+ACT.pReport=a=>{const u=a.dataset.u;setTimeout(()=>report(u),0)};
+const _mm=msgMenu;msgMenu=function(id,x,y){const r=_mm.apply(this,arguments);try{const m=S.msgs.find(z=>z.id===id),c=$('#ctx');if(!m||!c||c.classList.contains('hidden')||!m.user_id||m.user_id===S.user.id||m._pending||m._failed)return r;
+    const b=document.createElement('button');b.className='d';b.textContent='Signaler';b.onclick=e=>{e.stopPropagation();hideCtx();report(m.user_id,m)};c.append(b);const q=c.getBoundingClientRect();if(q.bottom>innerHeight-8)c.style.top=Math.max(8,innerHeight-q.height-8)+'px'}catch(e){console.warn('[signaler]',e)}return r};
+/* --- administration --- */
+ADM_SEC.reports={t:'Signalements',r:async()=>{const{data,error}=await sb.rpc('lapid_admin_reports');if(error)throw error;const l=data||[],w=Object.fromEntries(WHY);
+  return `<h2 class="sTitle">Signalements</h2>`+(l.map(r=>`<div class="aRow" style="align-items:flex-start;flex-wrap:wrap"><div style="flex:1;min-width:220px"><b data-noi18n>${esc(r.target_name||'?')}</b>${r.banned?' <span class="sub">Banni</span>':''}<div class="sub"><span>${esc(w[r.reason]||r.reason)}</span> · <span>${fmtDate(r.created_at)} ${time(new Date(r.created_at))}</span> · <span>Total : ${Number(r.total)||1}</span></div><div class="sub">Signalé par ${esc(r.reporter_name||'?')}</div>${r.details?`<div class="rpEx selectable" data-noi18n>${esc(r.details)}</div>`:''}${r.excerpt?`<div class="rpEx selectable" data-noi18n>${esc(r.excerpt)}</div>`:''}</div><button class="sBtn" data-sa="rpProf" data-u="${esc(r.target||'')}">Voir le profil</button>${r.banned?'':`<button class="sBtn" data-sa="rpBan" data-u="${esc(r.target||'')}">Bannir</button>`}<button class="sBtn" data-sa="rpClose" data-id="${esc(r.id)}">Classer</button></div>`).join('')||'<p class="empty">Aucun signalement ouvert</p>')}};
+Object.assign(SA,{
+  rpClose:b=>admRpc('lapid_admin_report_close',{p_id:b.dataset.id},'Signalement classé'),
+  rpProf:b=>{closeShell();openProfile(b.dataset.u)},
+  rpBan:async b=>{const v=await ask('Bannir','Raison du bannissement','','Bannir');if(v)admRpc('lapid_admin_ban',{p_user:b.dataset.u,p_reason:v},'Utilisateur banni')},
+  delAcc:()=>delAccount()});
+/* --- suppression de compte --- */
+async function wipeFiles(){const b=sb.storage.from('lapid-files'),u=S.user.id;for(let n=0;n<200;n++){const{data,error}=await b.list(u,{limit:100});if(error)throw error;const f=(data||[]).filter(x=>x.id).map(x=>u+'/'+x.name);if(!f.length)return;const r=await b.remove(f);if(r.error)throw r.error;if(!(r.data||[]).length)return}}
+function delAccount(){const m=modal(`<h2>Supprimer mon compte</h2><p class="sub">Ton profil, tes messages, tes fichiers, tes amis et tes orbes seront supprimés définitivement. Tes serveurs passeront à leur plus ancien membre, ou seront supprimés si tu y es seul.</p><p class="sub" style="margin-top:8px">Les images déjà envoyées restent chez leur hébergeur, ImgBB.</p><label class="f" for="daP">Mot de passe actuel</label><input class="in" type="password" id="daP" autocomplete="current-password"><div class="row end"><button class="btn sec" data-x>Annuler</button><button class="btn danger" data-ok>Supprimer définitivement</button></div>`);$('#daP',m).focus();
+  $('[data-x]',m).onclick=closeModal;
+  $('[data-ok]',m).onclick=async e=>{const p=$('#daP',m).value,b=e.currentTarget;if(!p)return;b.disabled=true;
+    try{if(S.isAdmin&&S.admins.size<2)throw new Error('Tu es le seul administrateur : nomme quelqu\'un d\'autre avant de supprimer ton compte');
+      if(!await verifyPassword(p))throw new Error('Mot de passe incorrect');
+      await wipeFiles();const{error}=await sb.rpc('lapid_delete_account',{p_password:p});if(error)throw error;
+      closeModal();toast('Compte supprimé');await sb.auth.signOut({scope:'local'})}
+    catch(er){toast(er.message,'bad')}finally{b.disabled=false}}}
+const links=()=>`<div class="rpLinks"><a href="${legal('#terms')}" target="_blank" rel="noopener">Conditions d'utilisation</a><a href="${legal('#privacy')}" target="_blank" rel="noopener">Politique de confidentialité</a></div>`;
+const _acc=USER_SEC.account.r;USER_SEC.account.r=async(...a)=>(await _acc(...a))+`<div class="shr"></div><h2 class="sTitle">Supprimer mon compte</h2>`+sRow('Cette action est définitive.','','<button class="btn danger sm" data-sa="delAcc">Supprimer mon compte</button>')+links();
+const _prv=USER_SEC.privacy&&USER_SEC.privacy.r;if(_prv)USER_SEC.privacy.r=async(...a)=>(await _prv(...a))+links();
+const card=document.querySelector('#auth .card');if(card)card.insertAdjacentHTML('beforeend',`<p class="sub rpLegal">En créant un compte, tu acceptes les <a href="${legal('#terms')}" target="_blank" rel="noopener">conditions</a> et la <a href="${legal('#privacy')}" target="_blank" rel="noopener">politique de confidentialité</a>.</p>`);
+console.info('[lapid public] chargé');
+})();
 </script>
 </body>
 </html>
