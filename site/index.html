@@ -405,7 +405,7 @@ footer a:hover{color:var(--t1)}
 
 <footer><div class='wrap'>
   <span>© 2026 Lapid · MegaVolt Studios</span><span class='sp'></span>
-  <a href='https://lapid.gt.tc/app' data-i='f1'>Ouvrir l’app</a><a href='https://github.com/eyemanee/lapid'>GitHub</a>
+  <a href='legal.html#terms' data-i='f2'>Conditions</a><a href='legal.html#privacy' data-i='f3'>Confidentialité</a><a href='https://lapid.gt.tc/app' data-i='f1'>Ouvrir l’app</a><a href='https://github.com/eyemanee/lapid'>GitHub</a>
 </div></footer>
 
 <script>
@@ -423,7 +423,7 @@ k3:'Free',g_t:'No subscription, no ads',g_s:'All of Lapid is free. Shop items un
 k4:'Download',d_t:'Lapid, on every screen',d_s:'Open Lapid in your browser, or install the app for notifications and a window of its own.',dw:'Nothing to install',da:'APK and AppImage',dgo:'Download',dgo1:'Open',dgo2:'Download',dgo3:'Download',
 q_t:'Frequently asked questions',q1:'Is Lapid really free?',a1:'Yes. Every feature is free, and the shop only uses orbs earned through quests.',q2:'Who can read my messages?',a2:'Only the people in the conversation. Messages are encrypted in your browser before sending, and the Lapid team only sees unreadable text.',
 q3:'What if I forget my password?',a3:'You can reset it, but your old direct messages become unreadable, because your keys are protected by your password. Server keys are re-shared by another member.',q4:'Which devices does Lapid run on?',a4:'Any recent browser (Chrome, Edge, Firefox, Safari), plus apps for Windows, macOS, Linux and Android.',
-e_typ:'Your crew is typing…',e_t:'All that’s missing is you',e_s:'Create your account in seconds and start your first server.',e_b:'Join Lapid',f1:'Open the app'};
+e_typ:'Your crew is typing…',e_t:'All that’s missing is you',e_s:'Create your account in seconds and start your first server.',e_b:'Join Lapid',f1:'Open the app',f2:'Terms',f3:'Privacy'};
 const FR={};document.querySelectorAll('[data-i]').forEach(e=>FR[e.dataset.i]=e.innerHTML);
 const b=document.getElementById('lang');
 function set(l){document.documentElement.lang=l;document.querySelectorAll('[data-i]').forEach(e=>{const k=e.dataset.i,v=l==='en'?EN[k]:FR[k];if(v!=null)e.innerHTML=v});b.textContent=l==='en'?'FR':'EN';try{localStorage.setItem('lapidSiteLang',l)}catch(_){}}
