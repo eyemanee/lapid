@@ -447,6 +447,8 @@ function makeAdSfx() {
   }
 }
 
+export {SR, kick, clap, hat, bass, sawPad, pluck, riser, boom, stab, bell, writeWav};
+
 export function makeAdAudio() {
   const t = Date.now();
   makeAdMusic();
