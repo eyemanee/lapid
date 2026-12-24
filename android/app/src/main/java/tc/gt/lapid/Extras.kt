@@ -35,7 +35,6 @@ import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -139,7 +138,7 @@ fun Page(title: String, back: () -> Unit, action: (@Composable () -> Unit)? = nu
     Column(Modifier.fillMaxSize().background(C.base)) {
         Row(Modifier.fillMaxWidth().background(C.panel).statusBarsPadding().height(60.dp).padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconBtn(Icons.AutoMirrored.Rounded.ArrowBack, "Retour", tint = C.text, onClick = back)
-            H(title, 20, Modifier.weight(1f).padding(start = 4.dp), max = 1)
+            H(tr(title), 20, Modifier.weight(1f).padding(start = 4.dp), max = 1)
             action?.invoke()
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(C.line))
@@ -290,7 +289,7 @@ fun PinsButton(c: Chat) {
                     Text(Lapid.prof(m.user).shown, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Md(Lapid.preview(m), 15)
                     if (m.image != null) AsyncImage(m.image, "Image", Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
-                    Sub(day(m.time) + " à " + hour(m.time))
+                    Sub(day(m.time) + (if (Lang.en) " at " else " à ") + hour(m.time))
                 }
                 if (Extra.canPin(c.t)) IconBtn(Icons.Rounded.PushPin, "Désépingler", tint = C.flame, size = 20.dp) { Lapid.act { Extra.pin(c.t, m.id, false) } }
             }
@@ -377,7 +376,7 @@ private fun SoundSheet(close: () -> Unit) {
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Text(s.emoji, fontSize = 28.sp, lineHeight = 34.sp, maxLines = 1)
-                        Text(s.name, Modifier.padding(top = 6.dp), fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
+                        Text(if (s.url == null) tr(s.name) else s.name, Modifier.padding(top = 6.dp), fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
