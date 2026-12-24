@@ -188,6 +188,7 @@ fun ChatScreen(c: Chat) {
     var menu by remember { mutableStateOf<Msg?>(null) }
     var image by remember { mutableStateOf<String?>(null) }
     val msgs = c.msgs.asReversed()
+    LaunchedEffect(c) { Extra.open(c.t) }
     val nearEnd by remember(c) { derivedStateOf { list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 >= list.layoutInfo.totalItemsCount - 6 } }
     LaunchedEffect(nearEnd, c.loading) { if (nearEnd && !c.loading && c.msgs.isNotEmpty()) Lapid.older() }
     val newest = c.msgs.lastOrNull()?.id
@@ -236,6 +237,7 @@ private fun ChatHeader(c: Chat) {
                     Sub(statusLabel(presenceOf(c.t.other)), max = 1)
                 }
             }
+            PinsButton(c)
             IconBtn(Icons.Rounded.Call, "Appeler", tint = C.flame) { MainActivity.need(Manifest.permission.RECORD_AUDIO) { if (it) { Rtc.call(c.t); Nav.call = true } } }
         } else {
             Icon(Icons.Rounded.Tag, null, Modifier.size(22.dp), tint = C.mut)
@@ -244,6 +246,7 @@ private fun ChatHeader(c: Chat) {
                 H(ch?.name ?: "salon", 18, max = 1)
                 if (!ch?.topic.isNullOrBlank()) Sub(ch!!.topic!!, max = 1)
             }
+            PinsButton(c)
         }
     }
     Box(Modifier.fillMaxWidth().height(1.dp).background(C.line))
@@ -289,7 +292,7 @@ private fun MessageRow(c: Chat, m: Msg, head: Boolean, onMenu: () -> Unit, onIma
             Box(Modifier.width(52.dp)) { if (head) Avatar(m.user, 40.dp, modifier = Modifier.clickable { Nav.profile = m.user }) }
             Column(Modifier.weight(1f)) {
                 if (head) Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(m.embed?.bot?.takeIf { it.isNotBlank() } ?: Lapid.prof(m.user).shown, Modifier.weight(1f, false), fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(m.embed?.bot?.takeIf { it.isNotBlank() } ?: Lapid.prof(m.user).shown, Modifier.weight(1f, false), color = Roles.color(c.t.server, m.user) ?: C.text, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (!m.embed?.bot.isNullOrBlank()) Text("APP", Modifier.padding(start = 6.dp).clip(RoundedCornerShape(5.dp)).background(C.brand).padding(horizontal = 5.dp), fontSize = 10.sp, fontWeight = FontWeight.Bold, lineHeight = 15.sp)
                     Text(hour(m.time), Modifier.padding(start = 8.dp), color = C.mut, fontSize = 12.sp)
                 }
@@ -297,6 +300,7 @@ private fun MessageRow(c: Chat, m: Msg, head: Boolean, onMenu: () -> Unit, onIma
                     Sub("Message d'un utilisateur bloqué")
                     return@Column
                 }
+                if (m.id in Extra.pins) Text("Épinglé", color = C.flame, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold)
                 if (m.forwarded) Sub("Transféré")
                 Box(Modifier.graphicsLayer { alpha = if (m.pending) 0.55f else 1f }) { Body(c, m, onImage) }
                 if (m.failed) Text("Non envoyé · touche pour réessayer", color = C.bad, fontSize = 12.sp)
@@ -472,7 +476,7 @@ private fun Voice(f: FileRef) {
 }
 
 @Composable
-private fun EmbedCard(e: Embed, onImage: (String) -> Unit) {
+fun EmbedCard(e: Embed, onImage: (String) -> Unit) {
     Row(Modifier.widthIn(max = 380.dp).height(IntrinsicSize.Min).clip(RoundedCornerShape(14.dp)).background(C.raised)) {
         Box(Modifier.width(4.dp).fillMaxHeight().background(hex(e.color) ?: C.flame))
         Column(Modifier.padding(14.dp), Arrangement.spacedBy(6.dp)) {
@@ -523,6 +527,7 @@ private fun MessageMenu(c: Chat, m: Msg, close: () -> Unit) {
                 if (!all) Box(Modifier.size(48.dp).clip(CircleShape).background(C.raised).clickable { all = true }, Alignment.Center) { Icon(Icons.Rounded.AddReaction, "Plus d'émojis", tint = C.mut) }
             }
             MenuRow(Icons.AutoMirrored.Rounded.Reply, "Répondre") { c.reply = m; c.editing = null; close() }
+            PinRow(c, m, close)
         }
         if (m.failed) MenuRow(Icons.Rounded.Refresh, "Réessayer") { Lapid.retry(m); close() }
         if (!m.text.isNullOrEmpty()) MenuRow(Icons.Rounded.ContentCopy, "Copier le texte") { clip.setText(AnnotatedString(m.text)); close() }
@@ -560,6 +565,7 @@ private fun Composer(c: Chat) {
     var text by remember(c) { mutableStateOf(Vault.prefs.getString("draft:" + c.t.id, "") ?: "") }
     var plus by remember { mutableStateOf(false) }
     var poll by remember { mutableStateOf(false) }
+    var embed by remember { mutableStateOf(false) }
     val photos = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { u -> if (u != null) Lapid.sendImage(u) }
     val files = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { u -> if (u != null) Lapid.sendUri(u) }
     LaunchedEffect(c.editing) { c.editing?.let { text = it.text ?: "" } }
@@ -649,8 +655,10 @@ private fun Composer(c: Chat) {
         MenuRow(Icons.Rounded.Image, "Image") { plus = false; photos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
         MenuRow(Icons.AutoMirrored.Rounded.InsertDriveFile, "Fichier (10 Mo maximum, chiffré)") { plus = false; files.launch("*/*") }
         MenuRow(Icons.Rounded.Poll, "Sondage") { plus = false; poll = true }
+        EmbedRow { plus = false; embed = true }
     }
     if (poll) PollSheet { poll = false }
+    if (embed) EmbedSheet { embed = false }
 }
 
 @Composable
