@@ -30,7 +30,6 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -112,11 +111,11 @@ fun LapidTheme(content: @Composable () -> Unit) {
 
 @Composable
 fun H(text: String, size: Int = 24, modifier: Modifier = Modifier, color: Color = C.text, max: Int = Int.MAX_VALUE) =
-    Text(text, modifier, color = color, fontSize = size.sp, lineHeight = (size * 1.12f).sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.02f * size).sp, maxLines = max, overflow = TextOverflow.Ellipsis)
+    Text(if (max == Int.MAX_VALUE) tr(text) else text, modifier, color = color, fontSize = size.sp, lineHeight = (size * 1.12f).sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.02f * size).sp, maxLines = max, overflow = TextOverflow.Ellipsis)
 
 @Composable
 fun Sub(text: String, modifier: Modifier = Modifier, max: Int = Int.MAX_VALUE, align: TextAlign? = null) =
-    Text(text, modifier, color = C.mut, fontSize = 13.sp, lineHeight = 18.sp, maxLines = max, overflow = TextOverflow.Ellipsis, textAlign = align)
+    Text(if (max == Int.MAX_VALUE) tr(text) else text, modifier, color = C.mut, fontSize = 13.sp, lineHeight = 18.sp, maxLines = max, overflow = TextOverflow.Ellipsis, textAlign = align)
 
 @Composable
 fun Logo(size: Dp) = Image(painterResource(R.drawable.ic_lapid_logo), "Lapid", Modifier.size(size))
@@ -144,13 +143,13 @@ fun Btn(
             Icon(icon, null, Modifier.size(20.dp), tint = Color.White)
             Spacer(Modifier.width(8.dp))
         }
-        Text(text, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(tr(text), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
 @Composable
 fun IconBtn(icon: ImageVector, label: String, modifier: Modifier = Modifier, tint: Color = C.mut, size: Dp = 24.dp, onClick: () -> Unit) {
-    Box(modifier.size(44.dp).clip(CircleShape).clickable { onClick() }, Alignment.Center) { Icon(icon, label, Modifier.size(size), tint = tint) }
+    Box(modifier.size(44.dp).clip(CircleShape).clickable { onClick() }, Alignment.Center) { Icon(icon, tr(label), Modifier.size(size), tint = tint) }
 }
 
 @Composable
@@ -171,7 +170,7 @@ fun Field(
                 Box(
                     Modifier.clip(RoundedCornerShape(14.dp)).background(C.raised).border(1.dp, C.line, RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 13.dp),
                 ) {
-                    if (value.isEmpty()) Text(hint, color = C.mut.copy(alpha = 0.7f), fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (value.isEmpty()) Text(tr(hint), color = C.mut.copy(alpha = 0.7f), fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     inner()
                 }
             },
@@ -206,7 +205,9 @@ fun statusColor(s: String?): Color = when (s) {
     else -> Color(0xFF80808A)
 }
 
-fun statusLabel(s: String?): String = when (s) {
+fun statusLabel(s: String?): String = tr(statusFr(s))
+
+private fun statusFr(s: String?): String = when (s) {
     "online" -> "En ligne"
     "idle" -> "Inactif"
     "dnd" -> "Ne pas déranger"
