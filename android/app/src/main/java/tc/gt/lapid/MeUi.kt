@@ -248,6 +248,7 @@ private fun Quests(w: JSONObject) {
         }
         if (d.optBoolean("available")) Btn("+${d.optInt("reward")} orbes") { Lapid.act { Lapid.claimDaily() } } else Sub("Déjà récupérée")
     }
+    MissionCards()
     (w.optJSONArray("quests")?.objs() ?: emptyList()).forEach { q ->
         val id = q.optString("id")
  val goal = maxOf(1, q.optInt("target", 1))
