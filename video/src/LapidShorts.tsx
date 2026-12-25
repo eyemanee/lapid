@@ -245,17 +245,21 @@ const End: React.FC<{f: number; line: string}> = ({f, line}) => {
 };
 
 const BODY: Record<Topic, React.FC<{f: number}>> = {secret: Secret, orbes: Orbes, serveur: Serveur, cinq: Cinq};
-const CUES: Record<Topic, [number, string, number][]> = {
+type Cue = [number, string, number];
+const CUES: Record<Topic, Cue[]> = {
   secret: [[72, 'type', 0.35], [150, 'swish', 0.5], [158, 'glitch', 0.4], [278, 'swish', 0.4], [335, 'ding', 0.5]],
   orbes: [[130, 'ad-coin', 0.6], [190, 'ad-coin', 0.6], [250, 'ad-coin', 0.6], [298, 'swish', 0.5], [354, 'pop', 0.5], [378, 'pop', 0.5], [402, 'pop', 0.5]],
   serveur: [[80, 'type', 0.35], [147, 'click', 0.7], [180, 'swish', 0.5], [195, 'pop', 0.5], [210, 'pop', 0.5], [225, 'pop', 0.5], [240, 'pop', 0.5], [300, 'swish', 0.5], [337, 'join', 0.5], [349, 'join', 0.5], [361, 'join', 0.5], [373, 'join', 0.5]],
   cinq: [[60, 'ad-stamp', 0.6], [132, 'ad-stamp', 0.6], [204, 'ad-stamp', 0.6], [276, 'ad-stamp', 0.6], [348, 'ad-stamp', 0.6]],
 };
 
-export const LapidShort: React.FC<{topic: Topic}> = ({topic}) => {
+export type Short = {lines: string[]; glow: string; end: string; Body: React.FC<{f: number}>; cues: Cue[]};
+export {BRAND, C, MONO, Logo, Orb, Tick, card, clamp, ease, lin, mid, pop, row};
+export const LapidShort: React.FC<{topic: Topic}> = ({topic}) => <ShortFrame {...HOOK[topic]} Body={BODY[topic]} cues={CUES[topic]} />;
+
+// Cadre commun à tous les Shorts : fond, accroche, carte de fin, musique et bruitages.
+export const ShortFrame: React.FC<Short> = ({lines, glow, end, Body, cues}) => {
   const f = useCurrentFrame();
-  const {lines, glow, end} = HOOK[topic];
-  const Body = BODY[topic];
   const beat = f < 300 || f >= 420 ? Math.exp(-(f % 15) / 5) * 0.12 : 0;
   return (
     <AbsoluteFill style={{background: C.bg, color: C.text, fontFamily, overflow: 'hidden'}}>
@@ -267,7 +271,7 @@ export const LapidShort: React.FC<{topic: Topic}> = ({topic}) => {
       <Audio src={staticFile('ad-music.wav')} startFrom={240} volume={(k) => interpolate(k, [0, 480, 510], [0.7, 0.7, 0], clamp)} />
       <Sequence from={0} durationInFrames={90} layout="none"><Audio src={staticFile('sfx/ad-slam.wav')} volume={0.7} /></Sequence>
       <Sequence from={420} durationInFrames={90} layout="none"><Audio src={staticFile('sfx/ad-drop.wav')} volume={0.6} /></Sequence>
-      {CUES[topic].map(([at, name, volume], i) => <Sequence key={i} from={at} durationInFrames={name === 'type' ? 48 : 90} layout="none"><Audio src={staticFile(`sfx/${name}.wav`)} volume={volume} /></Sequence>)}
+      {cues.map(([at, name, volume], i) => <Sequence key={i} from={at} durationInFrames={name === 'type' ? 48 : 90} layout="none"><Audio src={staticFile(`sfx/${name}.wav`)} volume={volume} /></Sequence>)}
     </AbsoluteFill>
   );
 };
