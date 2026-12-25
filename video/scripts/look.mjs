@@ -35,10 +35,10 @@ function pixels(file) {
   return {w, h, at: (x, y) => { const i = y * st + x * bpp; return (out[i] * 3 + out[i + 1] * 6 + out[i + 2]) / 10; }};
 }
 
-export async function look(times) {
+export async function look(times, id = 'LapidVertical', report = 'vertical.txt') {
   const serveUrl = await bundle({entryPoint: path.resolve('src/index.ts')});
   const chromiumOptions = {gl: 'swangle'};
-  const composition = await selectComposition({serveUrl, id: 'LapidVertical', chromiumOptions});
+  const composition = await selectComposition({serveUrl, id, chromiumOptions});
   fs.mkdirSync('out', {recursive: true});
   fs.mkdirSync('check', {recursive: true});
   const ramp = ' .:-=+*#%@';
@@ -55,5 +55,5 @@ export async function look(times) {
       txt += l.trimEnd() + '\n';
     }
   }
-  fs.writeFileSync('check/vertical.txt', txt);
+  fs.writeFileSync(`check/${report}`, txt);
 }
