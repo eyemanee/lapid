@@ -35,7 +35,7 @@ const short = (t) => [`LapidShort-${t}`, `short-${t}`, `npx remotion render src/
 const JOBS = [
   ['LapidVertical', 'vertical', 'npm run render:vertical', VERTICAL],
   ['LapidVerticalEN', 'vertical-en', 'npm run render:vertical-en', VERTICAL],
-  ...['secret', 'orbes', 'serveur', 'cinq', 'quiz', 'prix', 'inconnus', 'soundboard', 'roles', 'vocal', 'markdown', 'oubli', 'double', 'partout'].map(short),
+  ...['secret', 'orbes', 'serveur', 'cinq', 'quiz', 'prix', 'inconnus', 'soundboard', 'roles', 'vocal', 'markdown', 'oubli', 'commandes', 'partout'].map(short),
 ];
 for (const [id, name, cmd, times] of JOBS) {
   const mp4 = `lapid-${name}.mp4`;
