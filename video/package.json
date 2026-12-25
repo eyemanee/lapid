@@ -6,8 +6,9 @@
     "postinstall": "node scripts/postinstall.mjs",
     "audio": "node scripts/make-audio.mjs && node scripts/make-ad-audio.mjs",
     "studio": "remotion studio src/index.ts",
-    "render": "npm run render:vertical && npm run render:fr && npm run render:en",
+    "render": "npm run render:vertical && npm run render:vertical-en && npm run render:fr && npm run render:en",
     "render:vertical": "remotion render src/index.ts LapidVertical out/lapid-vertical.mp4 --codec h264 --crf 18 --gl=swangle --concurrency=100%",
+    "render:vertical-en": "remotion render src/index.ts LapidVerticalEN out/lapid-vertical-en.mp4 --codec h264 --crf 18 --gl=swangle --concurrency=100%",
     "render:fr": "remotion render src/index.ts LapidIntro out/lapid-intro.mp4 --codec h264",
     "render:en": "remotion render src/index.ts LapidIntroEN out/lapid-intro-en.mp4 --codec h264",
     "render:v2": "remotion render src/index.ts LapidIntroV2 out/lapid-intro-v2.mp4 --codec h264"
