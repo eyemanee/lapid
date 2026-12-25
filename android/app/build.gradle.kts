@@ -22,7 +22,7 @@ android {
     defaultConfig {
         applicationId = "tc.gt.lapid"
         minSdk = 26
-        // Google Play exige Android 16 (API 36) depuis le 31 août 2026.
+               // Google Play exige Android 16 (API 36) depuis le 31 août 2026.
         targetSdk = 36
         versionCode = 100 + runNumber
         versionName = "1.0.$runNumber"
@@ -116,8 +116,6 @@ tasks.matching { it.name == "mergeDebugNativeLibs" || it.name == "mergeReleaseNa
     }
 }
 
-// ESSAI TEMPORAIRE : produit aussi le bundle Play pendant la compilation habituelle.
-tasks.matching { it.name == "assembleDebug" }.configureEach { dependsOn("bundleRelease") }
 
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
