@@ -7,6 +7,22 @@ import {loadFont} from '@remotion/google-fonts/BricolageGrotesque';
 // (1 dp = 1 unité dans un écran de 390 x 844). Les prénoms et messages sont des exemples.
 const {fontFamily} = loadFont('normal', {weights: ['400', '500', '600', '700', '800'], subsets: ['latin']});
 
+// Version anglaise : mêmes mots que l'app (i18n/en.js). Un texte absent reste en français.
+const EN: Record<string, string> = {
+  'Discussions': 'Chats', 'Amis': 'Friends', 'Boutique': 'Shop', 'Toi': 'You',
+  'Écrit…': 'Typing…', 'En ligne': 'Online', 'Inactif': 'Idle', 'Hors ligne': 'Offline', 'En pleine partie': 'In a game', 'Révise ses partiels': 'Studying for finals',
+  'nom#1234': 'name#1234', 'Ajouter': 'Add', 'Demandes reçues': 'Incoming requests', 'Tous tes amis': 'All your friends',
+  "T'es là ce soir ?": 'You around tonight?', 'Toujours.': 'Always.', 'Soirée jeux avec la bande ?': 'Game night with the crew?',
+  'On joue à quoi ?': 'What are we playing?', 'Course': 'Racing', 'Survie': 'Survival',
+  'Les messages sont chiffrés de bout en bout.': 'Messages are end-to-end encrypted.', 'Écris un message': 'Write a message', 'Nexi écrit…': 'Nexi is typing…',
+  'Appel Lapid entrant': 'Incoming Lapid call', 'Refuser': 'Decline', 'Accepter': 'Accept', 'Connexion…': 'Connecting…', 'Écran de Nexi': "Nexi's screen",
+  'Ta bande': 'Your crew', 'dans ta poche.': 'in your pocket.', 'Tout glisse': 'Everything flows', 'sous le pouce.': 'under your thumb.',
+  'Tes messages': 'Private messages,', 'privés, chiffrés.': 'encrypted.', 'Ça sonne ?': 'Ringing?', 'Décroche.': 'Pick up.',
+  "Partage d'écran": 'Share your screen', 'en direct.': 'live.', 'Discute, appelle, partage.': 'Chat, call, share.',
+};
+let en = false; // fixé par LapidVertical à chaque image
+const tl = (s: any): any => (en && typeof s === 'string' ? EN[s.replace(/[\u00a0\u202f]/g, ' ').replace(/’/g, "'")] ?? s : s);
+
 const C = {base: '#0B0A0C', panel: '#141216', raised: '#1E1A20', high: '#2A252D', line: 'rgba(255,255,255,.08)', text: '#F3EFF1', mut: '#A39BA6', flame: '#FF7900', ok: '#3BA55D', warn: '#F0B232', bad: '#ED4245'};
 const BRAND = 'linear-gradient(135deg,#FF3131,#FF6A2B,#FF914D)';
 const CALL = `linear-gradient(180deg,#4A1710,#1C0D0F 50%,${C.base})`;
@@ -77,9 +93,9 @@ const abs = (left: number, top: number, width: number | string, height: number |
 const row: React.CSSProperties = {display: 'flex', alignItems: 'center'};
 const mid: React.CSSProperties = {...row, justifyContent: 'center'};
 const H1: React.FC<{s: number; children: React.ReactNode; style?: React.CSSProperties}> = ({s, children, style}) => (
-  <div style={{fontSize: s, lineHeight: 1.12, fontWeight: 800, letterSpacing: -0.02 * s, whiteSpace: 'nowrap', ...style}}>{children}</div>
+  <div style={{fontSize: s, lineHeight: 1.12, fontWeight: 800, letterSpacing: -0.02 * s, whiteSpace: 'nowrap', ...style}}>{tl(children)}</div>
 );
-const Sub: React.FC<{children: React.ReactNode; c?: string}> = ({children, c = C.mut}) => <div style={{fontSize: 13, lineHeight: '18px', color: c, whiteSpace: 'nowrap'}}>{children}</div>;
+const Sub: React.FC<{children: React.ReactNode; c?: string}> = ({children, c = C.mut}) => <div style={{fontSize: 13, lineHeight: '18px', color: c, whiteSpace: 'nowrap'}}>{tl(children)}</div>;
 
 const HUE: Record<string, number> = {Aymane: 14, Nexi: 212, Ssem: 268, Lina: 330, Yanis: 150, Sofia: 42, Karim: 190, Maya: 290, Tom: 96, Nour: 356, 'Les Nocturnes': 248, 'Bande du 93': 176, 'Révisions': 48, Foot: 128};
 const Pic: React.FC<{n: string; s: number; r?: number}> = ({n, s, r = s / 2}) => (
@@ -99,7 +115,7 @@ const Avatar: React.FC<{n: string; s: number; st?: string; typing?: boolean; t?:
 );
 const Count: React.FC<{n: number}> = ({n}) => (n > 0 ? <div style={{...mid, minWidth: 18, height: 18, padding: '0 5px', boxSizing: 'border-box', borderRadius: 9, background: C.bad, color: '#fff', fontSize: 11, fontWeight: 700}}>{n}</div> : null);
 const Section: React.FC<{children: React.ReactNode; n?: number}> = ({children, n = 0}) => (
-  <div style={{...row, gap: 8, height: 38, paddingLeft: 8, paddingTop: 6, boxSizing: 'border-box', color: C.mut, fontSize: 13, fontWeight: 700}}>{children}<Count n={n} /></div>
+  <div style={{...row, gap: 8, height: 38, paddingLeft: 8, paddingTop: 6, boxSizing: 'border-box', color: C.mut, fontSize: 13, fontWeight: 700}}>{tl(children)}<Count n={n} /></div>
 );
 const StatusBar: React.FC<{t: number}> = ({t}) => (
   <>
@@ -160,8 +176,8 @@ const Friends: React.FC<{t: number}> = ({t}) => {
       <div style={{position: 'absolute', left: 16, right: 16, top: 54 - scroll}}>
  <H1 s={32}>Amis</H1>
         <div style={{...row, gap: 10, padding: '14px 0'}}>
-   <div style={{flex: 1, height: 47, borderRadius: 14, background: C.raised, border: `1px solid ${C.line}`, boxSizing: 'border-box', padding: '12px 14px', color: C.mut, fontSize: 16}}>nom#1234</div>
-   <div style={{...mid, height: 46, padding: '0 18px', borderRadius: 14, background: BRAND, fontWeight: 700}}>Ajouter</div>
+   <div style={{flex: 1, height: 47, borderRadius: 14, background: C.raised, border: `1px solid ${C.line}`, boxSizing: 'border-box', padding: '12px 14px', color: C.mut, fontSize: 16}}>{tl('nom#1234')}</div>
+   <div style={{...mid, height: 46, padding: '0 18px', borderRadius: 14, background: BRAND, fontWeight: 700}}>{tl('Ajouter')}</div>
         </div>
         <Section n={1}>Demandes reçues</Section>
         <div style={{...row, height: 62, padding: '0 6px'}}>
@@ -217,7 +233,7 @@ const Bar: React.FC<{t: number}> = ({t}) => {
   <Ic d={d} s={25} c={col} />
          {i === 0 && fade > 0.3 ? <div style={{position: 'absolute', right: -9, top: -5}}><Count n={3} /></div> : null}
        </div>
-       <div style={{position: 'absolute', left: 0, right: 0, top: 38, textAlign: 'center', fontSize: 11, lineHeight: '14px', fontWeight: on ? 700 : 500, color: col, opacity: fade}}>{l}</div>
+       <div style={{position: 'absolute', left: 0, right: 0, top: 38, textAlign: 'center', fontSize: 11, lineHeight: '14px', fontWeight: on ? 700 : 500, color: col, opacity: fade}}>{tl(l)}</div>
      </div>
    );
  })}
@@ -238,7 +254,7 @@ const Msg: React.FC<{n: string; h: string; children: React.ReactNode}> = ({n, h,
     </div>
   </div>
 );
-const Line: React.FC<{children: React.ReactNode}> = ({children}) => <div style={{fontSize: 16, lineHeight: '23px'}}>{children}</div>;
+const Line: React.FC<{children: React.ReactNode}> = ({children}) => <div style={{fontSize: 16, lineHeight: '23px'}}>{tl(children)}</div>;
 const Chat: React.FC<{t: number}> = ({t}) => {
   const vote = inOut(t, 11, 11.7);
   const heart = sp(t, 11.5, 420, 0.5);
@@ -259,12 +275,12 @@ const Chat: React.FC<{t: number}> = ({t}) => {
     [10.35, 218, (
       <Msg key="e" n="Aymane" h="21:05">
         <div style={{width: 308, boxSizing: 'border-box', padding: 14, borderRadius: 18, background: C.raised, marginTop: 4}}>
-          <div style={{fontWeight: 700, fontSize: 16, marginBottom: 10}}>On joue à quoi ?</div>
+          <div style={{fontWeight: 700, fontSize: 16, marginBottom: 10}}>{tl('On joue à quoi ?')}</div>
           {([['Course', 75, 3], ['Survie', 25, 1]] as [string, number, number][]).map(([l, p, v], i) => (
      <div key={l} style={{...row, position: 'relative', height: 40, borderRadius: 12, background: C.high, marginBottom: 8, overflow: 'hidden', boxSizing: 'border-box', border: `2px solid ${i === 0 && vote > 0 ? C.flame : 'transparent'}`}}>
        <div style={{position: 'absolute', left: 0, top: 0, bottom: 0, width: `${p * vote}%`, background: 'linear-gradient(90deg,rgba(255,90,43,.42),rgba(255,145,77,.16))'}} />
-       <span style={{position: 'relative', flex: 1, paddingLeft: 11, fontWeight: 600, fontSize: 15}}>{l}</span>
-       <span style={{position: 'relative', paddingRight: 11, color: C.mut, fontSize: 13, opacity: vote}}>{v} · {p} %</span>
+       <span style={{position: 'relative', flex: 1, paddingLeft: 11, fontWeight: 600, fontSize: 15}}>{tl(l)}</span>
+       <span style={{position: 'relative', paddingRight: 11, color: C.mut, fontSize: 13, opacity: vote}}>{v} · {p}{en ? '%' : ' %'}</span>
      </div>
    ))}
           <Sub>4 votes</Sub>
@@ -305,7 +321,7 @@ const Chat: React.FC<{t: number}> = ({t}) => {
       <div style={{...abs(0, 744, 390, 100), background: C.panel}}>
  <div style={{...row, gap: 8, padding: '9px 10px', height: 46}}>
    <div style={{...mid, width: 40}}><Ic d={I.plus} c={C.text} /></div>
-   <div style={{flex: 1, height: 46, borderRadius: 23, background: C.raised, boxSizing: 'border-box', padding: '11px 16px', color: C.mut, fontSize: 16}}>Écris un message</div>
+   <div style={{flex: 1, height: 46, borderRadius: 23, background: C.raised, boxSizing: 'border-box', padding: '11px 16px', color: C.mut, fontSize: 16}}>{tl('Écris un message')}</div>
           <div style={{...mid, width: 46, height: 46, borderRadius: 23, background: C.raised}}><Ic d={I.mic} c={C.text} /></div>
         </div>
       </div>
@@ -325,7 +341,7 @@ const Incoming: React.FC<{t: number}> = ({t}) => {
   const press = interpolate(t, [T_ACCEPT - 0.18, T_ACCEPT - 0.06, T_ACCEPT + 0.14], [1, 0.86, 1.05], clamp);
   return (
     <div style={{...abs(0, 0, 390, 844), background: CALL}}>
-      <div style={{...mid, gap: 8, ...abs(0, 84, 390, 24), color: '#FFC7A1', fontWeight: 600, fontSize: 15}}><Logo s={22} />Appel Lapid entrant</div>
+      <div style={{...mid, gap: 8, ...abs(0, 84, 390, 24), color: '#FFC7A1', fontWeight: 600, fontSize: 15}}><Logo s={22} />{tl('Appel Lapid entrant')}</div>
       {[0, 1, 2].map((i) => {
         const v = ((t - T_RING) / 2.7 + i / 3) % 1;
         return <div key={i} style={{...abs(125, 230, 140, 140), boxSizing: 'border-box', borderRadius: 70, border: `2px solid ${C.flame}`, transform: `scale(${1 + Math.max(0, v) * 1.1})`, opacity: (1 - v) * 0.6}} />;
@@ -334,7 +350,7 @@ const Incoming: React.FC<{t: number}> = ({t}) => {
       <H1 s={38} style={{...abs(0, 420, 390, 44), textAlign: 'center'}}>Nexi</H1>
       {([['Refuser', I.end, C.bad, 73], ['Accepter', I.call, C.ok, 241]] as [string, string, string, number][]).map(([l, d, bg, x]) => (
  <div key={l} style={{...abs(x, 650, 76, 110), display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, fontWeight: 600, fontSize: 15, transform: l === 'Accepter' ? `scale(${press})` : undefined, transformOrigin: '50% 38px'}}>
-   <Round d={d} s={76} bg={bg} />{l}
+   <Round d={d} s={76} bg={bg} />{tl(l)}
         </div>
       ))}
     </div>
@@ -386,7 +402,7 @@ const Call: React.FC<{t: number}> = ({t}) => {
       <div style={abs(12, 108, 366, area)}>
         <div style={{...mid, position: 'relative', height: sh, marginBottom: gap, borderRadius: 24, background: '#000', overflow: 'hidden', opacity: Math.min(1, s * 2)}}>
    <Game t={t} />
-   <div style={{position: 'absolute', left: 12, top: 12, padding: '4px 10px', borderRadius: 14, background: 'rgba(0,0,0,.6)', fontSize: 13, fontWeight: 600}}>Écran de Nexi</div>
+   <div style={{position: 'absolute', left: 12, top: 12, padding: '4px 10px', borderRadius: 14, background: 'rgba(0,0,0,.6)', fontSize: 13, fontWeight: 600}}>{tl('Écran de Nexi')}</div>
         </div>
  <Tile n="Nexi" h={th} on={talk} />
         <div style={{height: 10}} />
@@ -533,9 +549,9 @@ const Caption: React.FC<{t: number; from: number; to: number; lines: string[]}> 
   let k = 0;
   return (
     <div style={{position: 'absolute', left: 80, top: 1338, opacity: 1 - out, transform: `translateY(${-34 * out}px)`, fontSize: 98, lineHeight: 1.04, fontWeight: 700, letterSpacing: -3.4, color: '#fff'}}>
-      {lines.map((l) => (
+      {lines.map(tl).map((l: string) => (
         <div key={l} style={{whiteSpace: 'nowrap'}}>
-          {l.split(' ').map((w) => {
+          {l.split(' ').map((w: string) => {
      const p = ease(t, from + k * 0.12, from + k * 0.12 + 0.85);
      k++;
      return <span key={w} style={{display: 'inline-block', marginRight: 24, opacity: p, transform: `translateY(${(1 - p) * 46}px)`}}>{w}</span>;
@@ -554,13 +570,14 @@ const EndCard: React.FC<{t: number}> = ({t}) => {
   return (
     <div style={{position: 'absolute', left: 0, right: 0, top: 1130, textAlign: 'center', color: '#fff'}}>
       <div style={{fontSize: 176, lineHeight: 1.05, fontWeight: 800, letterSpacing: -8, ...up(21)}}>Lapid</div>
-      <div style={{fontSize: 42, fontWeight: 500, color: '#d8cfd2', marginTop: 8, ...up(21.35)}}>Discute, appelle, partage.</div>
+      <div style={{fontSize: 42, fontWeight: 500, color: '#d8cfd2', marginTop: 8, ...up(21.35)}}>{tl('Discute, appelle, partage.')}</div>
       <div style={{display: 'inline-block', marginTop: 34, padding: '20px 46px', borderRadius: 60, background: BRAND, fontSize: 46, fontWeight: 700, letterSpacing: -0.5, ...up(21.7)}}>lapid.gt.tc</div>
     </div>
   );
 };
 
-export const LapidVertical: React.FC = () => {
+export const LapidVertical: React.FC<{lang?: 'fr' | 'en'}> = ({lang = 'fr'}) => {
+  en = lang === 'en';
   const t = useCurrentFrame() / 60;
   const shade = interpolate(t, [0, 0.6, 19.7, 20.5], [0, 1, 1, 0], clamp);
   return (
