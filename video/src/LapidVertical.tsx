@@ -5,7 +5,7 @@ import {loadFont} from '@remotion/google-fonts/BricolageGrotesque';
 // Pub verticale de l'app Android : un seul plan autour du téléphone, 25 s à 60 i/s.
 // Les écrans reprennent les tailles et couleurs de android/app/src/main/java/tc/gt/lapid/*.kt
 // (1 dp = 1 unité dans un écran de 390 x 844). Les prénoms et messages sont des exemples.
-const {fontFamily} = loadFont('normal', {weights: ['400', '500', '600', '700', '800'], subsets: ['latin']});
+export const {fontFamily} = loadFont('normal', {weights: ['400', '500', '600', '700', '800'], subsets: ['latin']});
 
 // Version anglaise : mêmes mots que l'app (i18n/en.js). Un texte absent reste en français.
 const EN: Record<string, string> = {
@@ -21,6 +21,7 @@ const EN: Record<string, string> = {
   "Partage d'écran": 'Share your screen', 'en direct.': 'live.', 'Discute, appelle, partage.': 'Chat, call, share.',
 };
 let en = false; // fixé par LapidVertical à chaque image
+export const setEnglish = (v: boolean) => { en = v; };
 const tl = (s: any): any => (en && typeof s === 'string' ? EN[s.replace(/[\u00a0\u202f]/g, ' ').replace(/’/g, "'")] ?? s : s);
 
 const C = {base: '#0B0A0C', panel: '#141216', raised: '#1E1A20', high: '#2A252D', line: 'rgba(255,255,255,.08)', text: '#F3EFF1', mut: '#A39BA6', flame: '#FF7900', ok: '#3BA55D', warn: '#F0B232', bad: '#ED4245'};
@@ -77,7 +78,7 @@ const Ic: React.FC<{d: string; s?: number; c?: string}> = ({d, s = 24, c = C.mut
   <svg width={s} height={s} viewBox="0 0 24 24" style={{flexShrink: 0, display: 'block'}}><path d={d} fill={c} /></svg>
 );
 
-const Logo: React.FC<{s: number}> = ({s}) => (
+export const Logo: React.FC<{s: number}> = ({s}) => (
   <svg width={s} height={s} viewBox="0 0 64 64" style={{display: 'block'}}>
     <defs>
       <linearGradient id="vla" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#ff2d2d" /><stop offset="1" stopColor="#ff9a4d" /></linearGradient>
@@ -424,7 +425,7 @@ const Tap: React.FC<{t: number; at: number; x: number; y: number; dy?: number; h
   const yy = y + dy * inOut(t, at, at + hold + 0.001);
   return <div style={{...abs(x - 20, yy - 20, 40, 40), borderRadius: 20, background: 'rgba(255,255,255,.28)', boxShadow: 'inset 0 0 0 1.5px rgba(255,255,255,.75)', opacity: o, transform: `scale(${s})`}} />;
 };
-const Screen: React.FC<{t: number}> = ({t}) => {
+export const Screen: React.FC<{t: number}> = ({t}) => {
   const fr = Math.min(ease(t, T_FRIENDS, T_FRIENDS + 0.25), 1 - ease(t, T_HOME, T_HOME + 0.25));
   const chat = inOut(t, 7.75, 8.2);
   const ring = ease(t, T_RING, T_RING + 0.45);

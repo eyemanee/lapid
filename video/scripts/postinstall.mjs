@@ -53,6 +53,24 @@ for (const [id, name, cmd, times] of JOBS) {
   run(`git add ../assets/video/${mp4}`);
 }
 
+// Images de la fiche Google Play. Supprime play-store/images/icone-512.png pour les refaire.
+if (!fs.existsSync('../play-store/images/icone-512.png')) {
+  const {store} = await import('./store.mjs');
+  await store();
+  run('git add ../play-store/images');
+  try {
+    const {look} = await import('./look.mjs');
+    for (const l of ['fr', 'en']) {
+      await look([0, 1, 2, 3, 4], `LapidStoreShot-${l}`, `store-${l}.txt`);
+      await look([0], `LapidStoreFeature-${l}`, `store-banniere-${l}.txt`);
+    }
+    await look([0], 'LapidStoreIcon', 'store-icone.txt');
+    run('git add check');
+  } catch (e) {
+    console.log(`::warning::Contrôle des images de la fiche échoué : ${e.message}`);
+  }
+}
+
 // Supprime assets/video/lapid-intro-en.mp4 pour forcer un nouveau rendu anglais.
 if (!fs.existsSync('../assets/video/lapid-intro-en.mp4')) {
   try {

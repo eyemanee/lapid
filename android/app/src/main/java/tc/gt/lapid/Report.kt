@@ -157,7 +157,7 @@ private fun BanSheet(r: JSONObject, close: () -> Unit, done: () -> Unit) {
 // ---------- compte ----------
 
 private fun legal(ctx: Context, part: String) = try {
-    ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://lapid.gt.tc/legal.html?lang=" + (if (Lang.en) "en" else "fr") + "#" + part)))
+    ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://eyemanee.github.io/lapid/site/legal.html?lang=" + (if (Lang.en) "en" else "fr") + "#" + part)))
 } catch (e: Exception) {
     Lapid.say("Aucune app pour ouvrir ce lien")
 }

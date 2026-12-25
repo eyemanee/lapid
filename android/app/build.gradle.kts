@@ -1,4 +1,6 @@
 import java.net.URL
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 
 plugins {
     id("com.android.application")
@@ -15,12 +17,13 @@ val runNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0
 
 android {
     namespace = "tc.gt.lapid"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "tc.gt.lapid"
         minSdk = 26
-        targetSdk = 35
+               // Google Play exige Android 16 (API 36) depuis le 31 août 2026.
+        targetSdk = 36
         versionCode = 100 + runNumber
         versionName = "1.0.$runNumber"
     }
@@ -93,6 +96,26 @@ val prepareLapid by tasks.registering {
     }
 }
 tasks.named("preBuild") { dependsOn(prepareLapid) }
+
+// Google Play refuse les bibliothèques natives 64 bits qui ne sont pas alignées sur 16 Ko.
+// La compilation s'arrête ici plutôt qu'au moment de l'envoi sur la Play Console.
+tasks.matching { it.name == "mergeDebugNativeLibs" || it.name == "mergeReleaseNativeLibs" }.configureEach {
+    doLast {
+        val libs = outputs.files.asFileTree.files.filter { it.name.endsWith(".so") && ("arm64-v8a" in it.path || "x86_64" in it.path) }
+        if (libs.isEmpty()) throw GradleException("Aucune bibliothèque 64 bits trouvée : le contrôle 16 Ko n'a rien vérifié")
+        libs.forEach { so ->
+            val b = ByteBuffer.wrap(so.readBytes()).order(ByteOrder.LITTLE_ENDIAN)
+            val start = b.getLong(32).toInt()
+            val size = b.getShort(54).toInt()
+            repeat(b.getShort(56).toInt()) { i ->
+                val p = start + i * size
+                if (b.getInt(p) == 1 && b.getLong(p + 48) < 16384L) throw GradleException("${so.name} n'est pas alignée sur 16 Ko (${so.path})")
+            }
+            logger.lifecycle("16 Ko : ${so.parentFile.name}/${so.name} OK")
+        }
+    }
+}
+
 
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
