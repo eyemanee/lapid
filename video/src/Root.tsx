@@ -3,6 +3,7 @@ import {Composition} from 'remotion';
 import {LapidAd} from './LapidAd';
 import {LapidIntro as LapidIntroV2} from './LapidIntro';
 import {LapidShort} from './LapidShorts';
+import {LapidShort2, SHORTS2} from './LapidShorts2';
 import {LapidVertical} from './LapidVertical';
 
 // LapidVertical / LapidVerticalEN = la pub 9:16 de l'app Android (25 s à 60 i/s), rendue par GitHub Actions.
@@ -17,6 +18,9 @@ export const Root: React.FC = () => (
     <Composition id="LapidIntroEN" component={LapidAd} durationInFrames={1200} fps={30} width={1920} height={1080} defaultProps={{lang: 'en' as const}} />
     {(['secret', 'orbes', 'serveur', 'cinq'] as const).map((topic) => (
       <Composition key={topic} id={`LapidShort-${topic}`} component={LapidShort} durationInFrames={510} fps={30} width={1080} height={1920} defaultProps={{topic}} />
+    ))}
+    {Object.keys(SHORTS2).map((topic) => (
+      <Composition key={topic} id={`LapidShort-${topic}`} component={LapidShort2} durationInFrames={510} fps={30} width={1080} height={1920} defaultProps={{topic}} />
     ))}
     <Composition id="LapidIntroV2" component={LapidIntroV2} durationInFrames={1800} fps={30} width={1920} height={1080} defaultProps={{lang: 'fr' as const}} />
     <Composition id="LapidIntroV2EN" component={LapidIntroV2} durationInFrames={1800} fps={30} width={1920} height={1080} defaultProps={{lang: 'en' as const}} />
