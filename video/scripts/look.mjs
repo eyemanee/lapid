@@ -1,5 +1,5 @@
-// Contrôle des images clés de la vidéo verticale : chaque image est réduite en caractères
-// (clair = plein) dans check/vertical.txt, pour vérifier cadrage et textes sans ouvrir la vidéo.
+// Contrôle des images clés d'une vidéo verticale : chaque image est réduite en caractères
+// (clair = plein) dans check/<nom>.txt, pour vérifier cadrage et textes sans ouvrir la vidéo.
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -44,9 +44,9 @@ export async function look(times, id = 'LapidVertical', report = 'vertical.txt')
   const ramp = ' .:-=+*#%@';
   let txt = '';
   for (const t of times) {
-    const output = `out/look-${t}.png`;
+    const output = `out/look-${id}-${t}.png`;
     const t0 = Date.now();
-    await renderStill({serveUrl, composition, frame: Math.round(t * 60), output, scale: 0.0833, chromiumOptions});
+    await renderStill({serveUrl, composition, frame: Math.round(t * composition.fps), output, scale: 0.0833, chromiumOptions});
     const p = pixels(output);
     txt += `\n=== ${t} s (${p.w}x${p.h}, ${Date.now() - t0} ms)\n`;
     for (let y = 0; y + 1 < p.h; y += 2) {

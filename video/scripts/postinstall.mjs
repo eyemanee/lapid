@@ -1,7 +1,7 @@
 // Lancé automatiquement après `npm install`.
 // 1. Génère la musique et les bruitages (public/*.wav, public/sfx/*).
-// 2. Dans GitHub Actions uniquement : rend la pub verticale 9:16 en français et en anglais (lapid-vertical.mp4, lapid-vertical-en.mp4),
-//    et la version anglaise de la pub 16:9 seulement si elles ne sont pas déjà dans assets/video.
+// 2. Dans GitHub Actions uniquement : rend les vidéos absentes de assets/video
+//    (pubs verticales, Shorts YouTube, version anglaise de la pub 16:9).
 //    La version française 16:9 est rendue ensuite par le workflow (LapidIntro -> lapid-intro.mp4).
 import {execSync} from 'node:child_process';
 import fs from 'node:fs';
@@ -28,19 +28,27 @@ const run = (cmd) => {
 run('npx remotion browser ensure');
 fs.mkdirSync('../assets/video', {recursive: true});
 
-// Supprime le MP4 de assets/video pour forcer un nouveau rendu de cette langue.
-for (const [id, name, script] of [['LapidVertical', 'vertical', 'render:vertical'], ['LapidVerticalEN', 'vertical-en', 'render:vertical-en']]) {
+// Supprime un MP4 de assets/video pour forcer un nouveau rendu.
+const VERTICAL = [1.5, 3.2, 5.2, 7.4, 9.2, 11.4, 13.2, 14.4, 18.9, 24];
+const SHORT = [0, 1, 3.2, 5.5, 7.2, 9, 11, 13, 16];
+const short = (t) => [`LapidShort-${t}`, `short-${t}`, `npx remotion render src/index.ts LapidShort-${t} out/lapid-short-${t}.mp4 --codec h264 --crf 18 --concurrency=100%`, SHORT];
+const JOBS = [
+  ['LapidVertical', 'vertical', 'npm run render:vertical', VERTICAL],
+  ['LapidVerticalEN', 'vertical-en', 'npm run render:vertical-en', VERTICAL],
+  ...['secret', 'orbes', 'serveur', 'cinq'].map(short),
+];
+for (const [id, name, cmd, times] of JOBS) {
   const mp4 = `lapid-${name}.mp4`;
   if (fs.existsSync(`../assets/video/${mp4}`)) continue;
   try {
     const {look} = await import('./look.mjs');
-    await look([1.5, 3.2, 5.2, 7.4, 9.2, 11.4, 13.2, 14.4, 18.9, 24], id, `${name}.txt`);
+    await look(times, id, `${name}.txt`);
     run(`git add check/${name}.txt`);
   } catch (e) {
     console.log(`::warning::Contrôle des images échoué : ${e.message}`);
   }
   // Un échec ici doit se voir : il arrête le workflow.
-  run(`npm run ${script}`);
+  run(cmd);
   fs.copyFileSync(`out/${mp4}`, `../assets/video/${mp4}`);
   run(`git add ../assets/video/${mp4}`);
 }
