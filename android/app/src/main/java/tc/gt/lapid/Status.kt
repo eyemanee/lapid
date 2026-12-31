@@ -166,7 +166,7 @@ private fun Maintenance(inside: Boolean) {
 private fun PopupHost() {
     var cur by remember { mutableStateOf<JSONObject?>(null) }
     var card by remember { mutableStateOf<JSONObject?>(null) }
-    val calm = Lapid.started && Status.front && Rtc.phase == Rtc.Phase.IDLE && Lapid.chat == null && Nav.page == null && !Nav.unlock && Nav.profile == null && !Bar.search
+    val calm = Lapid.started && Status.front && !Rtc.active && Lapid.chat == null && Nav.page == null && !Nav.unlock && Nav.profile == null && !Bar.search
     LaunchedEffect(calm, Status.data, cur, card) {
         if (!calm || cur != null || card != null) return@LaunchedEffect
         delay(4000)
