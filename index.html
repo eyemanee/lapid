@@ -295,6 +295,7 @@ body.chatOpen .main{transform:none;visibility:visible;transition:transform .3s c
     <div id="fUser"><label class="f" for="aUser">Nom d'utilisateur</label><input class="in" id="aUser" autocomplete="username" maxlength="32"></div>
     <div id="fMail"><label class="f" for="aMail">Email</label><input class="in" id="aMail" type="email" autocomplete="email"></div>
     <div id="fPass"><label class="f" for="aPass">Mot de passe</label><input class="in" id="aPass" type="password" minlength="6"></div>
+    <div id="fCode" class="hidden"><label class="f" for="aCode">Code reçu par e-mail</label><input class="in" id="aCode" inputmode="numeric" autocomplete="one-time-code" maxlength="12" disabled></div>
     <button class="btn" id="aBtn" style="width:100%;margin-top:20px"></button>
   </form>
   <div class="authLinks"><a href="#" id="aSwitch"></a><a href="#" id="aForgot">Mot de passe oublié ?</a></div>
@@ -1157,17 +1158,23 @@ function showBanned(b){S.banned=true;if(S.started)cleanup();$("#app").classList.
 async function loadAdmins(){const{data}=await sb.from("lapid_admins").select("user_id");S.admins=new Set((data||[]).map(a=>a.user_id));S.isAdmin=S.admins.has(S.user.id)}
 
 /* ================= AUTHENTIFICATION ================= */
-let authMode="login";
-function setAuthMode(m){authMode=m;if(m!=="newpass")S.recovering=false;const M={login:["Content de te revoir !","Se connecter","Créer un compte"],signup:["Crée ton compte Lapid","S'inscrire","J'ai déjà un compte"],forgot:["On t'envoie un lien de réinitialisation","Envoyer le lien","Retour à la connexion"],newpass:["Choisis un nouveau mot de passe","Mettre à jour","Retour à la connexion"]}[m];
-  $("#authSub").textContent=M[0];$("#aBtn").textContent=M[1];$("#aSwitch").textContent=M[2];$("#fUser").classList.toggle("hidden",m!=="signup");$("#fMail").classList.toggle("hidden",m==="newpass");$("#fPass").classList.toggle("hidden",m==="forgot");$("#aForgot").classList.toggle("hidden",m!=="login");
-  $("#aMail").required=m!=="newpass";$("#aPass").required=m!=="forgot";$("#aPass").minLength=m==="login"?1:8;$("#aUser").required=m==="signup";$("#aPass").autocomplete=m==="login"?"current-password":"new-password"}
+let authMode="login",authPend=null; // authPend : code attendu par e-mail {type,email,pass,at}
+function setAuthMode(m){authMode=m;if(m!=="newpass")S.recovering=false;const M={login:["Content de te revoir !","Se connecter","Créer un compte"],signup:["Crée ton compte Lapid","S'inscrire","J'ai déjà un compte"],forgot:["On t'envoie un code par e-mail","Envoyer le code","Retour à la connexion"],code:[authPend?.type==="recovery"?`Si un compte existe pour ${authPend.email}, un code vient de partir. Regarde aussi tes indésirables.`:`Un code vient de partir vers ${authPend?.email}. Regarde aussi tes indésirables.`,"Vérifier","Retour à la connexion"],newpass:["Choisis un nouveau mot de passe","Mettre à jour","Retour à la connexion"]}[m];
+  $("#authSub").textContent=M[0];$("#aBtn").textContent=M[1];$("#aSwitch").textContent=M[2];$("#fUser").classList.toggle("hidden",m!=="signup");const noMail=m==="newpass"||m==="code",noPass=m==="forgot"||m==="code";$("#fMail").classList.toggle("hidden",noMail);$("#fPass").classList.toggle("hidden",noPass);$("#fCode").classList.toggle("hidden",m!=="code");$("#aForgot").classList.toggle("hidden",m!=="login"&&m!=="code");$("#aForgot").textContent=m==="code"?"Renvoyer le code":"Mot de passe oublié ?";
+  /* un champ caché mais invalide bloquerait l'envoi du formulaire : on le désactive */
+  $("#aMail").disabled=noMail;$("#aPass").disabled=noPass;$("#aCode").disabled=m!=="code";if(noMail)$("#aPass").value="";$("#aCode").value="";$("#aCode").required=m==="code";
+  $("#aMail").required=!noMail;$("#aPass").required=!noPass;$("#aPass").minLength=m==="login"?1:8;$("#aUser").required=m==="signup";$("#aPass").autocomplete=m==="login"?"current-password":"new-password"}
 function showAuth(mode="login"){$("#app").classList.add("hidden");$("#banned").classList.add("hidden");$("#auth").classList.remove("hidden");setAuthMode(mode)}
-const frErr=m=>({"Invalid login credentials":"Email ou mot de passe incorrect","Email not confirmed":"Confirme d'abord ton email","User already registered":"Un compte existe déjà avec cet email"}[m]||m);
+const frErr=m=>({"Invalid login credentials":"Email ou mot de passe incorrect","Email not confirmed":"Confirme d'abord ton email","User already registered":"Un compte existe déjà avec cet email"}[m]||(/expired or is invalid/i.test(m)?"Code incorrect ou expiré":/only request this after|rate limit/i.test(m)?"Trop de demandes, réessaie dans quelques minutes":/Error sending/i.test(m)?"L'e-mail n'a pas pu partir, réessaie plus tard":/different from the old/i.test(m)?"Choisis un mot de passe différent de l'ancien":m));
+function askCode(type,email,pass,at=Date.now()){authPend={type,email,pass,at};setAuthMode("code");$("#aCode").focus()}
+async function resendCode(){const p=authPend;if(!p)return;if(Date.now()-p.at<60000)return toast("Attends une minute avant de demander un autre code","bad");p.at=Date.now();
+  const{error}=p.type==="recovery"?await sb.auth.resetPasswordForEmail(p.email,{redirectTo:location.origin+location.pathname}):await sb.auth.resend({type:"signup",email:p.email,options:{emailRedirectTo:location.origin+location.pathname}});toast(error?frErr(error.message):"Code renvoyé",error?"bad":undefined)}
 async function onAuthSubmit(e){e.preventDefault();const b=$("#aBtn"),email=$("#aMail").value.trim(),password=$("#aPass").value;b.disabled=true;
-  try{if(authMode==="login"){E2E.pass=password;const{error}=await sb.auth.signInWithPassword({email,password});if(error){E2E.pass=null;throw error}}
-    else if(authMode==="signup"){const username=$("#aUser").value.trim();if(!/^[\w.-]{2,32}$/.test(username))throw new Error("Nom d'utilisateur : 2 à 32 caractères (lettres, chiffres, . _ -)");E2E.pass=password;const{data,error}=await sb.auth.signUp({email,password,options:{data:{username},emailRedirectTo:location.origin+location.pathname}});if(error){E2E.pass=null;throw error}if(!data.session){E2E.pass=null;toast("Vérifie ta boîte mail pour confirmer ton compte ✉️");setAuthMode("login")}}
-    else if(authMode==="forgot"){const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error)throw error;toast("Email envoyé ! Vérifie ta boîte mail.");setAuthMode("login")}
-    else{if(password.length<8)throw new Error("8 caractères minimum");const{error}=await sb.auth.updateUser({password});if(error)throw error;E2E.pass=password;toast("Mot de passe mis à jour ✔");S.recovering=false;history.replaceState(null,"",location.pathname);const{data:{session}}=await sb.auth.getSession();if(session)enterApp(session.user);else setAuthMode("login")}}
+  try{if(authMode==="login"){E2E.pass=password;const{error}=await sb.auth.signInWithPassword({email,password});if(error){E2E.pass=null;if(error.message==="Email not confirmed"){askCode("signup",email,password,0);await resendCode();return}throw error}}
+    else if(authMode==="code"){const p=authPend,token=$("#aCode").value.replace(/\D/g,"");if(!p)return setAuthMode("login");if(token.length<6)throw new Error("Tape le code reçu par e-mail");if(p.type==="signup")E2E.pass=p.pass;const{error}=await sb.auth.verifyOtp({email:p.email,token,type:p.type});if(error){E2E.pass=null;throw error}authPend=null;if(p.type==="recovery"){S.recovering=true;setAuthMode("newpass")}}
+    else if(authMode==="signup"){const username=$("#aUser").value.trim();if(!/^[\w.-]{2,32}$/.test(username))throw new Error("Nom d'utilisateur : 2 à 32 caractères (lettres, chiffres, . _ -)");E2E.pass=password;const{data,error}=await sb.auth.signUp({email,password,options:{data:{username},emailRedirectTo:location.origin+location.pathname}});if(error){E2E.pass=null;throw error}if(!data.session){E2E.pass=null;if(data.user?.identities?.length===0)throw new Error("User already registered");askCode("signup",email,password)}}
+    else if(authMode==="forgot"){const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error)throw error;askCode("recovery",email,null)}
+    else{if(password.length<8)throw new Error("8 caractères minimum");if(!await mfaGate())throw new Error("La vérification en deux étapes est nécessaire");const{error}=await sb.auth.updateUser({password});if(error)throw error;E2E.pass=password;toast("Mot de passe mis à jour ✔");S.recovering=false;history.replaceState(null,"",location.pathname);const{data:{session}}=await sb.auth.getSession();if(session)enterApp(session.user);else setAuthMode("login")}}
   catch(err){toast(frErr(err.message),"bad")}finally{b.disabled=false}}
 
 /* ================= DÉMARRAGE ================= */
@@ -1209,7 +1216,7 @@ function initUI(){
   $$("[data-ic]").forEach(e=>e.outerHTML=ic(e.dataset.ic));applyLook();
   $("#authForm").onsubmit=onAuthSubmit;
   $("#aSwitch").onclick=e=>{e.preventDefault();setAuthMode(authMode==="login"?"signup":"login")};
-  $("#aForgot").onclick=e=>{e.preventDefault();setAuthMode("forgot")};
+  $("#aForgot").onclick=e=>{e.preventDefault();if(authMode==="code")resendCode();else setAuthMode("forgot")};
   const ta=$("#input"),msgEl=$("#messages"),main=$("#main"),se=$("#settings");
   ta.addEventListener("input",()=>{autosize();sendTyping();debounce("draft",saveDraft,500)});
   ta.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&!matchMedia("(pointer:coarse)").matches){e.preventDefault();submit()}else if(e.key==="ArrowUp"&&!ta.value){const m=[...S.msgs].reverse().find(m=>m.user_id===S.user.id&&!m._pending&&!m._failed&&!m._locked);if(m){e.preventDefault();startEdit(m.id)}}});
@@ -2559,7 +2566,7 @@ const q=new Set();let raf=0;
 const mo=new MutationObserver(ms=>{for(const m of ms){if(m.type==='childList')m.addedNodes.forEach(n=>q.add(n));else q.add(m.target)}
   if(!raf)raf=requestAnimationFrame(()=>{raf=0;const a=[...q];q.clear();a.forEach(n=>{if(n.isConnected)trNode(n)})})});
 /* Dictionnaires partagés avec l'app Android : dossier i18n/ du dépôt. Mettre à jour I18N_REF (commit) après chaque modification. */
-const I18N_REF='3f5630f6caff267b11f71f750e41d4181b021bf2';
+const I18N_REF='519bc0d1c2f34c4b88b14c30d24507a420fd8037';
 function addDict(raw){for(const l of String(raw||'').split('\n')){const i=l.lastIndexOf('|');if(i<1)continue;const a=l.slice(0,i).trim(),b=l.slice(i+1);if(a[0]==='~'){try{PAT.push([new RegExp(a.slice(1)),b])}catch(e){console.warn('i18n',a)}}else EN.set(a,b.trim())}}
 function loadDicts(){for(const[f,g]of[['en.js','LAPID_EN'],['en-web.js','LAPID_EN_WEB']]){const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/gh/eyemanee/lapid@'+I18N_REF+'/i18n/'+f;s.onload=()=>{addDict(window[g]);trNode(document.body)};document.head.append(s)}}
 window.LapidTr=s=>(lang()==='en'&&tr(String(s)))||s;
