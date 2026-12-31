@@ -799,6 +799,28 @@ Tu peux repartir avec de nouvelles clés. Tes anciens messages privés chiffrés
 Ton mot de passe actuel|Your current password
 Créer de nouvelles clés|Create new keys
 Nouvelles clés créées|New keys created
+Woah, ça fait beaucoup de messages !|Whoa, that's a lot of messages!
+Envoie-en moins, sinon il peut y avoir des conséquences.|Send fewer, or there may be consequences.
+Tu es en pause|You're on a break
+Tu as envoyé trop de messages. Chaque récidive rallonge la pause.|You sent too many messages. Each time it happens again, the break gets longer.
+Reprends dans|Try again in
+C'est bon, tu peux réécrire.|All good, you can write again.
+Compris|Got it
+Je te reconnais, toi !|Hey, I know you!
+Un seul compte est autorisé par personne. Connecte-toi avec celui que tu as déjà.|Only one account per person is allowed. Log in with the one you already have.
+Je te reconnais, toi ! Un seul compte est autorisé par personne.|Hey, I know you! Only one account per person is allowed.
+Doucement sur les essais ! Attends quelques minutes avant de recommencer.|Easy on the attempts! Wait a few minutes before trying again.
+Tu réécris l'histoire ! Attends une minute avant de modifier d'autres messages.|Rewriting history? Wait a minute before editing more messages.
+Encore un nouveau nom ? Tes amis vont s'y perdre ! Réessaie demain.|Another new name? Your friends will get lost! Try again tomorrow.
+Ça fait beaucoup de salons ! Attends une heure avant d'en créer d'autres.|That's a lot of channels! Wait an hour before creating more.
+Tu rejoins des serveurs à toute vitesse ! Fais une pause, réessaie dans une heure.|You're joining servers at full speed! Take a break and try again in an hour.
+Eh, on se calme sur les réactions ! Attends quelques secondes.|Hey, easy on the reactions! Wait a few seconds.
+Ça sonne déjà beaucoup ! Attends une minute avant de rappeler.|That's a lot of ringing! Wait a minute before calling again.
+Ami avec tout le monde ? Fais une pause, réessaie dans une heure.|Friends with everyone? Take a break and try again in an hour.
+Dix serveurs aujourd'hui, belle collection ! Reviens demain pour en créer d'autres.|Ten servers today, nice collection! Come back tomorrow to create more.
+Ça fait beaucoup d'inconnus d'un coup ! Attends une heure avant d'écrire à de nouvelles personnes.|That's a lot of strangers at once! Wait an hour before messaging new people.
+~^Woah, ça fait beaucoup de messages ! (?:Envoie-en moins, sinon il peut y avoir des conséquences\. )?Reprends dans (\d+ (?:s|min))\.$|Whoa, that's a lot of messages! Send fewer, or there may be consequences. Try again in $1.
+~^Tu es en pause : trop de messages envoyés\. Chaque récidive rallonge la pause\. Reprends dans (\d+ (?:s|min))\.$|You're on a break: too many messages sent. Each time it happens again, the break gets longer. Try again in $1.
 ~^Un code vient de partir vers (.+)\. Regarde aussi tes indésirables\.$|We just sent a code to $1. Check your spam folder too.
 ~^Si un compte existe pour (.+), un code vient de partir\. Regarde aussi tes indésirables\.$|If an account exists for $1, a code is on its way. Check your spam folder too.
 `;
