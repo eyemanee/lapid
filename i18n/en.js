@@ -777,4 +777,28 @@ La vidéo doit être un lien YouTube ou un fichier .mp4 ou .webm|The video must 
 Le lien doit commencer par https://|The link must start with https://
 La durée maximale est de 3600|The maximum is 3600
 YouTube interdit de récompenser les vues : préfère un fichier .mp4 ou .webm.|YouTube forbids rewarding views: prefer an .mp4 or .webm file.
+Vérifie tes e-mails|Check your email
+Code reçu par e-mail|Code from the email
+Envoyer le code|Send the code
+Renvoyer le code|Send the code again
+Code renvoyé|Code sent again
+Code incorrect ou expiré|Wrong or expired code
+Attends une minute avant de demander un autre code|Wait a minute before asking for another code
+Trop de demandes, réessaie dans quelques minutes|Too many requests, try again in a few minutes
+L'e-mail n'a pas pu partir, réessaie plus tard|The email could not be sent, try again later
+Choisis un mot de passe différent de l'ancien|Choose a password different from the old one
+On t'envoie un code par e-mail|We'll email you a code
+Tape le code reçu par e-mail|Type the code from the email
+Nouveau mot de passe|New password
+Enregistrer le mot de passe|Save password
+Retour à la connexion|Back to log in
+La vérification en deux étapes est nécessaire|Two-step verification is required
+Tes anciens messages privés restent protégés par ton ancien mot de passe. Lapid peut te le demander pour les relire.|Your old private messages stay protected by your old password. Lapid may ask for it so you can read them again.
+Ancien mot de passe oublié ?|Forgot your old password?
+Tu peux repartir avec de nouvelles clés. Tes anciens messages privés chiffrés deviendront illisibles pour toi.|You can start over with new keys. You will no longer be able to read your old encrypted private messages.
+Ton mot de passe actuel|Your current password
+Créer de nouvelles clés|Create new keys
+Nouvelles clés créées|New keys created
+~^Un code vient de partir vers (.+)\. Regarde aussi tes indésirables\.$|We just sent a code to $1. Check your spam folder too.
+~^Si un compte existe pour (.+), un code vient de partir\. Regarde aussi tes indésirables\.$|If an account exists for $1, a code is on its way. Check your spam folder too.
 `;

@@ -157,6 +157,16 @@ object Lapid {
         if (E2E.ready) appScope.launch { servers.toList().forEach { E2E.share(it.id) } }
     }
 
+    /** Ancien mot de passe perdu : nouvelles clés, après vérification du mot de passe actuel. */
+    suspend fun renewKeys(pass: String): Boolean {
+        if (!Api.checkPassword(pass)) return false
+        E2E.create(pass)
+        E2E.newPass = null
+        chat?.let { openChat(it.t) }
+        shareKeys()
+        return true
+    }
+
     suspend fun unlock(pass: String): Boolean {
         if (!E2E.hasBackup && !Api.checkPassword(pass)) return false
         if (!E2E.init(pass)) return false
