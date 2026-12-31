@@ -65,6 +65,22 @@ fun LoginScreen() {
     var name by remember { mutableStateOf("") }
     var code by remember { mutableStateOf("") }
     var factor by remember { mutableStateOf<String?>(null) }
+    var kind by remember { mutableStateOf("login") }
+    var sent by remember { mutableStateOf(0L) }
+    fun ask(k: String) {
+        kind = k
+        code = ""
+        sent = System.currentTimeMillis()
+        mode = "code"
+    }
+    fun resend() {
+        if (System.currentTimeMillis() - sent < 60_000) return Lapid.say("Attends une minute avant de demander un autre code")
+        sent = System.currentTimeMillis()
+        Lapid.act {
+            if (kind == "recovery") Api.recover(email.trim()) else Api.resend(email.trim())
+            Lapid.say("Code renvoyé")
+        }
+    }
     var busy by remember { mutableStateOf(false) }
     fun go() {
         if (busy) return
@@ -74,10 +90,24 @@ fun LoginScreen() {
      try {
          val f = factor
   when {
+      f != null && kind == "recovery" -> { Api.recoveryMfa(f, code.trim()); factor = null; code = ""; mode = "newpass" }
       f != null -> { Api.mfa(f, code.trim()); Lapid.start(pass) }
-      mode == "forgot" -> { Api.recover(email.trim()); mode = "login"; Lapid.say("E-mail envoyé, vérifie ta boîte de réception") }
-      mode == "signup" -> if (Api.signup(email.trim(), pass, name)) Lapid.start(pass) else { mode = "login"; Lapid.say("Confirme ton compte avec l'e-mail reçu, puis connecte-toi") }
-      else -> { factor = Api.login(email.trim(), pass); if (factor == null) Lapid.start(pass) }
+      mode == "code" && kind == "recovery" -> { factor = Api.verifyRecovery(email.trim(), code); code = ""; pass = ""; if (factor == null) mode = "newpass" }
+      mode == "code" -> { Api.verifySignup(email.trim(), code); Lapid.start(pass) }
+      mode == "newpass" -> { Api.newPassword(pass); E2E.newPass = pass; Lapid.start(pass) }
+      mode == "forgot" -> { Api.recover(email.trim()); ask("recovery") }
+      mode == "signup" -> if (Api.signup(email.trim(), pass, name)) Lapid.start(pass) else ask("signup")
+      else -> {
+          kind = "login"
+          try {
+              factor = Api.login(email.trim(), pass)
+              if (factor == null) Lapid.start(pass)
+          } catch (e: ApiError) {
+              if (e.message != "Confirme d'abord ton adresse e-mail") throw e
+              ask("signup")
+              Api.resend(email.trim())
+          }
+      }
          }
      } finally {
          busy = false
@@ -90,22 +120,26 @@ fun LoginScreen() {
     ) {
         Logo(76.dp)
         Spacer(Modifier.height(20.dp))
-        H(if (factor != null) "Vérifie que c'est toi" else if (mode == "signup") "Rejoins ta bande" else if (mode == "forgot") "Mot de passe oublié" else "Content de te revoir", 38)
+        H(if (factor != null) "Vérifie que c'est toi" else if (mode == "signup") "Rejoins ta bande" else if (mode == "forgot") "Mot de passe oublié" else if (mode == "code") "Vérifie tes e-mails" else if (mode == "newpass") "Nouveau mot de passe" else "Content de te revoir", 38)
         Spacer(Modifier.height(26.dp))
  if (factor != null) {
      Field(code, { code = it.filter { c -> c.isDigit() }.take(6) }, "123456", label = "Code de ton application d'authentification", type = KeyboardType.NumberPassword, onDone = ::go)
         } else {
      if (mode == "signup") Field(name, { name = it.trim() }, "aymane", Modifier.padding(bottom = 14.dp), "Nom d'utilisateur")
-     Field(email, { email = it }, "toi@exemple.fr", label = "E-mail", type = KeyboardType.Email, onDone = if (mode == "forgot") ::go else null)
-     if (mode != "forgot") Field(pass, { pass = it }, if (mode == "signup") "8 caractères minimum" else "Ton mot de passe", Modifier.padding(top = 14.dp), "Mot de passe", true, onDone = ::go)
-     if (mode == "forgot") Sub("Le nouveau mot de passe se choisit sur le site. Tes anciens messages privés pourraient devenir illisibles.", Modifier.padding(top = 10.dp))
+     if (mode == "code") {
+         Sub(if (kind == "recovery") "Si un compte existe pour ${email.trim()}, un code vient de partir. Regarde aussi tes indésirables." else "Un code vient de partir vers ${email.trim()}. Regarde aussi tes indésirables.", Modifier.padding(bottom = 14.dp))
+         Field(code, { code = it.filter { c -> c.isDigit() }.take(10) }, "123456", label = "Code reçu par e-mail", type = KeyboardType.Number, onDone = { if (code.length >= 6) go() })
+     } else if (mode != "newpass") Field(email, { email = it }, "toi@exemple.fr", label = "E-mail", type = KeyboardType.Email, onDone = if (mode == "forgot") ::go else null)
+     if (mode != "forgot" && mode != "code") Field(pass, { pass = it }, if (mode == "signup" || mode == "newpass") "8 caractères minimum" else "Ton mot de passe", Modifier.padding(top = 14.dp), "Mot de passe", true, onDone = ::go)
+     if (mode == "forgot" || mode == "newpass") Sub("Tes anciens messages privés restent protégés par ton ancien mot de passe. Lapid peut te le demander pour les relire.", Modifier.padding(top = 10.dp))
  }
         Spacer(Modifier.height(22.dp))
-        val ok = if (factor != null) code.length == 6 else email.isNotBlank() && (mode == "forgot" || pass.length >= (if (mode == "signup") 8 else 6))
-        Btn(if (busy) "Un instant…" else if (factor != null) "Vérifier" else if (mode == "signup") "Créer mon compte" else if (mode == "forgot") "Envoyer le lien" else "Se connecter", Modifier.fillMaxWidth(), enabled = ok && !busy) { go() }
+        val ok = if (factor != null) code.length == 6 else if (mode == "code") code.length >= 6 else if (mode == "newpass") pass.length >= 8 else email.isNotBlank() && (mode == "forgot" || pass.length >= (if (mode == "signup") 8 else 6))
+        Btn(if (busy) "Un instant…" else if (factor != null) "Vérifier" else if (mode == "signup") "Créer mon compte" else if (mode == "forgot") "Envoyer le code" else if (mode == "code") "Vérifier" else if (mode == "newpass") "Enregistrer le mot de passe" else "Se connecter", Modifier.fillMaxWidth(), enabled = ok && !busy) { go() }
         Spacer(Modifier.height(10.dp))
  if (factor == null) {
-     Btn(if (mode == "login") "Créer un compte" else "J'ai déjà un compte", Modifier.fillMaxWidth(), "soft") { mode = if (mode == "login") "signup" else "login" }
+     if (mode == "code") Text("Renvoyer le code", Modifier.align(Alignment.CenterHorizontally).clip(CircleShape).clickable { resend() }.padding(14.dp), color = C.mut, fontWeight = FontWeight.SemiBold)
+     Btn(if (mode == "login") "Créer un compte" else if (mode == "signup") "J'ai déjà un compte" else "Retour à la connexion", Modifier.fillMaxWidth(), "soft") { mode = if (mode == "login") "signup" else "login" }
      if (mode == "login") Text("Mot de passe oublié ?", Modifier.align(Alignment.CenterHorizontally).clip(CircleShape).clickable { mode = "forgot" }.padding(14.dp), color = C.mut, fontWeight = FontWeight.SemiBold)
             LoginFooter(mode == "signup")
         }
@@ -135,12 +169,15 @@ fun LoadingScreen() {
 @Composable
 fun UnlockSheet(close: () -> Unit) {
     var p by remember { mutableStateOf("") }
+    var lost by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     fun go() {
  busy = true
  Lapid.act {
      try {
-         if (Lapid.unlock(p)) { close(); Lapid.say("Messages déverrouillés") } else Lapid.say("Mot de passe incorrect pour ces clés")
+         if (lost) {
+             if (Lapid.renewKeys(p)) { close(); Lapid.say("Nouvelles clés créées") } else Lapid.say("Mot de passe incorrect")
+         } else if (Lapid.unlock(p)) { close(); Lapid.say("Messages déverrouillés") } else Lapid.say("Mot de passe incorrect pour ces clés")
      } finally {
   busy = false
      }
@@ -149,11 +186,12 @@ fun UnlockSheet(close: () -> Unit) {
     Sheet(close) {
  H("Déverrouille tes messages")
  Spacer(Modifier.height(8.dp))
-        Sub("Ils sont chiffrés de bout en bout. Entre ton mot de passe Lapid pour les lire sur ce téléphone. Si tu l'as changé récemment, essaie aussi l'ancien.")
+        Sub(if (lost) "Tu peux repartir avec de nouvelles clés. Tes anciens messages privés chiffrés deviendront illisibles pour toi." else "Ils sont chiffrés de bout en bout. Entre ton mot de passe Lapid pour les lire sur ce téléphone. Si tu l'as changé récemment, essaie aussi l'ancien.")
         Spacer(Modifier.height(16.dp))
- Field(p, { p = it }, "Ton mot de passe", password = true, onDone = ::go)
+ Field(p, { p = it }, if (lost) "Ton mot de passe actuel" else "Ton mot de passe", password = true, onDone = if (lost) null else ::go)
  Spacer(Modifier.height(14.dp))
-        Btn(if (busy) "Un instant…" else "Déverrouiller", Modifier.fillMaxWidth(), enabled = p.isNotEmpty() && !busy) { go() }
+        Btn(if (busy) "Un instant…" else if (lost) "Créer de nouvelles clés" else "Déverrouiller", Modifier.fillMaxWidth(), if (lost) "bad" else "main", enabled = p.isNotEmpty() && !busy) { go() }
+        if (E2E.hasBackup) Text(if (lost) "Retour" else "Ancien mot de passe oublié ?", Modifier.padding(top = 6.dp).clip(CircleShape).clickable { lost = !lost; p = "" }.padding(14.dp), color = C.mut, fontWeight = FontWeight.SemiBold)
     }
 }
 
