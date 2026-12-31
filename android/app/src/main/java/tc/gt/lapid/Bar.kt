@@ -103,8 +103,8 @@ fun barSpace(): Dp = WindowInsets.navigationBars.asPaddingValues().calculateBott
 /** Verre dépoli : flou réel à partir d'Android 12, fond presque opaque avant. */
 @Composable
 private fun Modifier.glass(haze: HazeState, shape: Shape): Modifier = this.clip(shape)
-    .hazeEffect(haze, HazeStyle(backgroundColor = C.base, tint = HazeTint(Color(0x8C322C36)), blurRadius = 22.dp, noiseFactor = 0.03f, fallbackTint = HazeTint(Color(0xF5262129))))
-    .border(1.dp, Brush.verticalGradient(listOf(Color(0x47FFFFFF), Color(0x12FFFFFF))), shape)
+    .hazeEffect(haze, HazeStyle(backgroundColor = C.base, tint = HazeTint(Color(if (Look.light) 0xB3FFFDFB else 0x8C322C36)), blurRadius = 22.dp, noiseFactor = 0.03f, fallbackTint = HazeTint(Color(if (Look.light) 0xF5FFFDFB else 0xF5262129))))
+    .border(1.dp, Brush.verticalGradient(if (Look.light) listOf(C.line, C.edge) else listOf(Color(0x47FFFFFF), Color(0x12FFFFFF))), shape)
 
 private class Item(val tab: Tab, val label: String, val off: ImageVector, val on: ImageVector)
 
@@ -132,7 +132,7 @@ fun BottomBar(haze: HazeState) {
             val b by animateFloatAsState(sel + 1f, spring(0.82f, if (right) 760f else 260f), label = "droite")
             Box(
                 Modifier.offset(x = lerp(4.dp, 4.dp + cell * a, open), y = 4.dp).size(lerp(TALL - 8.dp, (cell * (b - a)).coerceAtLeast(0.dp), open).coerceAtLeast(0.dp), TALL - 8.dp)
-                    .clip(CircleShape).background(Color.White.copy(alpha = 0.11f * open.coerceIn(0f, 1f))),
+                    .clip(CircleShape).background(C.text.copy(alpha = 0.09f * open.coerceIn(0f, 1f))),
             )
             ITEMS.forEachIndexed { i, t ->
                 val x = lerp(TALL / 2 - cell / 2 + cell * ((i - sel) * 0.5f), 4.dp + cell * i.toFloat(), open)

@@ -141,6 +141,7 @@ fun MeScreen() {
         Column(Modifier.clip(RoundedCornerShape(18.dp)).background(C.raised).padding(4.dp)) {
      AdminEntry()
             LangChoice()
+            LookChoice()
             MenuRow(Icons.Rounded.Notifications, "Notifications et sonnerie") { ctx.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)) }
      if (Build.VERSION.SDK_INT >= 34 && !ctx.getSystemService(android.app.NotificationManager::class.java).canUseFullScreenIntent()) {
   MenuRow(Icons.Rounded.Call, "Autoriser l'écran d'appel sur écran verrouillé") {
@@ -253,7 +254,7 @@ private fun Quests(w: JSONObject) {
         val id = q.optString("id")
  val goal = maxOf(1, q.optInt("target", 1))
         val n = minOf(goal, prog.optInt(id))
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(C.raised).padding(16.dp), Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.fillMaxWidth().rise().clip(RoundedCornerShape(20.dp)).background(C.raised).padding(16.dp), Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
   Column(Modifier.weight(1f).padding(end = 10.dp)) {
       Text(q.str("name") ?: q.str("title") ?: id, fontWeight = FontWeight.Bold, fontSize = 17.sp)
@@ -286,8 +287,8 @@ private fun Items(w: JSONObject) {
       val on = eq.str(k) == id
       val has = id in own || price == 0
       val b = style(i) ?: C.brand
-      Column(Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(C.raised).border(2.dp, if (on) C.flame else Color.Transparent, RoundedCornerShape(20.dp)).padding(12.dp), Arrangement.spacedBy(10.dp)) {
-          Box(Modifier.fillMaxWidth().height(76.dp).clip(RoundedCornerShape(12.dp)).background(if (k == "banner" || k == "theme") b else SolidColor(C.base)), Alignment.Center) {
+      Column(Modifier.weight(1f).rise().clip(RoundedCornerShape(20.dp)).background(C.raised).border(2.dp, if (on) C.flame else Color.Transparent, RoundedCornerShape(20.dp)).padding(12.dp), Arrangement.spacedBy(10.dp)) {
+          Box(Modifier.fillMaxWidth().height(76.dp).clip(RoundedCornerShape(12.dp)).background(if (k == "banner" || k == "theme") b else SolidColor(Color(0xFF26201D))), Alignment.Center) {
        when (k) {
            "color" -> Text(Lapid.prof(Api.uid).shown, style = androidx.compose.material3.LocalTextStyle.current.copy(brush = b, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp), maxLines = 1)
     "deco", "effect" -> Box(Modifier.clip(CircleShape).background(b).padding(4.dp)) { Avatar(Api.uid, 48.dp) }

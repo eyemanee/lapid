@@ -119,12 +119,12 @@ fun LoginScreen() {
  }
     }
     Column(
-        Modifier.fillMaxSize().background(C.base).verticalScroll(rememberScrollState()).systemBarsPadding().imePadding().padding(26.dp),
+        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(C.panel, C.base))).verticalScroll(rememberScrollState()).systemBarsPadding().imePadding().padding(26.dp),
         Arrangement.Center,
     ) {
         Logo(76.dp)
         Spacer(Modifier.height(20.dp))
-        H(if (factor != null) "Vérifie que c'est toi" else if (mode == "signup") "Rejoins ta bande" else if (mode == "forgot") "Mot de passe oublié" else if (mode == "code") "Vérifie tes e-mails" else if (mode == "newpass") "Nouveau mot de passe" else "Content de te revoir", 38)
+        H(if (factor != null) "Vérifie que c'est toi" else if (mode == "signup") "Rejoins ta bande" else if (mode == "forgot") "Mot de passe oublié" else if (mode == "code") "Vérifie tes e-mails" else if (mode == "newpass") "Nouveau mot de passe" else "Content de te revoir", 44)
         Spacer(Modifier.height(26.dp))
  if (factor != null) {
      Field(code, { code = it.filter { c -> c.isDigit() }.take(6) }, "123456", label = "Code de ton application d'authentification", type = KeyboardType.NumberPassword, onDone = ::go)
@@ -228,10 +228,10 @@ fun Tabs() {
 @Composable
 private fun CallBar() {
     val v = Rtc.voice
-    Row(Modifier.padding(16.dp, 0.dp, 16.dp, 10.dp).fillMaxWidth().clip(CircleShape).background(Color(0xFF14291B)).clickable { Nav.call = true }.padding(start = 16.dp, end = 6.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.padding(16.dp, 0.dp, 16.dp, 10.dp).fillMaxWidth().clip(CircleShape).background(Color(if (Look.light) 0xFFDDF1E4 else 0xFF14291B)).clickable { Nav.call = true }.padding(start = 16.dp, end = 6.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
  Icon(if (v != null) Icons.AutoMirrored.Rounded.VolumeUp else Icons.Rounded.Call, null, Modifier.size(20.dp), tint = C.ok)
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-     Text(if (v != null) "Voix connectée" else if (Rtc.phase == Rtc.Phase.ON) "Appel en cours" else "Connexion…", color = Color(0xFF6FD58D), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+     Text(if (v != null) "Voix connectée" else if (Rtc.phase == Rtc.Phase.ON) "Appel en cours" else "Connexion…", color = Color(if (Look.light) 0xFF14633A else 0xFF6FD58D), fontWeight = FontWeight.Bold, fontSize = 14.sp)
      Sub((v?.name ?: Rtc.other?.let { Lapid.prof(it).shown } ?: "") + if (Rtc.since > 0) " · " + Elapsed(Rtc.since) else "", max = 1)
         }
  IconBtn(Icons.Rounded.CallEnd, "Raccrocher", tint = C.bad) { Rtc.hang() }

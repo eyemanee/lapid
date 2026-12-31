@@ -57,7 +57,7 @@ fun Bone(modifier: Modifier, shape: Shape = CircleShape) {
         modifier.onGloballyPositioned { val p = it.positionInWindow(); at = p.x + p.y * 0.35f }.clip(shape).drawBehind {
             drawRect(C.high)
             val x = s.value * (span + 2 * band) - band - at
-            drawRect(Brush.linearGradient(listOf(Color.Transparent, Color(0x1FFFFFFF), Color.Transparent), Offset(x - band / 2, 0f), Offset(x + band / 2, band * 0.35f)))
+            drawRect(Brush.linearGradient(listOf(Color.Transparent, if (Look.light) Color(0x99FFFFFF) else Color(0x1FFFFFFF), Color.Transparent), Offset(x - band / 2, 0f), Offset(x + band / 2, band * 0.35f)))
         },
     )
 }

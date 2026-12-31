@@ -120,7 +120,7 @@ private val MD = Regex(
         "\\*\\*(.+?)\\*\\*|__(.+?)__|~~(.+?)~~|\\|\\|(.+?)\\|\\||\\*(?!\\s)(.+?)\\*|(?<![\\w@])(@[\\w.-]{2,32})",
     RegexOption.IGNORE_CASE,
 )
-private val LINK = TextLinkStyles(SpanStyle(color = Color(0xFF6BB2FF)))
+private val LINK get() = TextLinkStyles(SpanStyle(color = Color(if (Look.light) 0xFF1D5FAE else 0xFF6BB2FF)))
 
 private fun AnnotatedString.Builder.inline(s: String, spoil: Boolean, depth: Int = 0) {
     if (depth > 6) {
@@ -144,7 +144,7 @@ private fun AnnotatedString.Builder.inline(s: String, spoil: Boolean, depth: Int
             g[8].isNotEmpty() -> span(SpanStyle(textDecoration = TextDecoration.LineThrough), g[8])
             g[9].isNotEmpty() -> if (spoil) span(SpanStyle(background = C.high), g[9]) else withStyle(SpanStyle(background = C.high, color = Color.Transparent)) { append(g[9]) }
             g[10].isNotEmpty() -> span(SpanStyle(fontStyle = FontStyle.Italic), g[10])
-            else -> withStyle(SpanStyle(color = Color(0xFFFFB27A), background = Color(0x33FF7900), fontWeight = FontWeight.SemiBold)) { append(m.value) }
+            else -> withStyle(SpanStyle(color = C.flameText, background = C.flame.copy(alpha = 0.15f), fontWeight = FontWeight.SemiBold)) { append(m.value) }
         }
     }
     append(s.substring(at))
@@ -291,7 +291,7 @@ private fun MessageRow(c: Chat, m: Msg, head: Boolean, onMenu: () -> Unit, onIma
             Column(Modifier.weight(1f)) {
                 if (head) Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(m.embed?.bot?.takeIf { it.isNotBlank() } ?: Lapid.prof(m.user).shown, Modifier.weight(1f, false), color = Roles.color(c.t.server, m.user) ?: C.text, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (!m.embed?.bot.isNullOrBlank()) Text("APP", Modifier.padding(start = 6.dp).clip(RoundedCornerShape(5.dp)).background(C.brand).padding(horizontal = 5.dp), fontSize = 10.sp, fontWeight = FontWeight.Bold, lineHeight = 15.sp)
+                    if (!m.embed?.bot.isNullOrBlank()) Text("APP", Modifier.padding(start = 6.dp).clip(RoundedCornerShape(5.dp)).background(C.brand).padding(horizontal = 5.dp), color = C.onBrand, fontSize = 10.sp, fontWeight = FontWeight.Bold, lineHeight = 15.sp)
                     Text(hour(m.time), Modifier.padding(start = 8.dp), color = C.mut, fontSize = 12.sp)
                 }
                 if (blocked) {
@@ -374,7 +374,7 @@ private fun Video(id: String) {
     ) {
         if (!done) Bone(Modifier.fillMaxSize(), RoundedCornerShape(16.dp))
         AsyncImage("https://i.ytimg.com/vi/$id/hqdefault.jpg", "Vidéo YouTube", Modifier.fillMaxSize(), onSuccess = { done = true }, onError = { done = true }, contentScale = ContentScale.Crop)
-        Box(Modifier.size(54.dp).clip(CircleShape).background(C.brand), Alignment.Center) { Icon(Icons.Rounded.PlayArrow, null, Modifier.size(32.dp), tint = Color.White) }
+        Box(Modifier.size(54.dp).clip(CircleShape).background(C.brand), Alignment.Center) { Icon(Icons.Rounded.PlayArrow, null, Modifier.size(32.dp), tint = C.onBrand) }
     }
 }
 
@@ -471,8 +471,8 @@ private fun Voice(f: FileRef) {
                 }
             }
         }, Alignment.Center) {
-            if (busy) Icon(Icons.Rounded.PlayArrow, "Chargement", Modifier.size(26.dp), tint = Color(0x80FFFFFF))
-            else Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, "Lecture", Modifier.size(26.dp), tint = Color.White)
+            if (busy) Icon(Icons.Rounded.PlayArrow, "Chargement", Modifier.size(26.dp), tint = C.onBrand.copy(alpha = 0.5f))
+            else Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, "Lecture", Modifier.size(26.dp), tint = C.onBrand)
         }
         Box(Modifier.weight(1f).padding(horizontal = 12.dp).height(5.dp).clip(CircleShape).background(C.high)) {
             if (busy) Bone(Modifier.fillMaxSize())
@@ -510,11 +510,11 @@ private fun Reactions(c: Chat, m: Msg) {
         rx.groupBy { it.emoji }.forEach { (e, l) ->
             val on = l.any { it.user == Api.uid }
             Row(
-                Modifier.clip(CircleShape).background(if (on) Color(0x40FF7900) else C.raised).border(1.dp, if (on) C.flame else C.line, CircleShape)
+                Modifier.clip(CircleShape).background(if (on) C.flame.copy(alpha = 0.18f) else C.raised).border(1.dp, if (on) C.flame else C.line, CircleShape)
                     .clickable { Lapid.react(m, e) }.padding(10.dp, 4.dp), verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(e, fontSize = 15.sp)
-                Text("${l.size}", Modifier.padding(start = 6.dp), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = if (on) Color(0xFFFFB27A) else C.mut)
+                Text("${l.size}", Modifier.padding(start = 6.dp), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = if (on) C.flameText else C.mut)
             }
         }
     }
@@ -655,7 +655,7 @@ private fun Composer(c: Chat) {
             Spacer(Modifier.width(6.dp))
             val send = rec != null || text.isNotBlank()
             Box(Modifier.size(44.dp).clip(CircleShape).then(if (send) Modifier.background(C.brand) else Modifier.background(C.raised)).clickable { if (rec != null) stop(true) else if (send) submit() else record() }, Alignment.Center) {
-                Icon(if (send) Icons.AutoMirrored.Rounded.Send else Icons.Rounded.Mic, if (send) "Envoyer" else "Message vocal", Modifier.size(22.dp), tint = Color.White)
+                Icon(if (send) Icons.AutoMirrored.Rounded.Send else Icons.Rounded.Mic, if (send) "Envoyer" else "Message vocal", Modifier.size(22.dp), tint = if (send) C.onBrand else C.text)
             }
         }
     }

@@ -102,7 +102,7 @@ object Lapid {
     private var starting: Job? = null
     private val typingDm = mutableStateMapOf<String, Long>()
 
-    fun say(s: String?) { if (s == null || !Limits.handle(s)) toast = s }
+    fun say(s: String?) { if (s == null || !(Status.handle(s) || Limits.handle(s))) toast = s }
 
     /** Exécute une action et affiche l'erreur s'il y en a une. */
     fun act(done: (() -> Unit)? = null, f: suspend () -> Unit): Job = appScope.launch {

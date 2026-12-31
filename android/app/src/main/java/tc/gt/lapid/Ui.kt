@@ -31,6 +31,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -64,20 +65,26 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 
+/** Couleurs de l'app, les mêmes que sur le site : Jour ou Nuit selon le réglage. */
 object C {
-    val base = Color(0xFF0B0A0C)
-    val panel = Color(0xFF141216)
-    val raised = Color(0xFF1E1A20)
-    val high = Color(0xFF2A252D)
-    val line = Color(0x14FFFFFF)
-    val text = Color(0xFFF3EFF1)
-    val mut = Color(0xFFA39BA6)
-    val flame = Color(0xFFFF7900)
-    val ok = Color(0xFF3BA55D)
-    val warn = Color(0xFFF0B232)
-    val bad = Color(0xFFED4245)
-    val brand = Brush.linearGradient(listOf(Color(0xFFFF3131), Color(0xFFFF6A2B), Color(0xFFFF914D)))
-    val soft = Brush.horizontalGradient(listOf(Color(0x47FF5A2B), Color(0x14FF914D)))
+    private fun pick(day: Long, night: Long) = Color(if (Look.light) day else night)
+
+    val base get() = pick(0xFFFDEEE2, 0xFF0E0D0C)
+    val panel get() = pick(0xFFFFFDFB, 0xFF141312)
+    val raised get() = pick(0xFFFBF0E7, 0xFF1E1C1B)
+    val high get() = pick(0xFFF3E2D4, 0xFF2D2B29)
+    val line get() = pick(0x1A26201D, 0x14FFF4E8)
+    val edge get() = pick(0x2B26201D, 0x26FFF4E8)
+    val text get() = pick(0xFF26201D, 0xFFF4F1ED)
+    val mut get() = pick(0xFF6B5F57, 0xFFA59C94)
+    val flame get() = pick(0xFFD23A12, 0xFFFF6A3D)
+    val flameText get() = pick(0xFFB93009, 0xFFFFB49A)
+    val onBrand get() = pick(0xFFFFFFFF, 0xFF1C0D06)
+    val ok get() = pick(0xFF1F7D47, 0xFF3BA55D)
+    val warn get() = pick(0xFFC98A12, 0xFFF0B232)
+    val bad get() = pick(0xFFC4302F, 0xFFED4245)
+    val brand: Brush get() = SolidColor(flame)
+    val soft: Brush get() = SolidColor(flame.copy(alpha = 0.13f))
 }
 
 fun hex(s: String?): Color? = try {
@@ -88,6 +95,7 @@ fun hex(s: String?): Color? = try {
 
 @Composable
 fun LapidTheme(content: @Composable () -> Unit) {
+    LookWatch()
     val ctx = LocalContext.current
     val family = remember {
         val there = try { ctx.assets.open("fonts/bricolage.ttf").close(); true } catch (e: Exception) { false }
@@ -100,8 +108,8 @@ fun LapidTheme(content: @Composable () -> Unit) {
     }
     val base = TextStyle(fontFamily = family, color = C.text, fontSize = 15.sp, lineHeight = 21.sp)
     MaterialTheme(
-        colorScheme = darkColorScheme(
-            primary = C.flame, onPrimary = Color.White, background = C.base, onBackground = C.text, surface = C.panel, onSurface = C.text,
+        colorScheme = (if (Look.light) lightColorScheme() else darkColorScheme()).copy(
+            primary = C.flame, onPrimary = C.onBrand, background = C.base, onBackground = C.text, surface = C.panel, onSurface = C.text,
             surfaceContainerLow = C.panel, surfaceContainer = C.panel, surfaceContainerHigh = C.raised, onSurfaceVariant = C.mut, error = C.bad, outline = C.line,
         ),
     ) {
@@ -111,7 +119,7 @@ fun LapidTheme(content: @Composable () -> Unit) {
 
 @Composable
 fun H(text: String, size: Int = 24, modifier: Modifier = Modifier, color: Color = C.text, max: Int = Int.MAX_VALUE) =
-    Text(if (max == Int.MAX_VALUE) tr(text) else text, modifier, color = color, fontSize = size.sp, lineHeight = (size * 1.12f).sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.02f * size).sp, maxLines = max, overflow = TextOverflow.Ellipsis)
+    Text(if (max == Int.MAX_VALUE) tr(text) else text, modifier, color = color, fontSize = size.sp, lineHeight = (size * 1.08f).sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.035f * size).sp, maxLines = max, overflow = TextOverflow.Ellipsis)
 
 @Composable
 fun Sub(text: String, modifier: Modifier = Modifier, max: Int = Int.MAX_VALUE, align: TextAlign? = null) =
@@ -126,24 +134,29 @@ fun Btn(
 ) {
     val src = remember { MutableInteractionSource() }
     val down by src.collectIsPressedAsState()
-    val s by animateFloatAsState(if (down) 0.96f else 1f, spring(0.45f, 700f), label = "appui")
-    val shape = RoundedCornerShape(14.dp)
+    val s by animateFloatAsState(if (down) 0.98f else 1f, spring(1f, 900f), label = "appui")
+    val fg = when (kind) {
+        "main" -> C.onBrand
+        "bad", "ok" -> Color.White
+        else -> C.text
+    }.copy(alpha = if (enabled) 1f else 0.6f)
     val bg = when (kind) {
         "main" -> C.brand
         "bad" -> SolidColor(C.bad)
         "ok" -> SolidColor(C.ok)
-        else -> SolidColor(C.high)
+        else -> SolidColor(C.panel)
     }
     Row(
-        modifier.scale(s).clip(shape).background(bg, alpha = if (enabled) 1f else 0.4f)
-            .clickable(src, null, enabled) { onClick() }.heightIn(min = 46.dp).padding(horizontal = 18.dp, vertical = 10.dp),
+        modifier.scale(s).clip(CircleShape).background(bg, alpha = if (enabled) 1f else 0.4f)
+            .border(1.dp, if (kind in listOf("main", "bad", "ok")) Color.Transparent else C.edge, CircleShape)
+            .clickable(src, null, enabled) { onClick() }.heightIn(min = 50.dp).padding(horizontal = 22.dp, vertical = 10.dp),
         Arrangement.Center, Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            Icon(icon, null, Modifier.size(20.dp), tint = Color.White)
+            Icon(icon, null, Modifier.size(20.dp), tint = fg)
             Spacer(Modifier.width(8.dp))
         }
-        Text(tr(text), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(tr(text), color = fg, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -168,7 +181,7 @@ fun Field(
             keyboardActions = if (onDone != null) KeyboardActions(onGo = { onDone() }) else KeyboardActions.Default,
             decorationBox = { inner ->
                 Box(
-                    Modifier.clip(RoundedCornerShape(14.dp)).background(C.raised).border(1.dp, C.line, RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 13.dp),
+                    Modifier.clip(RoundedCornerShape(20.dp)).background(C.panel).border(1.dp, C.edge, RoundedCornerShape(20.dp)).padding(horizontal = 18.dp, vertical = 14.dp),
                 ) {
                     if (value.isEmpty()) Text(tr(hint), color = C.mut.copy(alpha = 0.7f), fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     inner()
@@ -246,9 +259,12 @@ fun Avatar(uid: String, size: Dp, status: Boolean = false, on: Color = C.panel, 
 fun Sheet(onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     ModalBottomSheet(
         onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = C.panel, contentColor = C.text,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), scrimColor = Color(0x99000000),
+        shape = RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp), scrimColor = Color(0x99000000),
     ) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().padding(horizontal = 20.dp).padding(bottom = 20.dp), content = content)
+        // Une feuille ouverte depuis un appel ne doit pas garder le texte blanc de l'écran d'appel.
+        CompositionLocalProvider(LocalTextStyle provides LocalTextStyle.current.copy(color = C.text), LocalContentColor provides C.text) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().padding(horizontal = 24.dp).padding(bottom = 24.dp), content = content)
+        }
     }
 }
 

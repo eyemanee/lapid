@@ -66,7 +66,7 @@ import org.webrtc.RendererCommon
 import org.webrtc.SurfaceViewRenderer
 import org.webrtc.VideoTrack
 
-private val callBg = Brush.verticalGradient(listOf(Color(0xFF4A1710), Color(0xFF1C0D0F), C.base))
+private val callBg = Brush.verticalGradient(listOf(Color(0xFF33251D), Color(0xFF0E0D0C)))
 
 @Composable
 fun Elapsed(since: Long): String {
@@ -91,7 +91,10 @@ private fun Round(icon: ImageVector, label: String, bg: Color = Color(0x29FFFFFF
 
 /** Appel entrant : le même écran dans l'app et par-dessus l'écran verrouillé. */
 @Composable
-fun IncomingScreen(r: Rtc.Ring, accept: () -> Unit, decline: () -> Unit) {
+fun IncomingScreen(r: Rtc.Ring, accept: () -> Unit, decline: () -> Unit) = OnDark { Incoming(r, accept, decline) }
+
+@Composable
+private fun Incoming(r: Rtc.Ring, accept: () -> Unit, decline: () -> Unit) {
     Column(Modifier.fillMaxSize().background(callBg).clickable(enabled = false) {}.systemBarsPadding().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.height(20.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -104,7 +107,7 @@ fun IncomingScreen(r: Rtc.Ring, accept: () -> Unit, decline: () -> Unit) {
             Waves()
             Pic(r.avatar, r.name, 140.dp)
         }
-        H(r.name, 38, max = 2)
+        H(r.name, 38, color = Color.White, max = 2)
         Spacer(Modifier.weight(1.4f))
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -159,11 +162,11 @@ private fun Tile(uid: String, modifier: Modifier) {
     val muted = if (uid == Api.uid) Rtc.muted || Rtc.deaf else st?.optBoolean("muted") == true || st?.optBoolean("deaf") == true
     val track = Rtc.videos["$uid:cam"]
     val shape = RoundedCornerShape(24.dp)
-    Box(modifier.clip(shape).background(hex(p.accent)?.copy(alpha = 0.28f) ?: Color(0x1FFFFFFF)).border(3.dp, if (on) C.ok else Color.Transparent, shape), Alignment.Center) {
+    Box(modifier.clip(shape).background(hex(p.accent)?.copy(alpha = 0.28f) ?: Color(0x1FFFFFFF)).border(3.dp, if (on) Color(0xFF5CC98F) else Color.Transparent, shape), Alignment.Center) {
         if (track != null) Video(track, uid == Api.uid && Rtc.frontCam, false, Modifier.fillMaxSize().padding(3.dp)) else Avatar(uid, 84.dp)
         Row(Modifier.align(Alignment.BottomStart).padding(12.dp).clip(CircleShape).background(Color(0x99000000)).padding(10.dp, 4.dp), verticalAlignment = Alignment.CenterVertically) {
             if (muted) {
-                Icon(Icons.Rounded.MicOff, "Micro coupé", Modifier.size(15.dp), tint = C.bad)
+                Icon(Icons.Rounded.MicOff, "Micro coupé", Modifier.size(15.dp), tint = Color(0xFFFF7A7C))
                 Spacer(Modifier.width(5.dp))
             }
             Text(p.shown, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -173,7 +176,10 @@ private fun Tile(uid: String, modifier: Modifier) {
 
 /** Écran d'appel : privé ou salon vocal. */
 @Composable
-fun CallScreen(minimize: () -> Unit) {
+fun CallScreen(minimize: () -> Unit) = OnDark { Calling(minimize) }
+
+@Composable
+private fun Calling(minimize: () -> Unit) {
     val v = Rtc.voice
     val other = Rtc.other
     val ctx = LocalContext.current
@@ -185,7 +191,7 @@ fun CallScreen(minimize: () -> Unit) {
         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconBtn(Icons.Rounded.KeyboardArrowDown, "Réduire", tint = Color.White, size = 30.dp, onClick = minimize)
             Column(Modifier.weight(1f).padding(horizontal = 6.dp)) {
-                H(v?.name ?: other?.let { Lapid.prof(it).shown } ?: "Appel", 20, max = 1)
+                H(v?.name ?: other?.let { Lapid.prof(it).shown } ?: "Appel", 20, color = Color.White, max = 1)
                 Text(
                     when {
                         Rtc.phase == Rtc.Phase.OUT -> "Ça sonne…"

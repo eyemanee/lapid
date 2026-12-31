@@ -102,7 +102,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
  super.onResume()
+        Status.front = true
         current = this
+    }
+
+    override fun onPause() {
+        super.onPause()
+        Status.front = false
     }
 
     override fun onDestroy() {
@@ -184,6 +190,7 @@ private fun Root(overLock: (Boolean) -> Unit) {
          }
      }, { Rtc.decline(r) })
         }
+        StatusHost()
         LimitHost()
         Toast()
     }
