@@ -82,6 +82,7 @@ fun LoginScreen() {
         }
     }
     var busy by remember { mutableStateOf(false) }
+    LaunchedEffect(Limits.toLogin) { if (Limits.toLogin > 0) mode = "login" }
     fun go() {
         if (busy) return
         if (mode == "signup" && !Regex("[A-Za-z0-9._-]{2,32}").matches(name)) return Lapid.say("Nom : 2 à 32 lettres, chiffres, points ou tirets")
@@ -93,10 +94,13 @@ fun LoginScreen() {
       f != null && kind == "recovery" -> { Api.recoveryMfa(f, code.trim()); factor = null; code = ""; mode = "newpass" }
       f != null -> { Api.mfa(f, code.trim()); Lapid.start(pass) }
       mode == "code" && kind == "recovery" -> { factor = Api.verifyRecovery(email.trim(), code); code = ""; pass = ""; if (factor == null) mode = "newpass" }
-      mode == "code" -> { Api.verifySignup(email.trim(), code); Lapid.start(pass) }
+      mode == "code" -> { Api.verifySignup(email.trim(), code); Limits.made(true); Lapid.start(pass) }
       mode == "newpass" -> { Api.newPassword(pass); E2E.newPass = pass; Lapid.start(pass) }
       mode == "forgot" -> { Api.recover(email.trim()); ask("recovery") }
-      mode == "signup" -> if (Api.signup(email.trim(), pass, name)) Lapid.start(pass) else ask("signup")
+      mode == "signup" -> {
+          Limits.check()
+          if (Api.signup(email.trim(), pass, name)) { Limits.made(true); Lapid.start(pass) } else ask("signup")
+      }
       else -> {
           kind = "login"
           try {
