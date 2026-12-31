@@ -1193,8 +1193,11 @@ function setupRealtime(){const me=S.user.id,ch=sb.channel("db-"+me)
   .on("postgres_changes",{event:"*",schema:"public",table:"lapid_announcements"},p=>loadAnn().then(()=>{if(p.eventType==="INSERT"&&p.new?.author!==me){SND.msg();notify("Lapid OFFICIEL",p.new.content,()=>openHome("official"))}if(S.view==="official")LS.set("annSeen",S.ann[0]?.created_at||"");renderHomeAll()}))
   .on("postgres_changes",{event:"INSERT",schema:"public",table:"lapid_bans",filter:`user_id=eq.${me}`},p=>showBanned(p.new))
   .subscribe(s=>{if(s==="CHANNEL_ERROR")console.warn("Realtime indisponible")});S.subs.push(ch)}
+/* maintenance : vérifiée avant tout chargement, pour ne jamais toucher aux clés pendant que la base refuse les requêtes */
+async function lapidGate(){const{data,error}=await sb.rpc("lapid_status");if(error||!data)return true;S.status=data;document.dispatchEvent(new Event("lapid:status"));return!data.maintenance||data.admin}
 async function enterApp(user){if(S.started||S.recovering||S.banned)return;S.started=true;S.user=user;
   if(!await mfaGate()){S.started=false;E2E.pass=null;await sb.auth.signOut();return}
+  if(!await lapidGate()){S.started=false;E2E.pass=null;return}
   $("#auth").classList.add("hidden");$("#app").classList.remove("hidden");$("#sideList").innerHTML='<div class="load">Chargement…</div>';
   try{await ensureProfile();
     const{data:ban}=await sb.from("lapid_bans").select("reason").eq("user_id",user.id).maybeSingle();if(ban){E2E.pass=null;return showBanned(ban)}
@@ -1788,7 +1791,7 @@ userNav=function(){return[
   {t:"Paramètres de l'application",items:[{id:"voice",i:"mic",l:"Voix et audio"},{id:"look",i:"palette",l:"Apparence"}]},
   {t:"Lapid",items:[{id:"whatsnew",i:"spark",l:"Nouveautés"},{id:"#shop",i:"shop",l:"Boutique"},{id:"#quests",i:"quest",l:"Quêtes"},...(S.isAdmin?[{id:"#admin",i:"shield",l:"Administration"}]:[])]},
   {items:[{id:"#logout",i:"logout",l:"Se déconnecter",d:1}]}]};
-const admNav=()=>[{t:"Administration",items:[{id:"overview",i:"chart",l:"Vue d'ensemble"},{id:"users",i:"members",l:"Utilisateurs"},{id:"servers",i:"grid",l:"Serveurs"},{id:"quests",i:"quest",l:"Quêtes"},{id:"shop",i:"shop",l:"Boutique"},{id:"reports",i:"shield",l:"Signalements"},{id:"changelogs",i:"spark",l:"Changelogs"},{id:"sounds",i:"sound",l:"Soundboard"},{id:"ann",i:"mega",l:"Annonces"}]},{items:[{id:"#user",i:"back",l:"Paramètres utilisateur"}]}];
+const admNav=()=>[{t:"Administration",items:[{id:"overview",i:"chart",l:"Vue d'ensemble"},{id:"maint",i:"lock",l:"Maintenance"},{id:"popups",i:"bell",l:"Popups"},{id:"users",i:"members",l:"Utilisateurs"},{id:"servers",i:"grid",l:"Serveurs"},{id:"quests",i:"quest",l:"Quêtes"},{id:"shop",i:"shop",l:"Boutique"},{id:"reports",i:"shield",l:"Signalements"},{id:"changelogs",i:"spark",l:"Changelogs"},{id:"sounds",i:"sound",l:"Soundboard"},{id:"ann",i:"mega",l:"Annonces"}]},{items:[{id:"#user",i:"back",l:"Paramètres utilisateur"}]}];
 navHTML=function(){const q=($("#sSearch")?.value||"").trim().toLowerCase(),groups=SET.kind==="admin"?admNav():userNav();
   return groups.map(g=>{const its=g.items.filter(i=>!q||i.l.toLowerCase().includes(q)||(i.subs||[]).some(s=>s[1].toLowerCase().includes(q)));if(!its.length)return"";
     return(g.t?`<div class="sGrp">${esc(g.t)}</div>`:'<div class="sSep"></div>')+its.map(i=>`<button class="sNavI${SET.sec===i.id?" on":""}${i.d?" d":""}" data-nav="${i.id}">${ic(i.i,20)}<span>${esc(i.l)}</span></button>`+(i.subs&&(SET.sec===i.id||q)?`<div class="sSubs">${i.subs.map(s=>`<button class="sSub${SET.sec===i.id&&SET.anchor===s[0]?" on":""}" data-nav="${i.id}" data-anchor="${s[0]}">${esc(s[1])}</button>`).join("")}</div>`:"")).join("")}).join("")};
@@ -4283,6 +4286,73 @@ const up=sb.auth.signUp.bind(sb.auth),otp=sb.auth.verifyOtp.bind(sb.auth),no=()=
 sb.auth.signUp=async a=>{if(made())return no();try{const c=await sb.rpc('lapid_signup_check');if(!c.error&&c.data===false)return no()}catch(e){}const r=await up(a);if(r.data&&r.data.session)made(true);return r};
 sb.auth.verifyOtp=async a=>{const r=await otp(a);if(!r.error&&a&&a.type==='signup')made(true);return r};
 console.info('[lapid limites] chargé');
+})();
+</script>
+<style id=lapidStatus>
+#mtWall{position:fixed;inset:0;z-index:99990;display:grid;place-items:center;padding:24px;overflow:auto;background:var(--bg0);text-align:center}
+#mtWall>div{max-width:560px}#mtWall h1{font-size:clamp(36px,8vw,64px);line-height:1.04;letter-spacing:-.04em;font-weight:700;margin:20px 0 16px;text-wrap:balance}#mtWall p{color:var(--mut);font-size:17px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}#mtWall p+p{margin-top:12px}#mtWall .btn{margin-top:28px}
+#mtPill{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9400;padding:8px 16px;border-radius:18px;background:#fff;color:#1c1613;font-size:13px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.ppImg{display:block;width:100%;max-height:240px;object-fit:cover;border-radius:12px;margin-bottom:18px}.ppT{padding-right:36px;overflow-wrap:anywhere}.ppB{color:var(--mut);white-space:pre-line;margin-top:8px;overflow-wrap:anywhere}.ppA{display:inline-block;margin-top:18px;text-decoration:none}
+#ppCorner{position:fixed;right:20px;bottom:20px;z-index:9300;width:min(360px,calc(100vw - 40px));max-height:70dvh;overflow:auto;padding:20px;border-radius:18px}.ppX{position:absolute;right:12px;top:12px;z-index:1;background:var(--bg4)}
+@media(max-width:700px){#ppCorner{bottom:84px}}
+</style>
+<script>
+/* ===== Maintenance et popups. Le blocage est fait par la base (lapid_pre_request) ; ici, on l'affiche. ===== */
+(()=>{'use strict';
+if(typeof S==='undefined'||typeof sb==='undefined')return;
+let letIn=false;const el=id=>document.getElementById(id),loc=(o,k)=>LX('',o[k+'_en']||'')||o[k]||'';
+const blocked=()=>!!(S.status&&S.status.maintenance&&!S.status.admin);
+async function check(){const{data,error}=await sb.rpc('lapid_status');if(error||!data)return;S.status=data;paint()}
+function paint(){const s=S.status,w=el('mtWall');if(!s)return;
+  const p=el('mtPill');if(s.maintenance&&s.admin&&S.started){if(!p){const b=document.createElement('button');b.id='mtPill';b.setAttribute('data-noi18n','');b.textContent=LX('Maintenance active : seuls les admins entrent','Maintenance is on: admins only');b.onclick=()=>openShell('admin','maint');document.body.append(b)}}else if(p)p.remove();
+  if(!blocked()){if(w){w.remove();if(!s.admin)location.reload()}return}
+  if(S.started){cleanup();$('#app').classList.add('hidden')}
+  const inn=!!S.user;if(letIn&&!inn)return;letIn=false;
+  const end=s.until&&new Date(s.until)>new Date()?`<p>${LX('Retour prévu : ','Expected back: ')}${esc(new Date(s.until).toLocaleString(LOC(),{dateStyle:'medium',timeStyle:'short'}))}</p>`:'';
+  const h=`<div><div class='logo'>Lap<b>id</b></div><h1>${LX('On bricole, on revient vite','We are fixing things, back soon')}</h1><p>${esc(loc(s,'message')||LX('Lapid est en maintenance. Tes messages et tes serveurs t’attendent.','Lapid is under maintenance. Your messages and servers will be waiting.'))}</p>${end}<button class='btn sec' type='button'>${inn?LX('Se déconnecter','Log out'):LX('Connexion administrateur','Admin login')}</button></div>`;
+  if(w&&w.dataset.h===h)return;const d=w||document.createElement('div');d.id='mtWall';d.dataset.h=h;d.setAttribute('role','alertdialog');d.setAttribute('data-noi18n','');d.innerHTML=h;if(!w)document.body.append(d);
+  $('button',d).onclick=()=>{if(inn)sb.auth.signOut();else{letIn=true;d.remove();showAuth('login');$('#aMail').focus()}}}
+document.addEventListener('lapid:status',paint);
+sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'){S.user=null;setTimeout(check,0)}});
+setInterval(()=>{if(!document.hidden||blocked())check().catch(()=>{})},60000);check().catch(()=>{});
+const _t=toast;toast=function(t,c){if(String(t).includes('Lapid est en maintenance')){check().catch(()=>{});return}return _t(t,c)};
+
+/* --- popups --- */
+const done=new Set(),day=d=>new Date(d).toDateString();
+function seen(p){if(done.has(p.id+p.rev))return true;if(p.freq==='always')return false;const s=LS.get('pop:'+p.id,null);return!!s&&s.rev===p.rev&&(p.freq==='once'||day(s.at)===day(Date.now()))}
+const inner=p=>`${/^https:/.test(p.image_url||'')?`<img class='ppImg' src='${esc(p.image_url)}' alt=''>`:''}<h2 class='ppT'>${esc(loc(p,'title'))}</h2>${loc(p,'body')?`<p class='ppB'>${esc(loc(p,'body'))}</p>`:''}${/^https:/.test(p.url||'')?`<a class='btn ppA' href='${esc(p.url)}' target='_blank' rel='noopener noreferrer'>${esc(loc(p,'button')||LX('Voir','Take a look'))}</a>`:''}<button type='button' class='ib ppX' aria-label='${LX('Fermer','Close')}'>${ic('x',18)}</button>`;
+function show(p){const c=el('ppCorner');if(c)c.remove();let box,close;
+  if(p.style==='corner'){box=document.createElement('div');box.id='ppCorner';box.className='glass-panel';box.innerHTML=inner(p);document.body.append(box);close=()=>box.remove()}else{box=modal(inner(p));close=closeModal}
+  box.setAttribute('role','dialog');box.setAttribute('aria-label',loc(p,'title'));box.setAttribute('data-noi18n','');const i=$('img',box),a=$('.ppA',box),x=$('.ppX',box);if(i)i.onerror=()=>i.remove();x.onclick=close;if(a)a.addEventListener('click',()=>setTimeout(close,0));if(p.style!=='corner')x.focus()}
+setInterval(()=>{if(!S.started||!S.status||document.hidden||blocked()||SET.kind||V.dm||V.chanId||el('ppCorner')||!$('#modal').classList.contains('hidden'))return;
+  const p=(S.status.popups||[]).find(x=>x.place!=='site'&&!seen(x));if(!p)return;done.add(p.id+p.rev);LS.set('pop:'+p.id,{rev:p.rev,at:Date.now()});show(p)},4000);
+
+/* --- administration : maintenance --- */
+ADM_SEC.maint={t:'Maintenance',r:async()=>{const{data:s,error}=await sb.rpc('lapid_status');if(error)throw error;S.status=s;paint();const on=s.maintenance;
+  return `<div data-noi18n><h2 class='sTitle'>Maintenance</h2><div class='sCard${on?'':' okc'}'><b>${on?LX('Lapid est fermé','Lapid is closed'):LX('Lapid est ouvert à tout le monde','Lapid is open to everyone')}</b><p class='sub' style='margin-top:4px'>${on?LX('Seuls les administrateurs peuvent entrer, sur le site comme dans l’app.','Only admins can enter, on the website and in the app.'):LX('Si tu actives la maintenance, les membres connectés sont coupés en une minute environ, appels compris.','If you turn maintenance on, connected members are cut off within about a minute, calls included.')}</p></div><label class='f' for='mtM'>${LX('Message (français, facultatif)','Message (French, optional)')}</label><textarea class='in' id='mtM' rows='3' maxlength='400'>${esc(s.message)}</textarea><label class='f' for='mtE'>${LX('Message (anglais, facultatif)','Message (English, optional)')}</label><textarea class='in' id='mtE' rows='3' maxlength='400'>${esc(s.message_en)}</textarea><label class='f' for='mtU'>${LX('Retour prévu (facultatif)','Expected back (optional)')}</label><input class='in' type='datetime-local' id='mtU' value='${s.until?toLocalInput(s.until):''}'><p class='sub' style='margin-top:6px'>${LX('Cette heure est seulement affichée : c’est toi qui rouvres Lapid.','This time is only displayed: you reopen Lapid yourself.')}</p><div class='row end'>${on?`<button class='btn sec' data-sa='mtSave'>${LX('Enregistrer le message','Save message')}</button><button class='btn ok' data-sa='mtOff'>${LX('Rouvrir Lapid','Reopen Lapid')}</button>`:`<button class='btn danger' data-sa='mtOn'>${LX('Activer la maintenance','Turn maintenance on')}</button>`}</div></div>`}};
+async function setM(on,ok){const u=el('mtU').value,a={p_on:on,p_message:el('mtM').value,p_message_en:el('mtE').value,p_until:u?new Date(u).toISOString():null};
+  if(on&&!S.status.maintenance&&!await confirmBox(LX('Activer la maintenance','Turn maintenance on'),LX('Tous les membres seront coupés, sauf les administrateurs.','Every member will be cut off, except admins.'),LX('Activer','Turn on')))return;
+  const{error}=await sb.rpc('lapid_admin_maintenance',a);if(error)return toast(error.message,'bad');toast(ok);refreshSec()}
+
+/* --- administration : popups --- */
+let rows=[];const PL={app:['Dans Lapid','Inside Lapid'],site:['Page d’accueil','Home page'],both:['Les deux','Both']},FQ={once:['Une seule fois','Once'],daily:['Une fois par jour','Once a day'],always:['À chaque visite','Every visit']},ST={center:['Au centre','Center'],corner:['Dans le coin','Corner']},opt=(o,v)=>Object.entries(o).map(([k,t])=>`<option value='${k}'${k===v?' selected':''}>${LX(t[0],t[1])}</option>`).join('');
+const state=p=>{const n=Date.now();return!p.active?LX('Désactivé','Off'):p.ends_at&&new Date(p.ends_at)<=n?LX('Terminé','Ended'):p.starts_at&&new Date(p.starts_at)>n?LX('Programmé','Scheduled'):''};
+const btn=(a,id,t)=>`<button class='sBtn' data-sa='${a}' data-id='${esc(id)}'>${t}</button>`;
+ADM_SEC.popups={t:'Popups',r:async()=>{const{data,error}=await sb.from('lapid_popups').select('*').order('created_at',{ascending:false});if(error)throw error;rows=data||[];
+  return `<div data-noi18n><div class='row' style='margin-bottom:8px'><h2 class='sTitle' style='flex:1;margin:0'>Popups</h2><button class='btn' data-sa='ppNew'>${LX('Nouveau popup','New popup')}</button></div><p class='sub'>${LX('Visibles sur le site et la page d’accueil. L’app Android ne les affiche pas encore.','Shown on the website and the home page. The Android app does not show them yet.')}</p>${rows.map(p=>{const s=state(p);return `<div class='aRow${s?' off':''}' style='flex-wrap:wrap'><div style='flex:1;min-width:200px'><b>${esc(p.title)}</b> <span class='chip${s?'':' on'}'>${s||LX('En ligne','Live')}</span><div class='sub'>${LX(...PL[p.place])} · ${LX(...FQ[p.freq])} · ${LX(...ST[p.style])}</div></div>${btn('ppTog',p.id,p.active?LX('Désactiver','Turn off'):LX('Activer','Turn on'))}${btn('ppPrev',p.id,LX('Aperçu','Preview'))}${btn('ppEdit',p.id,LX('Modifier','Edit'))}${p.active?btn('ppAgain',p.id,LX('Réafficher à tous','Show again to all')):''}<button class='ib red' data-sa='ppDel' data-id='${esc(p.id)}' title='${LX('Supprimer','Delete')}'>${ic('x',18)}</button></div>`}).join('')||`<p class='empty'>${LX('Aucun popup pour le moment.','No popups yet.')}</p>`}</div>`}};
+function form(q){const isNew=!q;q=q||{title:'',title_en:'',body:'',body_en:'',image_url:'',button:'',button_en:'',url:'',place:'app',style:'center',freq:'once',active:true};
+  const F=(id,l,max,ph)=>`<label class='f' for='pp_${id}'>${l}</label><input class='in' id='pp_${id}' maxlength='${max}' placeholder='${ph||''}' value='${esc(q[id]||'')}'>`,A=(id,l)=>`<label class='f' for='pp_${id}'>${l}</label><textarea class='in' id='pp_${id}' rows='3' maxlength='600'>${esc(q[id]||'')}</textarea>`,L=(id,l,o)=>`<div><label class='f' for='pp_${id}'>${l}</label><select class='in' id='pp_${id}'>${opt(o,q[id])}</select></div>`,D=(id,l)=>`<div><label class='f' for='pp_${id}'>${l}</label><input class='in' type='datetime-local' id='pp_${id}' value='${q[id]?toLocalInput(q[id]):''}'></div>`;
+  const m=modal(`<h2>${isNew?LX('Nouveau popup','New popup'):LX('Modifier le popup','Edit popup')}</h2>${F('title',LX('Titre','Title'),80)}${A('body',LX('Texte','Text'))}<div class='g2'><div>${F('button',LX('Bouton','Button'),40,LX('Voir','Take a look'))}</div><div>${F('url',LX('Lien du bouton','Button link'),500,'https://…')}</div></div>${F('image_url',LX('Image (lien, facultatif)','Image (link, optional)'),500,'https://…')}<div class='g2'>${L('place',LX('Où','Where'),PL)}${L('freq',LX('Fréquence','How often'),FQ)}${L('style',LX('Position','Position'),ST)}<div></div>${D('starts_at',LX('Début (facultatif)','Start (optional)'))}${D('ends_at',LX('Fin (facultatif)','End (optional)'))}</div><details style='margin-top:16px'${q.title_en||q.body_en?' open':''}><summary style='cursor:pointer'>${LX('Version anglaise','English version')}</summary>${F('title_en',LX('Titre','Title'),80)}${A('body_en',LX('Texte','Text'))}${F('button_en',LX('Bouton','Button'),40)}</details><label class='tgl'><span>${LX('Mettre en ligne','Make it live')}</span><input type='checkbox' id='pp_active'${q.active?' checked':''}><i></i></label><div class='row end'><button class='btn sec' data-x>${LX('Annuler','Cancel')}</button><button class='btn' data-ok>${LX('Enregistrer','Save')}</button></div>`,true);m.setAttribute('data-noi18n','');
+  const v=i=>el('pp_'+i).value.trim();el('pp_title').focus();$('[data-x]',m).onclick=closeModal;
+  $('[data-ok]',m).onclick=async e=>{const r={};for(const k of['title','title_en','body','body_en','button','button_en','place','freq','style'])r[k]=v(k);for(const k of['url','image_url'])r[k]=v(k)||null;for(const k of['starts_at','ends_at'])r[k]=v(k)?new Date(v(k)).toISOString():null;r.active=el('pp_active').checked;
+    if(!r.title)return toast(LX('Donne un titre au popup','Give the popup a title'),'bad');for(const k of['url','image_url'])if(r[k]&&(!r[k].startsWith('https://')||r[k].includes(' ')))return toast(LX('Les liens doivent commencer par https://','Links must start with https://'),'bad');if(r.starts_at&&r.ends_at&&r.ends_at<=r.starts_at)return toast(LX('La fin doit être après le début','The end must be after the start'),'bad');
+    const b=e.currentTarget;b.disabled=true;const x=isNew?await sb.from('lapid_popups').insert(r):await sb.from('lapid_popups').update(r).eq('id',q.id);b.disabled=false;if(x.error)return toast(x.error.message,'bad');closeModal();toast(LX('Popup enregistré','Popup saved'));refreshSec();check()}}
+const row=b=>rows.find(p=>p.id===b.dataset.id);
+async function upd(b,ch,ok){const{error}=await sb.from('lapid_popups').update(ch).eq('id',b.dataset.id);if(error)return toast(error.message,'bad');toast(ok);refreshSec();check()}
+Object.assign(SA,{mtOn:()=>setM(true,LX('Maintenance activée','Maintenance is on')),mtSave:()=>setM(true,LX('Message enregistré','Message saved')),mtOff:()=>setM(false,LX('Lapid est rouvert','Lapid is open again')),
+  ppNew:()=>form(),ppEdit:b=>form(row(b)),ppPrev:b=>show({...row(b),style:'center'}),ppTog:b=>upd(b,{active:!row(b).active},LX('Popup mis à jour','Popup updated')),ppAgain:b=>upd(b,{rev:row(b).rev+1},LX('Le popup sera réaffiché à tout le monde','Everyone will see the popup again')),
+  ppDel:async b=>{const p=row(b);if(!p||!await confirmBox(LX('Supprimer le popup','Delete popup'),p.title,LX('Supprimer','Delete')))return;const{error}=await sb.from('lapid_popups').delete().eq('id',p.id);if(error)return toast(error.message,'bad');refreshSec();check()}});
+console.info('[lapid maintenance] chargé');
 })();
 </script>
 </body>
