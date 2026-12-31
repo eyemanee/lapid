@@ -167,8 +167,17 @@ h3{font-size:24px;line-height:1.2;letter-spacing:-.02em;font-weight:600}
 /* Gratuit : le chiffre se lève derrière la colline */
 .free{padding:40px 0 0;overflow:hidden}
 .rise{height:min(31vw,390px);margin-top:16px;overflow:hidden;text-align:center}
-.zero{font-size:min(31vw,390px);line-height:1;font-weight:700;letter-spacing:-.06em;color:var(--acc);transform:translateY(4%);transition:transform 1.1s var(--ease)}
-.js .zero:not(.in){transform:translateY(85%)}
+.zero{font-size:min(31vw,390px);line-height:1;font-weight:700;letter-spacing:-.06em;color:var(--acc);transform:translateY(4%)}
+/* Défilement : tout reste visible sans JavaScript, ces classes sont posées par le script */
+.rv{opacity:0;transform:translateY(32px)}
+.rv.in{opacity:1;transform:none;transition:opacity .7s var(--ease) var(--d,0s),transform .9s var(--ease) var(--d,0s)}
+.win{transform-origin:50% 0}
+.move .win,.move .zero,.move .final h2{will-change:transform}
+.links a.on{color:var(--ink)}
+.move h1>span{display:inline-block;animation:word .9s var(--ease) both}
+.move h1>span:nth-of-type(2){animation-delay:.1s}.move h1>span:nth-of-type(3){animation-delay:.2s}.move h1>span:nth-of-type(4){animation-delay:.3s}
+.move .lead{animation:up .7s var(--ease) .45s both}.move .hero .cta{animation:up .7s var(--ease) .55s both}
+@keyframes word{from{opacity:0;transform:translateY(.45em)}to{opacity:1;transform:none}}
 .hill{position:relative;z-index:1;background:var(--dusk);margin-top:-72px;padding:112px 0 0}
 .hill:before{content:'';position:absolute;left:-15%;right:-15%;top:-40px;height:240px;border-radius:50%;background:var(--dusk);z-index:-1}
 .facts{display:grid;grid-template-columns:repeat(3,1fr);gap:48px;text-align:center}
@@ -429,9 +438,22 @@ const $=s=>document.querySelector(s),FR={},html=document.documentElement;documen
 const b=$('#lang'),en=()=>html.lang==='en',T=(f,e)=>en()?e:f;let st=null;
 function set(l,save){html.lang=l;document.querySelectorAll('[data-i]').forEach(e=>{const v=(l==='en'?EN:FR)[e.dataset.i];if(v!=null)e.innerHTML=v});b.textContent=l==='en'?'FR':'EN';b.setAttribute('aria-label',l==='en'?'Français':'English');document.title=T('Lapid · Toute ta bande au même endroit','Lapid · Your whole crew in one place');bar();if(save)try{localStorage.setItem('lapidSiteLang',l)}catch(e){}}
 
-/* Colline et navigation */
-const z=$('#zero');if('IntersectionObserver'in window){const io=new IntersectionObserver(a=>{if(a.some(x=>x.isIntersecting)){z.classList.add('in');io.disconnect()}},{threshold:.35});io.observe(z.parentElement)}else z.classList.add('in');
-const head=$('#head'),sc=()=>head.classList.toggle('down',scrollY>8);addEventListener('scroll',sc,{passive:true});sc();
+/* Animations liées au défilement. Rien ne bouge si l'appareil demande moins d'animations. */
+const head=$('#head'),move='IntersectionObserver'in window&&!matchMedia('(prefers-reduced-motion:reduce)').matches;
+const win=$('.win'),stage=$('.stage'),z=$('#zero'),fin=$('.final h2'),cl=n=>Math.max(0,Math.min(1,n));let tick=0;
+function frame(){tick=0;head.classList.toggle('down',scrollY>8);if(!move)return;const vh=innerHeight,s=stage.getBoundingClientRect(),r=z.parentElement.getBoundingClientRect(),f=fin.parentElement.getBoundingClientRect();
+  if(s.bottom>-200){const p=cl((vh-s.top)/(vh*.75));win.style.transform=p===1?'none':`perspective(1400px) rotateX(${(1-p)*16}deg) translateY(${(1-p)*48}px) scale(${.92+.08*p})`}
+  if(r.top<vh+100&&r.bottom>-100)z.style.transform=`translateY(${4+86*(1-cl((vh-r.top)/(r.height+vh*.25)))}%)`;
+  if(f.top<vh+100&&f.bottom>-100)fin.style.transform=`scale(${.82+.18*cl((vh-f.top)/(vh*.7))})`}
+const sc=()=>{if(!tick)tick=requestAnimationFrame(frame)};addEventListener('scroll',sc,{passive:true});addEventListener('resize',sc);
+/* Le message se chiffre sous les yeux quand la section arrive */
+function crypt(){const b=$('.blob'),t=b.lastChild,end=t.data,A='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/',t0=performance.now();(function go(n){const k=Math.floor(cl((n-t0)/1400)*end.length);t.data=end.slice(0,k)+Array.from(end.slice(k,k+14),()=>A[Math.random()*64|0]).join('')+'\u00a0'.repeat(0);if(k<end.length)requestAnimationFrame(go);else{t.data=end;b.style.minHeight=''}})(t0);}
+if(move){html.classList.add('move');const io=new IntersectionObserver(a=>a.forEach(x=>{if(!x.isIntersecting)return;const e=x.target;io.unobserve(e);if(e.classList.contains('cipher')){crypt();return}e.classList.add('in');setTimeout(()=>{e.classList.remove('rv','in');e.style.removeProperty('--d')},1700)}),{rootMargin:'0px 0px -12% 0px'});
+  ['.mid h2','.card','.more>div','.split>div:first-child>*','.facts>div','.top2>*','.dl a','.sheet>*','.typing','.final .pill','.fgrid>div'].forEach(q=>document.querySelectorAll(q).forEach(e=>{const i=[...e.parentElement.children].indexOf(e);if(e.getBoundingClientRect().top<innerHeight)return;e.classList.add('rv');e.style.setProperty('--d',Math.min(i,4)*.08+'s');io.observe(e)}));
+  const c=$('.cipher'),b=$('.blob');b.style.minHeight=b.offsetHeight+'px';io.observe(c)}
+/* Le menu suit la section affichée */
+if('IntersectionObserver'in window){const nav=new IntersectionObserver(a=>a.forEach(x=>{const l=$(`.links a[href="#${x.target.id}"]`);if(l)l.classList.toggle('on',x.isIntersecting)}),{rootMargin:'-45% 0px -50% 0px'});document.querySelectorAll('section[id]').forEach(e=>nav.observe(e))}
+frame();
 
 /* Maintenance et popups : tout se règle dans Lapid, Administration. Clé publique, lecture seule. */
 const API='https://mdzgdmgrzfryyfwwgmzc.supabase.co/rest/v1/rpc/lapid_status',KEY='sb_publishable__vR4v0yKwFQ7JaOKTe4RdA_VzOfAdU5';
