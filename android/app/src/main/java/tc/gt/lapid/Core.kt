@@ -167,6 +167,7 @@ object Api {
             m.contains("already registered") -> "Un compte existe déjà avec cet e-mail"
             m.contains("Password should be") -> "Mot de passe trop court"
             m.contains("expired or is invalid") -> "Code incorrect ou expiré"
+            m.contains("Request rate limit") -> "Doucement sur les essais ! Attends quelques minutes avant de recommencer."
             m.contains("only request this after") || m.contains("rate limit") -> "Trop de demandes, réessaie dans quelques minutes"
             m.contains("Error sending") -> "L'e-mail n'a pas pu partir, réessaie plus tard"
             m.contains("different from the old") -> "Choisis un mot de passe différent de l'ancien"
