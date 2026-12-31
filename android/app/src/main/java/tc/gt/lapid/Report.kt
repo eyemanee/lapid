@@ -201,7 +201,7 @@ private fun DeleteAccount(close: () -> Unit) {
         Spacer(Modifier.height(16.dp))
         Btn(if (busy) "Un instant…" else "Supprimer définitivement", Modifier.fillMaxWidth(), "bad", enabled = pass.isNotEmpty() && !busy) {
             busy = true
-            Lapid.act({ close(); Lapid.say("Compte supprimé"); Lapid.logout() }) {
+            Lapid.act({ close(); Limits.made(false); Lapid.say("Compte supprimé"); Lapid.logout() }) {
                 try {
                     if (Extra.admin && Api.select("lapid_admins", "select=user_id").size < 2) {
                         throw ApiError("Tu es le seul administrateur : nomme quelqu'un d'autre avant de supprimer ton compte")
