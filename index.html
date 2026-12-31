@@ -11,7 +11,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<meta name="theme-color" content="#070709">
+<meta name="theme-color" content="#fdeee2">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -289,7 +289,7 @@ body.chatOpen .main{transform:none;visibility:visible;transition:transform .3s c
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="lg-refract" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".006 .009" numOctaves="2" seed="11" result="n"/><feGaussianBlur in="n" stdDeviation="3" result="nb"/><feDisplacementMap in="SourceGraphic" in2="nb" scale="26" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
 
-<div id="auth" class="auth hidden"><div class="card glass-panel">
+<div id="auth" class="auth hidden"><div class="auHi" data-noi18n><h1 id="auH"></h1><p id="auP"></p></div><div class="card glass-panel">
   <div class="logo">Lap<b>id</b></div><p class="sub" id="authSub"></p>
   <form id="authForm">
     <div id="fUser"><label class="f" for="aUser">Nom d'utilisateur</label><input class="in" id="aUser" autocomplete="username" maxlength="32"></div>
@@ -1902,18 +1902,22 @@ const pthSt=document.createElement("style");pthSt.id="lapidV6ProfileThemes";docu
 
 /* ---------- Thèmes de l'application (Paramètres → Apparence) ---------- */
 const THEMES={
-  lapid:{n:"Lapid (par défaut)",sw:["#070709","#ff7900"],v:null},
+  jour:{get n(){return LX("Jour (par défaut)","Day (default)")},sw:["#ffe6d3","#d23a12"],v:{bg0:"#fdeee2",bg1:"#fff7f0",bg2:"#fffdfb",bg3:"#fbf0e7",bg4:"#f5e5d8",panel:"#fffdfb",txt:"#26201d",mut:"#6b5f57",line:"rgba(38,32,29,.1)",line2:"rgba(38,32,29,.17)",hov:"rgba(38,32,29,.05)",sel:"rgba(38,32,29,.09)",acc:"#d23a12",acc2:"#b93009",ok:"#1f7d47",bad:"#c4302f"}},
+  lapid:{get n(){return LX("Nuit","Night")},sw:["#1a1918","#ff6a3d"],v:{bg0:"#0e0d0c",bg1:"#141312",bg2:"#1a1918",bg3:"#222120",bg4:"#2d2b29",panel:"#1a1918",txt:"#f4f1ed",mut:"#a59c94",line:"rgba(255,244,232,.08)",line2:"rgba(255,244,232,.15)",acc:"#ff6a3d",acc2:"#ff9a78"}},
+  auto:{get n(){return LX("Comme l’appareil","Match my device")},sw:["#fffdfb","#26201d"],v:null},
   braise:{n:"Braise",sw:["#170c0a","#ff3b2f"],v:{bg0:"#0b0605",bg1:"#120908",bg2:"#170c0a",bg3:"#21110e",bg4:"#2c1712",acc:"#ff3b2f",acc2:"#ff9a4d"}},
   minuit:{n:"Minuit",sw:["#0c111d","#4d8dff"],v:{bg0:"#05070d",bg1:"#090d17",bg2:"#0c111d",bg3:"#131a2a",bg4:"#1b2438",acc:"#4d8dff",acc2:"#7fb0ff"}},
   amethyste:{n:"Améthyste",sw:["#130b1d","#a66bff"],v:{bg0:"#08050d",bg1:"#0e0916",bg2:"#130b1d",bg3:"#1c1229",bg4:"#261936",acc:"#a66bff",acc2:"#c9a2ff"}},
   foret:{n:"Forêt",sw:["#0b1410","#2fd38a"],v:{bg0:"#050a08",bg1:"#08100c",bg2:"#0b1410",bg3:"#111e18",bg4:"#182921",acc:"#2fd38a",acc2:"#7af0bd"}},
   sakura:{n:"Sakura",sw:["#170c12","#ff6fae"],v:{bg0:"#0b0609",bg1:"#12090e",bg2:"#170c12",bg3:"#22121b",bg4:"#2d1824",acc:"#ff6fae",acc2:"#ffa6cd"}},
   oled:{n:"Noir OLED",sw:["#000000","#ff7900"],v:{bg0:"#000000",bg1:"#000000",bg2:"#000000",bg3:"#0b0b0d",bg4:"#151518",acc:"#ff7900",acc2:"#ff9a3d"}}};
-function applyTheme(){const t=THEMES[S.settings.appTheme]||THEMES.lapid;
+function themeKey(){const k=S.settings.appTheme;return k==="auto"?matchMedia("(prefers-color-scheme: dark)").matches?"lapid":"jour":THEMES[k]?k:"jour"}
+try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>applyTheme())}catch{}
+function applyTheme(){const k=themeKey(),t=THEMES[k];document.documentElement.classList.add("v2");document.documentElement.classList.toggle("jour",k==="jour");if(window.LapidGlass)LapidGlass.paint();
   thSt.textContent=t.v?`:root{${Object.entries(t.v).map(([k,v])=>`--${k}:${v}`).join(";")}}html,body{background:var(--bg0)}`:"";
   try{document.querySelector('meta[name="theme-color"]')?.setAttribute("content",t.v?t.v.bg0:"#070709")}catch{}}
 applyTheme();
-if(USER_SEC&&USER_SEC.look){const _lk=USER_SEC.look.r;USER_SEC.look.r=async()=>{const h=String(await _lk()).replace("· v5","· v6"),cur=S.settings.appTheme||"lapid";
+if(USER_SEC&&USER_SEC.look){const _lk=USER_SEC.look.r;USER_SEC.look.r=async()=>{const h=String(await _lk()).replace("· v5","· v6"),cur=THEMES[S.settings.appTheme]?S.settings.appTheme:"jour";
   const grid=`<h3 class="lpH">Thème de l'application</h3><div class="lpThemes">${Object.entries(THEMES).map(([k,t])=>`<button type="button" class="lpTh${cur===k?" on":""}" data-lpth="${k}"><span class="sw" style="background:linear-gradient(135deg,${t.sw[0]} 0 50%,${t.sw[1]} 50% 100%)"></span><span>${esc(t.n)}</span></button>`).join("")}</div>`;
   const i=h.indexOf("</h2>");return i>-1?h.slice(0,i+5)+grid+h.slice(i+5):grid+h}}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-lpth]");if(!b)return;e.preventDefault();e.stopPropagation();
@@ -3879,9 +3883,11 @@ html.lg body{background:var(--bg0)!important}
 /* ===== Lapid v1 : interrupteur liquid glass (active par defaut, memorise dans le navigateur) ===== */
 (function(){
 var K='lapid.glass',root=document.documentElement;
-function get(){try{return localStorage.getItem(K)!=='0'}catch(e){return true}}
-function set(v){try{localStorage.setItem(K,v?'1':'0')}catch(e){}root.classList.toggle('lg',!!v)}
-root.classList.toggle('lg',get());
+function get(){try{return localStorage.getItem(K)==='1'}catch(e){return false}}
+/* Le verre a besoin d'un fond sombre : il ne s'applique pas au thème Jour. */
+function paint(){root.classList.toggle('lg',get()&&!root.classList.contains('jour'))}
+function set(v){try{localStorage.setItem(K,v?'1':'0')}catch(e){}paint()}
+paint();
 function en(){return /^en/i.test(root.lang||'')||(function(){try{return /^en/.test(localStorage.getItem('lapid.lang')||'')}catch(e){return false}})()}
 function row(){var s=document.getElementById('settings');if(!s||s.classList.contains('hidden')||document.getElementById('lgRow'))return;
  var t=[].find.call(s.querySelectorAll('.sTitle'),function(x){return /^(Apparence|Appearance)/i.test((x.textContent||'').trim())});if(!t)return;
@@ -3890,7 +3896,7 @@ function row(){var s=document.getElementById('settings');if(!s||s.classList.cont
  var c=document.createElement('input');c.type='checkbox';c.checked=get();c.style.cssText='width:20px;height:20px;accent-color:var(--acc);flex:none;cursor:pointer';c.onchange=function(){set(c.checked)};d.appendChild(c);
  t.insertAdjacentElement('afterend',d)}
 var q=0;new MutationObserver(function(){if(q)return;q=requestAnimationFrame(function(){q=0;row()})}).observe(document.body,{childList:true,subtree:true});
-window.LapidGlass={on:get,set:set};
+window.LapidGlass={on:get,set:set,paint:paint};
 console.info('Lapid v1 : liquid glass '+(get()?'activé':'désactivé'));
 })();
 </script>
@@ -4354,6 +4360,102 @@ Object.assign(SA,{mtOn:()=>setM(true,LX('Maintenance activée','Maintenance is o
   ppDel:async b=>{const p=row(b);if(!p||!await confirmBox(LX('Supprimer le popup','Delete popup'),p.title,LX('Supprimer','Delete')))return;const{error}=await sb.from('lapid_popups').delete().eq('id',p.id);if(error)return toast(error.message,'bad');refreshSec();check()}});
 console.info('[lapid maintenance] chargé');
 })();
+</script>
+<style id=lapidV2>
+/* ===== Lapid v2 : le design de la vitrine dans l'app. Une couleur d'accent unie, des filets, des pilules, aucun halo. ===== */
+html.v2{--onacc:#1c0d06;--r1:14px;--r2:20px;--r3:28px;--grad:linear-gradient(var(--acc),var(--acc));--e:cubic-bezier(.2,.7,.2,1)}
+html.jour{--onacc:#fff;color-scheme:light}
+html.jour.desktop.glass{--bg0:#fdeee2;--bg1:#fff7f0;--bg2:#fffdfb;--bg3:#fbf0e7}
+html.jour body,html.jour.desktop.glass body{background:linear-gradient(#fffaf6,#ffe6d3) fixed}
+html.v2 .lpLogo{filter:none}
+/* titres */
+html.v2 .intro h2,html.v2 .sTitle,html.v2 .pcName,html.v2 .cl5Head h2,html.v2 .logo,html.v2 .stat b,html.v2 .modal h2,html.v2 .lp9Dlg h2,html.v2 .pageMain h3,html.v2 .activeNow h3,html.v2 .lpH{font-variation-settings:'wdth' 100;font-weight:700;letter-spacing:-.035em}
+html.v2 .intro h2{font-size:clamp(34px,4.6vw,60px);line-height:1.04;background:none;color:var(--txt);text-wrap:balance}
+html.v2 .sTitle{font-size:clamp(30px,3.4vw,42px)}html.v2 .modal h2,html.v2 .lp9Dlg h2{font-size:26px;line-height:1.12}html.v2 .pageMain h3,html.v2 .activeNow h3{font-size:24px}html.v2 .lpH{font-size:30px}
+html.v2 .stat b,html.v2 .lpStats b{background:none;color:var(--txt);-webkit-text-fill-color:currentColor}
+html.v2 .sideHead,html.v2 .topbar .t,html.v2 .topbar b{font-variation-settings:'wdth' 100;font-weight:650;letter-spacing:-.015em}
+html.v2 .grpH,html.v2 .lpNavH,html.v2 .lpTblH,html.v2 .lpOwLH,html.v2 .lpOwSec{font-size:13px;font-weight:600;letter-spacing:0;text-transform:none}
+html.v2 .name{font-variation-settings:'wdth' 100;font-weight:650;letter-spacing:-.01em}
+/* panneaux */
+html.v2 .glass-panel,html.v2 .ctx,html.v2 #ctx,html.v2 .toast{background:var(--bg2);border:1px solid var(--line2);box-shadow:0 16px 48px -16px rgba(30,16,8,.35);-webkit-backdrop-filter:none;backdrop-filter:none}
+html.v2 .main{background:var(--bg2);box-shadow:none}
+@media (min-width:769px){html.v2 .sidebar,html.v2 .main{border-radius:28px;border-color:var(--line)}html.v2 .userBar{border-radius:24px;background:var(--bg2);border-color:var(--line2);padding:8px 8px 8px 10px}}
+html.v2 .srv,html.v2 .srv:hover,html.v2.lpX .srv:hover{border-radius:16px;transform:none;box-shadow:none}
+html.v2 .srv{background-color:var(--bg3)}html.v2 .srv:hover{background-color:var(--bg4)}
+html.v2 .srv.on{background-color:var(--txt);color:var(--bg2);box-shadow:none}
+/* listes */
+html.v2 .item,html.v2 .navI{border-radius:18px;padding:6px 12px;min-height:36px}html.v2 .dmI{min-height:48px;border-radius:24px}
+html.v2 .item:hover,html.v2.lpX .item:hover,html.v2 .frow:hover,html.v2.lpX .frow:hover{transform:none;box-shadow:none}
+html.v2 .item.on{background:var(--sel);box-shadow:none;font-weight:600}
+html.v2 .sNavI,html.v2 .lpNavI{border-radius:20px;padding:9px 14px}html.v2 .sNavI.on,html.v2 .sSub.on{box-shadow:none}
+html.v2 .frow{border-radius:20px;padding:12px}
+html.v2 .item:hover .av,html.v2 .frow:hover .av,html.v2 .msg:hover .av,html.v2 .ib:hover svg{transform:none}
+/* boutons : une pilule pour agir, un rond pour les icônes */
+html.v2 .btn{height:42px;padding:0 22px;border-radius:21px;font-weight:600;box-shadow:none}html.v2 .btn.sm{height:34px;padding:0 16px;border-radius:17px}
+html.v2 .btn:hover,html.v2.lpX .btn:hover{transform:none}html.v2.lpX .btn::after{display:none!important}
+html.v2 .btn:not(.sec):not(.danger):not(.ok){background:var(--acc);color:var(--onacc);box-shadow:none}
+html.v2 .btn:not(.sec):not(.danger):not(.ok):hover{background:color-mix(in srgb,var(--acc) 88%,#000);filter:none;transform:none;box-shadow:none}
+html.v2:not(.lg) .btn.sec,html.v2 .sBtn{background:transparent;border:1px solid var(--line2);box-shadow:none}html.v2:not(.lg) .btn.sec:hover,html.v2 .sBtn:hover{background:var(--hov);border-color:var(--txt)}
+html.v2 .sBtn{border-radius:20px}html.v2 .ib,html.v2 .lpIb,html.v2 .more,html.v2 .rxQuick{border-radius:50%}
+html.v2 .more,html.v2 .rxQuick{background:var(--bg2);border-color:var(--line2);box-shadow:none}
+html.v2 .tab{border-radius:18px;padding:6px 16px}html.v2 .tab:hover,html.v2 .tab.on{transform:none;box-shadow:none}
+html.v2 .tab.add,html.v2 .tab.add.on{background:var(--acc);color:var(--onacc);animation:none}
+html.v2 .rx:hover,html.v2.lpX .rx:hover{transform:none}
+/* champs et saisie */
+html.v2 .in,html.v2 .lp9L input,html.v2 .searchBtn{border-radius:16px;background:var(--bg2);border:1px solid var(--line2)}html.v2 .in{padding:11px 16px}html.v2 .in:focus{border-color:var(--acc);box-shadow:none}html.v2 textarea.in{border-radius:20px}
+html.v2 .searchBtn{border-radius:18px;height:36px;padding:0 16px}
+html.v2:not(.lg) .composer{border-radius:28px;padding:7px 9px;background:var(--bg2);border:1px solid var(--line2);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}html.v2:not(.lg) .composer:focus-within{border-color:var(--txt);box-shadow:none}
+html.v2 .msg{border-radius:18px}html.v2 .msg:hover{background:var(--hov)}html.v2 .ment{color:var(--acc2);background:color-mix(in srgb,var(--acc) 13%,transparent)}
+/* fenêtres, menus, cartes */
+html.v2 .modal,html.v2 .lp9Dlg{border-radius:32px;padding:32px;background:var(--bg2);box-shadow:0 32px 80px -24px rgba(30,16,8,.5);animation-timing-function:var(--e)}html.v2 .lp9Dlg{padding:12px}html.v2 .modal.pcard,html.v2 .modal.pcard5,html.v2 .modal.cl5{padding:0}
+html.v2 .modalBack,html.v2 .lp9Back{background:rgba(38,26,20,.5);-webkit-backdrop-filter:none;backdrop-filter:none}
+html.v2 .ctx,html.v2 #ctx{border-radius:22px;padding:8px}html.v2 .ctx button,html.v2 #ctx button{border-radius:14px;padding:9px 12px}html.v2 .ctx button:hover,html.v2 #ctx button:hover{background:var(--sel);color:var(--txt)}html.v2 .ctx .d:hover,html.v2 #ctx .d:hover{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
+html.v2 .toast{border-radius:22px;padding:11px 20px}html.v2 .pc5{border-radius:28px;box-shadow:none}
+html.v2:not(.lg) :is(.shopCard,.quest,.aRow,.stat,.sCard,.ctype,.lpType,.lpCard,.lpDefCard,.hero,.info){border-radius:24px;background:transparent;border:1px solid var(--line2);box-shadow:none;padding:20px;transform:none}
+html.v2:not(.lg) :is(.shopCard,.quest,.lpDefCard):hover{background:var(--bg3);border-color:transparent;box-shadow:none;transform:none}
+html.v2:not(.lg) :is(.ctype,.lpType):has(input:checked){border-color:var(--txt);background:var(--bg3)}
+html.v2 .tile{border-radius:28px}html.v2 .vp5{border-radius:24px;padding:12px}html.v2 .vpB{border-radius:18px}html.v2 .vpB.on,html.v2 .stB.on{color:var(--bg2)}html.v2 .tLab{color:#fff}html.v2 .lpFree{background:var(--bg3)}html.v2 .lpSrvIc{color:var(--onacc)}
+html.v2 .picker,html.v2 .rxPick,html.v2 #lfAc,html.v2 .pip{border-radius:24px}html.v2 .mobileNav{height:62px;border-radius:31px;padding:0 8px}
+/* connexion : le grand titre de l'accueil, puis le formulaire */
+html.v2 .auth{background:linear-gradient(var(--bg2),var(--bg0))}
+html.v2 .auth .card{width:100%;max-width:440px;justify-self:center;border-radius:40px;padding:40px 36px;box-shadow:none!important;margin:0}
+.auHi h1{font-size:clamp(46px,6.6vw,96px);line-height:1.02;letter-spacing:-.045em;font-weight:700;text-wrap:balance}.auHi p{color:var(--mut);font-size:19px;line-height:1.5;margin-top:24px;max-width:480px}
+.auHi h1 span{display:inline-block;animation:v2word .8s var(--e) both}.auHi h1 span:nth-child(2){animation-delay:.08s}.auHi h1 span:nth-child(3){animation-delay:.16s}
+@keyframes v2word{from{opacity:0;transform:translateY(.4em)}}
+@media (min-width:961px){#auth{grid-template-columns:minmax(0,1.25fr) minmax(0,440px);gap:72px;padding:40px max(32px,calc(50vw - 600px));place-items:center stretch}}
+@media (max-width:960px){#auth{align-content:center;gap:28px;padding:72px 20px 32px}.auHi{width:100%;max-width:440px}.auHi h1{font-size:clamp(40px,11.500vw,64px)}.auHi p{display:none}html.v2 .auth .card{padding:28px 24px;border-radius:32px}}
+html.v2 .v7lang{border-radius:20px;height:40px;padding:0 18px;font-size:14px;background:var(--bg2);border-color:var(--line2)}
+/* défilement : les cartes se posent en entrant dans la page, sans JavaScript */
+@media (prefers-reduced-motion:no-preference){@supports (animation-timeline:view()){.shopCard,.quest,.aRow,.stat,.lpDefCard{animation:v2rise linear both;animation-timeline:view();animation-range:entry 0% entry 90%}}}
+@keyframes v2rise{from{opacity:.2;transform:translateY(36px) scale(.97)}}
+/* ===== Jour : les couleurs qui étaient écrites pour un fond noir ===== */
+html.jour ::selection{background:#ffcdb3;color:#26201d}
+html.jour ::-webkit-scrollbar-thumb{background-color:rgba(38,32,29,.2)}
+html.jour :is(a,.link,a.embTitle,.lpLink){color:#1d5fae}html.jour :is(.authLinks a,.rpLegal a,.rpLinks a){color:var(--acc2)}html.jour a.btn{color:#fff}html.jour a.btn.sec{color:var(--txt)}
+html.jour select.in option{background:#fff}
+html.jour .srv{background-color:#fff}html.jour .srv:hover{background-color:var(--bg4)}html.jour .srv.on{background-color:var(--txt)}html.jour .sep{background:var(--line2)}
+html.jour .av.official{color:#fff!important}
+html.jour :is(.tgl i,.meter){background:rgba(38,32,29,.18)}html.jour .tgl input:checked+i{background:var(--acc)}html.jour .lpTog:not(.on){background:#9b8f87}
+html.jour .body blockquote{border-left-color:rgba(38,32,29,.25)}html.jour .embDesc{color:var(--txt)}
+html.jour .spoil:not(.on){background:#26201d}html.jour .spoil.on{background:rgba(38,32,29,.1)}
+html.jour code{background:rgba(38,32,29,.08)}html.jour pre{background:#f8ece2}html.jour pre code{background:none}
+html.jour .e2eBar{color:#7a2a0c;background:#ffeee2;border-color:#f3c5a8}
+html.jour :is(.sNavI.d,.sBtn.danger,.ctx .d,.toast.bad,.lpDanger,.lpDanger:hover,.lpOwX:hover){color:var(--bad)}html.jour .chip.on{background:#ddf1e4;color:#14633a}html.jour .lp9Err{color:#8f1f1f}
+html.jour :is(.lpWarn,.lpCount.warn),html.jour .lpPerm p.lpWarn{color:#8a5200}html.jour .lpHandB.on{color:var(--txt)}html.jour .lpBig.on{border-color:var(--txt)}
+html.jour .cl5V{background:var(--bg4);border-color:transparent}
+html.jour .tab.on{color:#fffdfb}html.jour .tab.add{color:#fff}html.jour .lfPl{color:#fff}
+html.jour .lpSave{--txt:#fff;--mut:#cbbfb7;--line2:rgba(255,255,255,.28);--hov:rgba(255,255,255,.1);background:#26201d;color:#fff;border-radius:24px}
+html.jour :is(.lpEt,.lpEp){background:var(--bg2);border-color:var(--line2);box-shadow:0 16px 48px -16px rgba(30,16,8,.4)}html.jour :is(.lpEt b,.lpEpTop b,.lpEpSrv b,.lpUt .lpUb){color:var(--txt)}html.jour .lpEpFoot{background:var(--bg3);border-color:var(--line)}html.v2 .lpEpBtn{background:var(--acc);color:var(--onacc);box-shadow:none;border-radius:20px}
+html.jour #lgRow{display:none!important}
+/* Les couleurs de pseudo sont choisies pour le noir : on les assombrit pour qu'elles restent lisibles */
+html.jour :is(.lpRole,.lpRoleG,.lpRoleH,[class*=" nc-"]){filter:brightness(.6) saturate(1.25)}
+/* Les thèmes de profil gardent leur carte sombre */
+html.v2 .pc5.pth,html.v2 .viewer,html.v2 .player{--txt:#fff;--mut:#e0d6cf;--bg3:rgba(255,255,255,.14);--bg4:rgba(255,255,255,.2);--line:rgba(255,255,255,.18);--line2:rgba(255,255,255,.3);--hov:rgba(255,255,255,.12);color:#fff}html.jour .pc5.pth [class*=" nc-"]{filter:none}html.jour .pc5.pth a{color:#ffd2ba}
+@media (prefers-reduced-motion:reduce){.auHi h1 span{animation:none}}
+</style>
+<script>
+(()=>{const h=document.getElementById('auH'),p=document.getElementById('auP');if(!h)return;for(const w of [LX('Toute ta bande','Your whole crew'),LX('au même','in one'),LX('endroit','place')]){const s=document.createElement('span');s.textContent=w;h.append(s,' ')}
+p.textContent=LX('Serveurs, salons vocaux, appels vidéo et messages chiffrés de bout en bout.','Servers, voice channels, video calls and end-to-end encrypted messages.')})();
 </script>
 </body>
 </html>
