@@ -1165,7 +1165,7 @@ function setAuthMode(m){authMode=m;if(m!=="newpass")S.recovering=false;const M={
   $("#aMail").disabled=noMail;$("#aPass").disabled=noPass;$("#aCode").disabled=m!=="code";if(noMail)$("#aPass").value="";$("#aCode").value="";$("#aCode").required=m==="code";
   $("#aMail").required=!noMail;$("#aPass").required=!noPass;$("#aPass").minLength=m==="login"?1:8;$("#aUser").required=m==="signup";$("#aPass").autocomplete=m==="login"?"current-password":"new-password"}
 function showAuth(mode="login"){$("#app").classList.add("hidden");$("#banned").classList.add("hidden");$("#auth").classList.remove("hidden");setAuthMode(mode)}
-const frErr=m=>({"Invalid login credentials":"Email ou mot de passe incorrect","Email not confirmed":"Confirme d'abord ton email","User already registered":"Un compte existe déjà avec cet email"}[m]||(/expired or is invalid/i.test(m)?"Code incorrect ou expiré":/only request this after|rate limit/i.test(m)?"Trop de demandes, réessaie dans quelques minutes":/Error sending/i.test(m)?"L'e-mail n'a pas pu partir, réessaie plus tard":/different from the old/i.test(m)?"Choisis un mot de passe différent de l'ancien":m));
+const frErr=m=>({"Invalid login credentials":"Email ou mot de passe incorrect","Email not confirmed":"Confirme d'abord ton email","User already registered":"Un compte existe déjà avec cet email"}[m]||(/expired or is invalid/i.test(m)?"Code incorrect ou expiré":/^Request rate limit/i.test(m)?"Doucement sur les essais ! Attends quelques minutes avant de recommencer.":/only request this after|rate limit/i.test(m)?"Trop de demandes, réessaie dans quelques minutes":/Error sending/i.test(m)?"L'e-mail n'a pas pu partir, réessaie plus tard":/different from the old/i.test(m)?"Choisis un mot de passe différent de l'ancien":m));
 function askCode(type,email,pass,at=Date.now()){authPend={type,email,pass,at};setAuthMode("code");$("#aCode").focus()}
 async function resendCode(){const p=authPend;if(!p)return;if(Date.now()-p.at<60000)return toast("Attends une minute avant de demander un autre code","bad");p.at=Date.now();
   const{error}=p.type==="recovery"?await sb.auth.resetPasswordForEmail(p.email,{redirectTo:location.origin+location.pathname}):await sb.auth.resend({type:"signup",email:p.email,options:{emailRedirectTo:location.origin+location.pathname}});toast(error?frErr(error.message):"Code renvoyé",error?"bad":undefined)}
@@ -2566,7 +2566,7 @@ const q=new Set();let raf=0;
 const mo=new MutationObserver(ms=>{for(const m of ms){if(m.type==='childList')m.addedNodes.forEach(n=>q.add(n));else q.add(m.target)}
   if(!raf)raf=requestAnimationFrame(()=>{raf=0;const a=[...q];q.clear();a.forEach(n=>{if(n.isConnected)trNode(n)})})});
 /* Dictionnaires partagés avec l'app Android : dossier i18n/ du dépôt. Mettre à jour I18N_REF (commit) après chaque modification. */
-const I18N_REF='519bc0d1c2f34c4b88b14c30d24507a420fd8037';
+const I18N_REF='e4553aeba0082aa057a6a861e34f214b0785ca36';
 function addDict(raw){for(const l of String(raw||'').split('\n')){const i=l.lastIndexOf('|');if(i<1)continue;const a=l.slice(0,i).trim(),b=l.slice(i+1);if(a[0]==='~'){try{PAT.push([new RegExp(a.slice(1)),b])}catch(e){console.warn('i18n',a)}}else EN.set(a,b.trim())}}
 function loadDicts(){for(const[f,g]of[['en.js','LAPID_EN'],['en-web.js','LAPID_EN_WEB']]){const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/gh/eyemanee/lapid@'+I18N_REF+'/i18n/'+f;s.onload=()=>{addDict(window[g]);trNode(document.body)};document.head.append(s)}}
 window.LapidTr=s=>(lang()==='en'&&tr(String(s)))||s;
@@ -4254,6 +4254,35 @@ function form(q){const isNew=!q;q=q||{kind:'video',name:'',description:'',url:''
     const b=e.currentTarget;b.disabled=true;const r=isNew?await sb.from('lapid_missions').insert(row):await sb.from('lapid_missions').update(row).eq('id',q.id);b.disabled=false;if(r.error)return toast(r.error.message,'bad');closeModal();toast('Mission enregistrée');refreshSec();load()}}
 Object.assign(SA,{mkNew:()=>form(),mkEdit:b=>form(rows.find(m=>m.id===b.dataset.id)),mkDel:async b=>{const m=rows.find(x=>x.id===b.dataset.id);if(!m||!await confirmBox('Supprimer la mission','Les orbes déjà gagnées restent acquises.','Supprimer'))return;const{error}=await sb.from('lapid_missions').delete().eq('id',m.id);if(error)return toast(error.message,'bad');refreshSec();load()}});
 console.info('[lapid missions] chargé');
+})();
+</script>
+<style id=lapidLimits>.lmT{font-size:44px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;margin:4px 0 6px}</style>
+<script>
+/* ===== Limites anti-abus : les règles sont dans la base, ici on affiche seulement les fenêtres. ===== */
+(()=>{'use strict';
+if(typeof sb==='undefined'||typeof modal!=='function')return;
+const MADE='lapid:compte',KNOWN='Je te reconnais, toi ! Un seul compte est autorisé par personne.';
+const PAUSE=/(Woah, |Tu es en pause)[^]*Reprends dans ([0-9]+) (s|min)[.]$/;
+const made=v=>{try{if(v===undefined)return localStorage.getItem(MADE)==='1';v?localStorage.setItem(MADE,'1'):localStorage.removeItem(MADE)}catch(e){}return false};
+const _t=toast;let slow=null,until=0;
+const busy=()=>!$('#modal').classList.contains('hidden');
+function pause(hard,ms){until=Date.now()+ms;if(slow&&slow.isConnected)return true;if(busy())return false;
+  const m=slow=modal(`<h2>${hard?'Tu es en pause':'Woah, ça fait beaucoup de messages !'}</h2><p class='sub'>${hard?'Tu as envoyé trop de messages. Chaque récidive rallonge la pause.':'Envoie-en moins, sinon il peut y avoir des conséquences.'}</p><p class='sub' style='margin-top:18px'>Reprends dans</p><div class='lmT' role='timer'></div><div class='row end'><button class='btn' data-ok>Compris</button></div>`);
+  const out=$('.lmT',m),draw=()=>{const s=Math.max(0,Math.ceil((until-Date.now())/1000));out.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');return s};
+  draw();const t=setInterval(()=>{if(!m.isConnected){clearInterval(t);return}if(!draw()){clearInterval(t);closeModal();_t("C'est bon, tu peux réécrire.")}},500);
+  const ok=$('[data-ok]',m);ok.onclick=closeModal;ok.focus();return true}
+function known(){if(busy())return false;const m=modal(`<h2>Je te reconnais, toi !</h2><p class='sub'>Un seul compte est autorisé par personne. Connecte-toi avec celui que tu as déjà.</p><div class='row end'><button class='btn sec' data-x>Annuler</button><button class='btn' data-ok>Se connecter</button></div>`);
+  $('[data-x]',m).onclick=closeModal;const ok=$('[data-ok]',m);ok.onclick=()=>{closeModal();setAuthMode('login');$('#aMail').focus()};ok.focus();return true}
+toast=function(t,cls){const s=String(t),p=PAUSE.exec(s);
+  if(p&&pause(p[1]!=='Woah, ',p[2]*(p[3]==='min'?60000:1000)))return;
+  if(s.includes('Je te reconnais, toi !')&&known())return;
+  if(s==='Compte supprimé')made(false);
+  return _t(t,cls)};
+/* inscription : un compte par appareil, et un nombre limité par connexion internet */
+const up=sb.auth.signUp.bind(sb.auth),otp=sb.auth.verifyOtp.bind(sb.auth),no=()=>({data:{user:null,session:null},error:{message:KNOWN}});
+sb.auth.signUp=async a=>{if(made())return no();try{const c=await sb.rpc('lapid_signup_check');if(!c.error&&c.data===false)return no()}catch(e){}const r=await up(a);if(r.data&&r.data.session)made(true);return r};
+sb.auth.verifyOtp=async a=>{const r=await otp(a);if(!r.error&&a&&a.type==='signup')made(true);return r};
+console.info('[lapid limites] chargé');
 })();
 </script>
 </body>
