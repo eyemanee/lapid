@@ -121,7 +121,26 @@ object E2E {
         }
     }
 
-    private suspend fun create(pass: String) {
+    /** Mot de passe tout juste réinitialisé : la sauvegarde des clés est reprotégée avec lui dès qu'elle est ouverte. */
+    var newPass: String? = null
+
+    private suspend fun rewrap(jwk: JSONObject) {
+        val p = newPass ?: return
+        val uid = Api.uid
+        val row = withContext(Dispatchers.Default) {
+            val salt = ByteArray(16).also { rnd.nextBytes(it) }
+            obj("user_id" to uid, "wrapped" to aesEnc(kek(p, salt, ITER), jwk.toString().toByteArray(), "backup:$uid"), "salt" to b64(salt), "iterations" to ITER)
+        }
+        try {
+            Api.upsert("lapid_key_backups", row, "user_id")
+            newPass = null
+        } catch (e: ApiError) {
+            Log.w(TAG, "sauvegarde des clés", e)
+        }
+    }
+
+    /** Crée de nouvelles clés et remplace les anciennes. */
+    suspend fun create(pass: String) {
         val uid = Api.uid
         val (jwk, row) = withContext(Dispatchers.Default) {
             val kp = KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec("secp256r1")) }.generateKeyPair()
@@ -151,6 +170,7 @@ object E2E {
         val local = Vault.get("jwk:$uid")?.let { JSONObject(it) }
         if (local != null && pk != null && local.str("x") == pk.str("x")) {
             adopt(local)
+            rewrap(local)
             return true
         }
         val b = backup()
@@ -162,6 +182,7 @@ object E2E {
         }
         val j = openBackup(b, pass) ?: return false
         adopt(j)
+        rewrap(j)
         return true
     }
 
@@ -175,6 +196,7 @@ object E2E {
     }
 
     fun reset() {
+        newPass = null
         priv = null
         ready = false
         grp.clear()
