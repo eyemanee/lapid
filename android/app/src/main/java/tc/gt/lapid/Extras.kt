@@ -172,7 +172,7 @@ fun Chips(options: List<Pair<String, String>>, value: String, pick: (String) -> 
         options.forEach { (k, l) ->
             Text(
                 l, Modifier.clip(CircleShape).then(if (k == value) Modifier.background(C.brand) else Modifier.background(C.high)).clickable { pick(k) }.padding(14.dp, 9.dp),
-                color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                color = if (k == value) C.onBrand else C.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
             )
         }
     }
