@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="fr">
+<body style="margin:0;padding:0;background:#f4f2f0;">
+<div style="display:none;max-height:0;overflow:hidden;">Confirme ta nouvelle adresse. Confirm your new address.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f2f0;">
+<tr><td align="center" style="padding:32px 16px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:460px;background:#ffffff;border-radius:16px;">
+<tr><td style="padding:32px 28px;font-family:Arial,Helvetica,sans-serif;color:#1c181d;">
+<p style="margin:0 0 24px;font-size:24px;font-weight:bold;">Lap<span style="color:#d95f00;">id</span></p>
+<h1 style="margin:0 0 10px;font-size:22px;line-height:28px;">Changement d'adresse e-mail</h1>
+<p style="margin:0 0 20px;font-size:16px;line-height:24px;">Tu veux utiliser <strong>{{ .NewEmail }}</strong> pour ton compte Lapid. Confirme avec ce bouton :</p>
+<p style="margin:0 0 20px;"><a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:14px 22px;background:#1c181d;border-radius:12px;color:#ffffff;font-size:16px;font-weight:bold;text-decoration:none;">Confirmer · Confirm</a></p>
+<p style="margin:0;font-size:14px;line-height:21px;color:#5f5862;">Si l'ancienne et la nouvelle adresse reçoivent chacune un e-mail, il faut confirmer dans les deux. Tu n'as rien demandé ? Ne clique pas et change ton mot de passe.</p>
+<hr style="margin:26px 0;border:0;border-top:1px solid #e6e1de;">
+<p style="margin:0;font-size:14px;line-height:21px;color:#5f5862;"><strong>English:</strong> use the button to move your Lapid account to {{ .NewEmail }}. If both your old and new addresses get an email, confirm in both. If you did not ask for this, do not click and change your password.</p>
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>
