@@ -184,6 +184,7 @@ private fun Root(overLock: (Boolean) -> Unit) {
          }
      }, { Rtc.decline(r) })
         }
+        LimitHost()
         Toast()
     }
 }
