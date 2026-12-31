@@ -64,7 +64,7 @@ object Roles {
 
     fun color(sid: String?, uid: String): Color? {
         val mine = held[sid ?: return null]?.get(uid) ?: return null
-        return list[sid]?.filter { it.id in mine && hex(it.color) != null }?.maxByOrNull { it.pos }?.let { hex(it.color) }
+        return list[sid]?.filter { it.id in mine && hex(it.color) != null }?.maxByOrNull { it.pos }?.let { hex(it.color) }?.let(::ink)
     }
 
     /** Rang le plus élevé de l'utilisateur : on ne peut modifier que les rôles situés en dessous. */
@@ -171,7 +171,7 @@ fun RolesPage(sid: String) {
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(C.raised).clickable(!lock) { open = r.id }.padding(12.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 RoleIcon(r)
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                    Text(r.name, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = hex(r.color) ?: C.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(r.name, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = hex(r.color)?.let(::ink) ?: C.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     val c = Roles.held[sid]?.values?.count { r.id in it } ?: 0
                     Sub(if (r.everyone) "Permissions de tous les membres" else "$c membre${if (c > 1) "s" else ""}")
                 }
@@ -220,7 +220,7 @@ private fun RoleEditor(sid: String, r: Role, back: () -> Unit) {
         if (!r.everyone) Chips(listOf("look" to "Affichage", "perms" to "Permissions", "members" to "Membres"), tab) { tab = it }
         when (tab) {
             "look" -> {
-                Text(name.ifBlank { "Nom du rôle" }, Modifier.padding(vertical = 6.dp), color = hex(color) ?: C.text, fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.ExtraBold)
+                Text(name.ifBlank { "Nom du rôle" }, Modifier.padding(vertical = 6.dp), color = hex(color)?.let(::ink) ?: C.text, fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.ExtraBold)
                 Field(name, { name = it.take(100) }, "Modérateur", label = "Nom du rôle")
                 ColorField("Couleur (vide : aucune)", color) { color = it }
                 Text("Style", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = C.mut)
