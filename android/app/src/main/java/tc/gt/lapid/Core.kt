@@ -166,6 +166,10 @@ object Api {
             m.contains("Email not confirmed") -> "Confirme d'abord ton adresse e-mail"
             m.contains("already registered") -> "Un compte existe déjà avec cet e-mail"
             m.contains("Password should be") -> "Mot de passe trop court"
+            m.contains("expired or is invalid") -> "Code incorrect ou expiré"
+            m.contains("only request this after") || m.contains("rate limit") -> "Trop de demandes, réessaie dans quelques minutes"
+            m.contains("Error sending") -> "L'e-mail n'a pas pu partir, réessaie plus tard"
+            m.contains("different from the old") -> "Choisis un mot de passe différent de l'ancien"
             m.contains("row-level security") -> "Tu n'as pas la permission de faire ça"
             else -> m
         }
@@ -232,8 +236,44 @@ object Api {
         pendingMfa = null
     }
 
-    suspend fun signup(email: String, pass: String, name: String): Boolean =
-        adopt(auth("signup?redirect_to=" + enc(Cfg.WEB), obj("email" to email, "password" to pass, "data" to obj("username" to name))))
+    suspend fun signup(email: String, pass: String, name: String): Boolean {
+        val o = auth("signup?redirect_to=" + enc(Cfg.WEB), obj("email" to email, "password" to pass, "data" to obj("username" to name)))
+        if (o.str("access_token") == null && o.optJSONArray("identities")?.length() == 0) throw ApiError("Un compte existe déjà avec cet e-mail")
+        return adopt(o)
+    }
+
+    /** Confirme un nouveau compte avec le code reçu par e-mail. */
+    suspend fun verifySignup(email: String, code: String) {
+        adopt(auth("verify", obj("type" to "signup", "email" to email, "token" to code)))
+    }
+
+    suspend fun resend(email: String) {
+        auth("resend", obj("type" to "signup", "email" to email))
+    }
+
+    /** Session ouverte par un code de récupération, gardée à part tant que le nouveau mot de passe n'est pas choisi. */
+    private var held: JSONObject? = null
+
+    /** Renvoie le facteur à vérifier si la double authentification est active, sinon null. */
+    suspend fun verifyRecovery(email: String, code: String): String? {
+        val o = auth("verify", obj("type" to "recovery", "email" to email, "token" to code))
+        held = o
+        return o.optJSONObject("user")?.optJSONArray("factors")?.objs()
+            ?.firstOrNull { it.str("status") == "verified" && it.str("factor_type") == "totp" }?.getString("id")
+    }
+
+    suspend fun recoveryMfa(factor: String, code: String) {
+        val t = held?.str("access_token") ?: throw ApiError("Session expirée, reconnecte-toi", 401)
+        val ch = auth("factors/$factor/challenge", JSONObject(), t).getString("id")
+        held = auth("factors/$factor/verify", obj("challenge_id" to ch, "code" to code), t)
+    }
+
+    suspend fun newPassword(pass: String) {
+        val o = held ?: throw ApiError("Session expirée, reconnecte-toi", 401)
+        send("PUT", "/auth/v1/user", obj("password" to pass), mapOf("apikey" to Cfg.KEY, "Authorization" to "Bearer " + o.getString("access_token")))
+        held = null
+        adopt(o)
+    }
 
     suspend fun recover(email: String) {
         auth("recover?redirect_to=" + enc(Cfg.WEB), obj("email" to email))
