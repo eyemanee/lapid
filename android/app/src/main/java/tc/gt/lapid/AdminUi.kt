@@ -8,6 +8,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.Build
+import androidx.compose.material.icons.rounded.WebAsset
 import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Dns
@@ -54,6 +56,8 @@ private val SECTIONS = listOf(
     Triple("changelogs", "Nouveautés", Icons.Rounded.NewReleases),
     Triple("sounds", "Soundboard", Icons.Rounded.MusicNote),
     Triple("ann", "Annonces", Icons.Rounded.Campaign),
+    Triple("maint", "Maintenance", Icons.Rounded.Build),
+    Triple("popups", "Popups", Icons.Rounded.WebAsset),
 )
 
 @Composable
@@ -78,6 +82,8 @@ fun AdminPage() {
         "servers" -> Servers(back)
         "quests" -> QuestList(back)
         "missions" -> MissionAdmin(back)
+        "maint" -> MaintenanceAdmin(back)
+        "popups" -> PopupAdmin(back)
         "shop" -> ShopList(back)
         "changelogs" -> Changelogs(back)
         "sounds" -> SoundList(back)
