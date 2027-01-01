@@ -1,7 +1,7 @@
 <!doctype html>
 <!--
   Lapid — messagerie & vocal (Supabase + PeerJS), fichier unique.
-  Config : SUPABASE_*, GIPHY_KEY, IMGBB_API_KEY, TURN_SERVERS (en haut du <script>).
+  Config : adresse et clé publique Supabase (en haut du <script>). Les clés secrètes (images, GIF, TURN) restent côté serveur : supabase/functions/lapid-tools.
   Schéma : supabase/migration.sql, supabase/lapid_v3.sql puis migration lapid_v4_admin_quests_shop.
   Messages chiffrés de bout en bout dans le navigateur (ECDH P-256 + HKDF + AES-GCM, WebCrypto) :
   la base ne stocke que du texte chiffré (refus côté serveur sinon).
@@ -344,13 +344,14 @@ body.chatOpen .main{transform:none;visibility:visible;transition:transform .3s c
 /* ================= CONFIG ================= */
 const SUPABASE_URL="https://mdzgdmgrzfryyfwwgmzc.supabase.co";
 const SUPABASE_KEY="sb_publishable__vR4v0yKwFQ7JaOKTe4RdA_VzOfAdU5";
-const GIPHY_KEY="yQl9zsVqMbR3GRHfO4xBkZbW6OwHJ65Q";
-const IMGBB_API_KEY="76a7c4fcfaef33a4c5fa4cb4e13ad9de"; // clé gratuite : https://api.imgbb.com/
-// Indispensable pour les appels entre réseaux différents (4G, NAT stricts) :
-const TURN_SERVERS=[
-  // {urls:["turn:turn.exemple.com:3478","turns:turn.exemple.com:5349"],username:"user",credential:"pass"}
-];
-const ICE=[{urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302"]},{urls:"stun:global.stun.twilio.com:3478"},...TURN_SERVERS];
+// Secours si le serveur ne répond pas : connexion directe seulement, sans relais.
+const ICE=[{urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302"]},{urls:"stun:stun.cloudflare.com:3478"}];
+/* Services à clé secrète (images, GIF, relais d'appels) : réservés aux comptes connectés. */
+async function tools(path,opt={}){const{data:{session}}=await sb.auth.getSession();if(!session)throw new Error("Connexion requise");return fetch(SUPABASE_URL+"/functions/v1/lapid-tools/"+path,{...opt,headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+session.access_token}})}
+let iceKept=null,iceAt=0;
+async function iceList(){if(iceKept&&Date.now()-iceAt<216e5)return iceKept;
+  try{const j=await Promise.race([tools("ice").then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}),new Promise((_,no)=>setTimeout(()=>no(new Error("délai dépassé")),3500))]);if(!j.iceServers?.length)throw new Error("vide");iceKept=j.iceServers;iceAt=Date.now();return iceKept}
+  catch(e){console.warn("Relais d'appels",e.message);return iceKept||ICE}}
 const PAGE=50;
 const RECOVERY=/type=recovery/.test(location.hash+location.search);
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -584,7 +585,7 @@ async function migrateMyPlaintext(){if(E2E.state!=="ready"||LS.get("migrated:"+S
   if(!left)LS.set("migrated:"+S.user.id,true)}
 
 /* ================= IMAGES ================= */
-async function uploadImage(file){if(!IMGBB_API_KEY){toast("Envoi d'images désactivé : renseigne IMGBB_API_KEY dans index.html","bad");return null}if(!file?.type?.startsWith("image/")){toast("Seules les images sont acceptées","bad");return null}if(file.size>32e6){toast("Image trop lourde (32 Mo max)","bad");return null}const fd=new FormData();fd.append("image",file);try{const r=await fetch("https://api.imgbb.com/1/upload?key="+encodeURIComponent(IMGBB_API_KEY),{method:"POST",body:fd});const j=await r.json();if(!j.success)throw 0;return j.data.url}catch{toast("Échec de l'envoi de l'image","bad");return null}}
+async function uploadImage(file){if(!file?.type?.startsWith("image/")){toast("Seules les images sont acceptées","bad");return null}if(file.size>32e6){toast("Image trop lourde (32 Mo max)","bad");return null}const fd=new FormData();fd.append("image",file);try{const r=await tools("image",{method:"POST",body:fd});const j=await r.json();if(!r.ok||!j.url)throw 0;return j.url}catch{toast("Échec de l'envoi de l'image","bad");return null}}
 function pickImage(){return new Promise(res=>{const i=document.createElement("input");i.type="file";i.accept="image/*";i.onchange=()=>res(i.files[0]||null);i.click()})}
 async function sendImage(f){if(!S.cur||!f)return;toast("Envoi de l'image…");const url=await uploadImage(f);if(url)send("",url)}
 
@@ -687,7 +688,7 @@ const EMOJIS="😀 😂 🤣 🥹 😊 😍 😘 😎 🤔 🙄 😴 😭 😡 �
 function togglePicker(kind){let p=$("#picker");if(p&&p.dataset.kind===kind)return p.remove();p?.remove();p=document.createElement("div");p.id="picker";p.dataset.kind=kind;p.className="picker glass-panel";
   if(kind==="emoji"){const cu=S.assets[S.cur?.serverId]||[];p.innerHTML=`<div class="emojis">${cu.map(a=>`<button type="button" data-e=":${esc(a.name)}:" title=":${esc(a.name)}:"><img class="inlineEmoji" src="${esc(safeUrl(a.url))}" alt=""></button>`).join("")}${EMOJIS.map(e=>`<button type="button" data-e="${e}">${e}</button>`).join("")}</div>`;p.onclick=e=>{const b=e.target.closest("[data-e]");if(b)insertAtCursor(b.dataset.e)}}
   else{p.innerHTML=`<input class="in" id="gifQ" placeholder="Rechercher sur GIPHY…"><div class="gifs" id="gifs"><div class="load">Chargement…</div></div><div class="sub" style="text-align:right;font-size:10px;margin-top:4px">Powered by GIPHY</div>`;const q=$("#gifQ",p);let t;
-    const load=async()=>{const s=q.value.trim(),url=s?`https://api.giphy.com/v1/gifs/search?api_key=${GIPHY_KEY}&q=${encodeURIComponent(s)}&limit=24&rating=pg-13&lang=fr`:`https://api.giphy.com/v1/gifs/trending?api_key=${GIPHY_KEY}&limit=24&rating=pg-13`;try{const j=await(await fetch(url)).json();$("#gifs",p).innerHTML=(j.data||[]).map(g=>`<img src="${esc(g.images.fixed_width.url)}" data-full="${esc(g.images.original?.url||g.images.fixed_width.url)}" loading="lazy" alt="">`).join("")||'<p class="empty">Aucun GIF</p>'}catch{$("#gifs",p).innerHTML='<p class="empty">GIPHY indisponible</p>'}};
+    const load=async()=>{const s=q.value.trim();try{const r=await tools("gif?q="+encodeURIComponent(s));if(!r.ok)throw 0;const j=await r.json();$("#gifs",p).innerHTML=(j.data||[]).map(g=>`<img src="${esc(g.images.fixed_width.url)}" data-full="${esc(g.images.original?.url||g.images.fixed_width.url)}" loading="lazy" alt="">`).join("")||'<p class="empty">Aucun GIF</p>'}catch{$("#gifs",p).innerHTML='<p class="empty">GIPHY indisponible</p>'}};
     q.oninput=()=>{clearTimeout(t);t=setTimeout(load,350)};load();p.onclick=e=>{const g=e.target.closest("img[data-full]");if(g){send("",g.dataset.full);p.remove()}};setTimeout(()=>q.focus())}
   $("#composer").append(p)}
 
@@ -929,9 +930,9 @@ function watchLevel(uid,st){try{const a=ac(),an=a.createAnalyser();an.fftSize=51
 function levels(){if(!V.an.size){clearInterval(V.lvl);V.lvl=null;return}for(const[uid,{an,buf}]of V.an){an.getByteTimeDomainData(buf);let m=0;for(let i=0;i<buf.length;i++){const v=Math.abs(buf[i]-128);if(v>m)m=v}const on=m>10&&!(uid===S.user?.id&&(V.muted||V.deaf));$$(`.vusers .av[data-uid="${uid}"],#voicePanel .av[data-uid="${uid}"]`).forEach(e=>e.classList.toggle("speaking",on))}}
 function startTimer(){V.start=Date.now();clearInterval(V.timer);V.timer=setInterval(()=>{const e=$("#vTime");if(e)e.textContent=fmtDur(Date.now()-V.start)},1000);renderVoicePanel()}
 function stopTimer(){clearInterval(V.timer);V.timer=null}
-function ensurePeer(){if(V.peer&&V.peerId&&!V.peer.destroyed){if(V.peer.disconnected)try{V.peer.reconnect()}catch{}return Promise.resolve(V.peer)}
+async function ensurePeer(){const ice=await iceList();if(V.peer&&V.peerId&&!V.peer.destroyed){if(V.peer.disconnected)try{V.peer.reconnect()}catch{}try{V.peer.options.config.iceServers=ice}catch{}return V.peer}
   try{V.peer?.destroy()}catch{}
-  return new Promise((res,rej)=>{const id=`lapid-${S.user.id}-${Math.random().toString(36).slice(2,8)}`,p=new Peer(id,{config:{iceServers:ICE},debug:1});V.peer=p;V.peerId=null;let ok=false;
+  return new Promise((res,rej)=>{const id=`lapid-${S.user.id}-${Math.random().toString(36).slice(2,8)}`,p=new Peer(id,{config:{iceServers:ice},debug:1});V.peer=p;V.peerId=null;let ok=false;
     const to=setTimeout(()=>{if(!ok){rej(new Error("timeout"));try{p.destroy()}catch{}}},12000);
     p.on("open",()=>{ok=true;clearTimeout(to);V.peerId=id;res(p)});
     p.on("call",onPeerCall);
