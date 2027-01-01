@@ -36,7 +36,6 @@ import javax.crypto.spec.GCMParameterSpec
 object Cfg {
     const val URL = "https://mdzgdmgrzfryyfwwgmzc.supabase.co"
     const val KEY = "sb_publishable__vR4v0yKwFQ7JaOKTe4RdA_VzOfAdU5"
-    const val IMGBB = "76a7c4fcfaef33a4c5fa4cb4e13ad9de"
     const val WEB = "https://lapid.gt.tc/app"
 }
 
