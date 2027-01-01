@@ -76,8 +76,9 @@ Sur le bureau, le fond de la page devient transparent pour laisser passer le flo
 
 ## Notes
 
-- **Vocal derrière un NAT strict** (4G, réseaux d'entreprise) : PeerJS n'utilise que du STUN par défaut ; ajouter un serveur TURN dans `config.iceServers` des options PeerJS de `index.html`.
-- **Envoi d'images** : renseigner la clé ImgBB (vide pour l'instant) dans la configuration en haut de `index.html`. Les GIF Giphy fonctionnent déjà.
+- **Clés secrètes** : aucune dans le dépôt. Elles sont dans Supabase → *Edge Functions → Secrets* et lues par la fonction `lapid-tools`, réservée aux comptes connectés. La clé `sb_publishable_…` est publique par conception : c'est la sécurité par ligne (RLS) qui protège les données.
+- **Relais d'appels (TURN)**, pour la 4G et les réseaux stricts : ajouter dans ces secrets `TURN_URLS`, `TURN_USERNAME` et `TURN_PASSWORD` (ExpressTURN, Metered, coturn…), ou `CF_TURN_KEY_ID` et `CF_TURN_TOKEN` (Cloudflare). Le site et l'app l'utilisent ensuite sans mise à jour.
+- **Images et GIF** : secrets `IMGBB_API_KEY` et `GIPHY_KEY`.
 - **Icône** : ajouter `desktop/build/icon.png` (512 × 512 minimum) ; electron-builder génère `.ico` / `.icns`.
 - **macOS non signé** : clic droit → *Ouvrir*, ou `xattr -cr /Applications/Lapid.app`. Si l'app est signalée « endommagée » : `codesign --force --deep -s - /Applications/Lapid.app`. Pour une signature Apple avec *hardened runtime*, ajouter l'entitlement `com.apple.security.device.audio-input`, sinon le micro restera muet.
 - **Windows SmartScreen** : l'installeur non signé affiche un avertissement (*Informations complémentaires → Exécuter quand même*).
