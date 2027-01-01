@@ -947,7 +947,7 @@ function bindCall(call,uid){const old=V.calls.get(uid);if(old&&old!==call)try{ol
   call.on("stream",st=>{let a=$(`#audios audio[data-uid="${uid}"]`);if(!a){a=document.createElement("audio");a.autoplay=true;a.setAttribute("playsinline","");a.dataset.uid=uid;$("#audios").append(a)}a.srcObject=st;a.muted=V.deaf;if(S.settings.out&&a.setSinkId)a.setSinkId(S.settings.out).catch(()=>{});a.play().catch(()=>toast("Clique n'importe où pour activer le son","bad"));watchLevel(uid,st)});
   const end=()=>{if(V.calls.get(uid)!==call)return;closePeerCall(uid);if(V.dm&&V.dm.uid===uid&&V.dm.state==="on")endDmCall(false)};
   call.on("close",end);call.on("error",end);
-  const pc=call.peerConnection;if(pc)pc.addEventListener("connectionstatechange",()=>{if(pc.connectionState==="failed"){toast(`Connexion audio impossible avec ${prof(uid).username}${TURN_SERVERS.length?"":" — configure un serveur TURN"}`,"bad");end()}})}
+  const pc=call.peerConnection;if(pc)pc.addEventListener("connectionstatechange",()=>{if(pc.connectionState==="failed"){toast(`Connexion audio impossible avec ${prof(uid).username}`,"bad");end()}})}
 function closePeerCall(uid){const c=V.calls.get(uid);V.calls.delete(uid);if(c)try{c.close()}catch{}$(`#audios audio[data-uid="${uid}"]`)?.remove();V.an.delete(uid)}
 function hangup(){V.dm?endDmCall(true):leaveVoice()}
 
@@ -989,7 +989,7 @@ async function acceptCall(){const d=V.dm;if(!d||d.state!=="in")return;stopRing()
   const call=V.peer.call(d.peerId,st,{metadata:{kind:"dm",uid:S.user.id}});if(!call){toast("Échec de l'appel","bad");return declineCall()}
   d.state="on";d.call=call;bindCall(call,d.uid);startTimer();
   if(!S.dms.some(x=>x.id===d.dmId))await loadDms();if(S.cur?.id!==d.dmId)openDm(S.dms.find(x=>x.id===d.dmId));
-  setTimeout(()=>{if(V.dm===d&&!$(`#audios audio[data-uid="${d.uid}"]`)){toast("L'appel n'a pas pu être établi"+(TURN_SERVERS.length?"":" (serveur TURN manquant ?)"),"bad");endDmCall(true)}},20000)}
+  setTimeout(()=>{if(V.dm===d&&!$(`#audios audio[data-uid="${d.uid}"]`)){toast("L'appel n'a pas pu être établi","bad");endDmCall(true)}},20000)}
 function declineCall(){if(V.dm)sendInbox(V.dm.uid,"call-decline",{});endDmCall(false)}
 function endDmCall(notifyPeer){const d=V.dm;if(!d)return;V.dm=null;if(notifyPeer)sendInbox(d.uid,d.state==="out"?"call-cancel":"call-end",{});clearTimeout(d.timeout);stopRing();closePeerCall(d.uid);$("#audios").innerHTML="";stopMic();stopTimer();closeCallModal();renderVoicePanel();if(d.state==="on"||notifyPeer)SND.leave()}
 function startRing(){stopRing();SND.ring();V.ring=setInterval(SND.ring,2200)}
