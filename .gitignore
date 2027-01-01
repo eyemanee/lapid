@@ -2,3 +2,13 @@ node_modules/
 desktop/dist/
 .DS_Store
 *.log
+
+# Clés et secrets : jamais dans le dépôt
+.env
+.env.*
+*.jks
+*.keystore
+*.p12
+*.pem
+*service-account*.json
+*firebase-adminsdk*.json
