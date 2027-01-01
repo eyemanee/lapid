@@ -310,9 +310,9 @@ setInterval(()=>{if(document.hidden&&!want)return;tick();if(Date.now()>next)load
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()>next-3e4)load()});
 
 /* Test depuis l'appareil du visiteur */
-const get=(u,h)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),8e3);return fetch(u,{signal:c.signal,cache:'no-store',headers:h||{}}).then(r=>{if(r.status>=500)throw 0}).finally(()=>clearTimeout(t))};
+const get=(u,h,mode='cors')=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),8e3);return fetch(u,{mode,signal:c.signal,cache:'no-store',headers:h||{}}).then(r=>{if(r.status>=500)throw 0}).finally(()=>clearTimeout(t))};
 const sock=()=>new Promise((y,n)=>{const w=new WebSocket(URL0.replace('https','wss')+'/realtime/v1/websocket?vsn=1.0.0&apikey='+KEY),t=setTimeout(()=>{n();w.close()},8e3);w.onopen=()=>{clearTimeout(t);y();w.close()};w.onerror=()=>{clearTimeout(t);n()}});
-const TESTS=[['site','Site et app web','Website and web app',()=>get(location.pathname+'?t='+Date.now())],['auth','Connexion et comptes','Login and accounts',()=>get(URL0+'/auth/v1/health',{apikey:KEY})],['data','Messages et serveurs','Messages and servers',()=>rpc('lapid_status')],['live','Temps réel','Live updates',sock],['files','Fichiers','Files',()=>get(URL0+'/storage/v1/status')],['calls','Appels','Calls',()=>get('https://0.peerjs.com/peerjs/id')]];
+const TESTS=[['site','Site et app web','Website and web app',()=>get('https://lapid.gt.tc/?t='+Date.now(),null,location.hostname==='lapid.gt.tc'?'cors':'no-cors')],['auth','Connexion et comptes','Login and accounts',()=>get(URL0+'/auth/v1/health',{apikey:KEY})],['data','Messages et serveurs','Messages and servers',()=>rpc('lapid_status')],['live','Temps réel','Live updates',sock],['files','Fichiers','Files',()=>get(URL0+'/storage/v1/status')],['calls','Appels','Calls',()=>get('https://0.peerjs.com/peerjs/id')]];
 let R=null;
 function results(){if(!R)return;$('#res').innerHTML=TESTS.map((t,i)=>{const r=R[i];return`<li class="${r==null?'none':r<0?'down':'ok'}"><span>${T(t[1],t[2])}</span><span>${r==null?T('En cours…','Testing…'):r<0?T('Ne répond pas','No answer'):speed(r)}</span></li>`}).join('');
   if(R.includes(null)){$('#verdict').textContent='';return}const ko=TESTS.filter((t,i)=>R[i]<0),srv=D&&!bad&&ko.some(t=>D.services.some(s=>s.id===t[0]&&s.state==='down'));
