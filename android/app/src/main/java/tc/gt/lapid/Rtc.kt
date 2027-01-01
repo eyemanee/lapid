@@ -15,9 +15,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.Request
 import okhttp3.Response
@@ -121,10 +124,46 @@ object Rtc {
             .setVideoDecoderFactory(DefaultVideoDecoderFactory(egl.eglBaseContext))
             .createPeerConnectionFactory()
     }
-    private val ice = listOf(
+    /** Serveurs de connexion. Au départ : direct seulement ; loadIce() y ajoute le relais fourni par le serveur. */
+    private var ice: List<PeerConnection.IceServer> = listOf(
         PeerConnection.IceServer.builder(listOf("stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302")).createIceServer(),
-        PeerConnection.IceServer.builder("stun:global.stun.twilio.com:3478").createIceServer(),
+        PeerConnection.IceServer.builder("stun:stun.cloudflare.com:3478").createIceServer(),
     )
+    private var iceUntil = 0L
+    private val iceLock = Mutex()
+
+    private suspend fun fetchIce(): List<PeerConnection.IceServer>? {
+        val job = appScope.async { Api.bytes("GET", Cfg.URL + "/functions/v1/lapid-tools/ice", null, Api.authHeaders()) }
+        val (code, raw) = withTimeoutOrNull(3000) { job.await() } ?: return null
+        if (code != 200) return null
+        return JSONObject(String(raw)).getJSONArray("iceServers").objs().map { o ->
+            val many = o.optJSONArray("urls")
+            val urls = if (many != null) (0 until many.length()).map { many.getString(it) } else listOf(o.getString("urls"))
+            val b = PeerConnection.IceServer.builder(urls)
+            o.str("username")?.let { b.setUsername(it) }
+            o.str("credential")?.let { b.setPassword(it) }
+            b.createIceServer()
+        }
+    }
+
+    /** Récupère les identifiants du relais, gardés 6 heures. En cas d'échec, l'appel part quand même en direct. */
+    private suspend fun loadIce() {
+        iceLock.withLock {
+            val now = System.currentTimeMillis()
+            if (now >= iceUntil) {
+                iceUntil = now + 60_000
+                try {
+                    val l = fetchIce()
+                    if (!l.isNullOrEmpty()) {
+                        ice = l
+                        iceUntil = now + 6 * 3_600_000L
+                    }
+                } catch (e: Exception) {
+                    Log.w(TAG, "relais d'appels", e)
+                }
+            }
+        }
+    }
 
     private fun micTrack(): AudioTrack = mic ?: run {
         val c = MediaConstraints().apply {
@@ -246,6 +285,7 @@ object Rtc {
     }
 
     private suspend fun ensurePeer(): String {
+        appScope.launch { loadIce() }
         val o = opened
         if (ws != null && o != null && o.isCompleted && myPeer != null) return myPeer!!
         if (o == null || ws == null) {
@@ -342,6 +382,7 @@ object Rtc {
     /** Appelle un pair : audio (dm, voice) ou vidéo seule (vid). */
     private suspend fun dialPeer(peer: String, uid: String, kind: String, meta: JSONObject, video: VideoTrack? = null, src: String? = null) {
         val c = Conn("mc_" + java.lang.Long.toString(Random.nextLong(1, Long.MAX_VALUE), 36), peer, uid, kind, src, true)
+        loadIce()
         val pc = open(c)
         pc.addTrack(video ?: micTrack(), listOf("lapid"))
         val d = pc.create(true)
@@ -351,6 +392,7 @@ object Rtc {
 
     private suspend fun offered(src: String, p: JSONObject) {
         val meta = p.optJSONObject("metadata") ?: return
+        loadIce()
         val uid = meta.optString("uid")
         val kind = meta.optString("kind")
         if (uid.isEmpty() || uid in Lapid.blocks) return
