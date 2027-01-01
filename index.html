@@ -4202,7 +4202,7 @@ function delAccount(){const m=modal(`<h2>Supprimer mon compte</h2><p class="sub"
       await wipeFiles();const{error}=await sb.rpc('lapid_delete_account',{p_password:p});if(error)throw error;
       closeModal();toast('Compte supprimé');await sb.auth.signOut({scope:'local'})}
     catch(er){toast(er.message,'bad')}finally{b.disabled=false}}}
-const links=()=>`<div class="rpLinks"><a href="${legal('#terms')}" target="_blank" rel="noopener">Conditions d'utilisation</a><a href="${legal('#privacy')}" target="_blank" rel="noopener">Politique de confidentialité</a></div>`;
+const links=()=>`<div class="rpLinks"><a href="${legal('#terms')}" target="_blank" rel="noopener">Conditions d'utilisation</a><a href="${legal('#privacy')}" target="_blank" rel="noopener">Politique de confidentialité</a><a href="https://lapid.gt.tc/status.html?lang=${S.settings.lang==='en'?'en':'fr'}" target="_blank" rel="noopener">${S.settings.lang==='en'?'Service status':'État des services'}</a></div>`;
 const _acc=USER_SEC.account.r;USER_SEC.account.r=async(...a)=>(await _acc(...a))+`<div class="shr"></div><h2 class="sTitle">Supprimer mon compte</h2>`+sRow('Cette action est définitive.','','<button class="btn danger sm" data-sa="delAcc">Supprimer mon compte</button>')+links();
 const _prv=USER_SEC.privacy&&USER_SEC.privacy.r;if(_prv)USER_SEC.privacy.r=async(...a)=>(await _prv(...a))+links();
 const card=document.querySelector('#auth .card');if(card)card.insertAdjacentHTML('beforeend',`<p class="sub rpLegal">En créant un compte, tu acceptes les <a href="${legal('#terms')}" target="_blank" rel="noopener">conditions</a> et la <a href="${legal('#privacy')}" target="_blank" rel="noopener">politique de confidentialité</a>.</p>`);
