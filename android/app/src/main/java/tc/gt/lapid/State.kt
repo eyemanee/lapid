@@ -659,9 +659,9 @@ object Lapid {
     suspend fun uploadImage(data: ByteArray): String {
         val b = MultipartBody.Builder().setType(MultipartBody.FORM)
             .addFormDataPart("image", "image", data.toRequestBody("application/octet-stream".toMediaType())).build()
-        val (code, raw) = Api.bytes("POST", "https://api.imgbb.com/1/upload?key=" + Cfg.IMGBB, b)
+        val (code, raw) = Api.bytes("POST", Cfg.URL + "/functions/v1/lapid-tools/image", b, Api.authHeaders())
         if (code != 200) throw ApiError("Échec de l'envoi de l'image")
-        return JSONObject(String(raw)).getJSONObject("data").getString("url")
+        return JSONObject(String(raw)).getString("url")
     }
 
     suspend fun readUri(u: Uri, max: Int): ByteArray = withContext(Dispatchers.IO) {
