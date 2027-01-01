@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lapid · État des services</title>
+<meta name="description" content="Lapid fonctionne-t-il en ce moment ? Disponibilité de chaque service, pannes en cours, maintenances prévues et historique sur 90 jours.">
+<meta name="theme-color" content="#fffdfb">
+<link rel="icon" id="fav" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..700&display=swap">
+<style>
+/* Le soleil de la page d'accueil sert ici de voyant : haut quand tout va bien, couché quand Lapid est en panne. */
+:root{--paper:#fffdfb;--dusk:#ffe6d3;--soft:#ffeee2;--ink:#26201d;--t2:#574d47;--t3:#75685f;--hair:rgba(38,32,29,.12);--acc:#d23a12;--acc2:#b93009;
+  --ok:#2c8a66;--slow:#d9961f;--part:#e0702a;--down:#b3201a;--none:#e6ddd6;--ease:cubic-bezier(.2,.7,.2,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-font-smoothing:antialiased}
+body{background:var(--paper);color:var(--ink);font:400 17px/1.55 'Bricolage Grotesque',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:8px}
+[hidden]{display:none!important}
+.wrap{max-width:1040px;margin:0 auto;padding:0 32px}
+.num{font-variant-numeric:tabular-nums}
+.pill{display:inline-flex;align-items:center;justify-content:center;height:48px;padding:0 24px;border-radius:24px;border:1px solid var(--hair);background:rgba(255,255,255,.6);font-size:15px;font-weight:600;white-space:nowrap;transition:background-color .15s var(--ease),border-color .15s var(--ease)}
+.pill:hover{border-color:var(--ink)}
+.pill.main{background:var(--acc);border-color:transparent;color:#fff}
+.pill.main:hover{background:var(--acc2)}
+.pill:disabled{opacity:.6;cursor:default}
+.text{border:0;background:none;font-size:15px;font-weight:600;color:var(--acc2);min-height:44px;padding:0 4px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:transparent}
+.text:hover{text-decoration-color:currentColor}
+
+header .wrap{display:flex;align-items:center;gap:8px;height:80px}
+.brand{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:21px;letter-spacing:-.02em;margin-right:auto}
+.brand svg{width:28px;height:28px}
+#lang{width:48px;padding:0}
+
+/* Ouverture */
+.hero{text-align:center;background:linear-gradient(var(--paper),var(--dusk));overflow:hidden;padding-top:56px}
+h1{font-size:min(11vw,124px);line-height:1;letter-spacing:-.05em;font-weight:700;text-wrap:balance;min-height:1em}
+.lead{margin:24px auto 0;max-width:600px;font-size:20px;line-height:1.5;color:var(--t2);text-wrap:balance}
+.tick{margin-top:12px;color:var(--t3);font-size:15px;min-height:24px}
+.hero .act{margin-top:20px}
+.sky{position:relative;height:270px;margin-top:24px}
+.sun{position:absolute;left:50%;top:0;width:300px;height:300px;margin-left:-150px;border-radius:50%;background:var(--sun,#eeded2);transform:translateY(var(--y,150px));transition:transform 1.4s var(--ease),background-color .8s var(--ease)}
+.hill{position:absolute;left:-15%;right:-15%;bottom:-170px;height:290px;border-radius:50%;background:var(--paper)}
+[data-s=ok]{--sun:#ff7a3d;--y:8px}[data-s=slow]{--sun:#f0a83a;--y:70px}[data-s=part]{--sun:#e5632c;--y:100px}[data-s=down]{--sun:#b3201a;--y:150px}[data-s=maint]{--sun:#8a6a8f;--y:90px}[data-s=off]{--sun:#8f837a;--y:150px}
+
+/* Chiffres de la période */
+.period{display:flex;justify-content:center;gap:4px}
+.period button{border:0;background:none;height:44px;padding:0 18px;border-radius:22px;font-size:15px;font-weight:600;color:var(--t2)}
+.period button:hover{background:var(--soft)}
+.period button[aria-pressed=true]{background:var(--ink);color:#fff}
+.facts{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:32px;margin-top:40px;align-items:end}
+.facts b{display:block;font-size:44px;font-weight:600;letter-spacing:-.035em;line-height:1.1}
+.facts div:first-child b{font-size:72px;letter-spacing:-.05em;line-height:1}
+.facts span{color:var(--t2);font-size:16px}
+
+section{padding-top:104px}
+h2{font-size:clamp(32px,4.4vw,48px);line-height:1.08;letter-spacing:-.035em;font-weight:700}
+.sub{color:var(--t2);max-width:600px;margin-top:12px}
+.head{display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap}
+
+/* En ce moment */
+#live{padding-top:72px}
+.now{background:var(--ink);color:#fff;border-radius:32px;padding:32px 36px}
+.now+.now{margin-top:12px}
+.now.plan{background:var(--soft);color:var(--ink)}
+.now h3{font-size:26px;line-height:1.2;letter-spacing:-.02em;font-weight:600;overflow-wrap:anywhere}
+.now .meta{opacity:.78;font-size:15px;margin-top:6px}
+.now .text{color:inherit}
+.log{list-style:none;margin-top:20px;display:grid;gap:16px}
+.log li{display:grid;grid-template-columns:150px 1fr;gap:16px}
+.log b{font-weight:600;display:block;line-height:1.4}
+.log time{font-size:14px;opacity:.72}
+.log p{white-space:pre-line;overflow-wrap:anywhere}
+.tools{display:flex;gap:16px;margin-top:12px}
+
+/* Services */
+.list{margin-top:32px;border-top:1px solid var(--hair)}
+.svc{border-bottom:1px solid var(--hair)}
+.svc summary{list-style:none;cursor:pointer;padding:24px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 24px;align-items:baseline}
+.svc summary::-webkit-details-marker{display:none}
+.svc h3{font-size:21px;font-weight:600;letter-spacing:-.015em;line-height:1.3}
+.svc .state{font-weight:600;font-size:16px;color:var(--c);text-align:right}
+.svc .info,.svc .up{color:var(--t2);font-size:15px}
+.svc .up{text-align:right}
+.ok{--c:#1f7152}.slow{--c:#8f5f08}.check{--c:#8f5f08}.down{--c:var(--down)}.none{--c:var(--t3)}
+.bars{grid-column:1/-1;display:flex;align-items:flex-end;gap:3px;height:44px;margin-top:16px}
+.bars i{flex:1;min-width:0;height:70%;border-radius:3px;background:var(--ok);transition:opacity .12s}
+.bars i.n{height:6px;background:var(--none)}.bars i.s{background:var(--slow)}.bars i.p{background:var(--part);height:85%}.bars i.d{background:var(--down);height:100%}
+.bars i:hover{opacity:.65}
+.ends{grid-column:1/-1;display:flex;justify-content:space-between;color:var(--t3);font-size:13px;margin-top:4px}
+.more{padding:4px 0 32px;display:grid;grid-template-columns:1fr 260px;gap:40px;align-items:start}
+.more svg{display:block;width:100%;height:150px;overflow:visible}
+.more h4{font-size:15px;font-weight:600;margin-bottom:12px}
+.axis{display:flex;justify-content:space-between;color:var(--t3);font-size:13px;margin-top:6px}
+dl{display:grid;grid-template-columns:1fr auto;gap:8px 16px;font-size:15px}
+dt{color:var(--t2)}dd{font-weight:600;text-align:right}
+.key{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:20px;color:var(--t2);font-size:14px}
+.key span{display:inline-flex;align-items:center;gap:8px}
+.key i{width:8px;height:16px;border-radius:3px;background:var(--k)}
+#tip{position:fixed;z-index:30;pointer-events:none;background:var(--ink);color:#fff;border-radius:12px;padding:8px 12px;font-size:14px;line-height:1.4;max-width:240px}
+#tip b{display:block;font-weight:600}
+
+/* Test depuis l'appareil */
+.test{background:var(--soft);border-radius:40px;padding:48px;margin-top:104px;display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:start}
+.test .pill{margin-top:24px}
+.res{list-style:none}
+.res li{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--hair)}
+.res li span:last-child{font-weight:600;color:var(--c,var(--t3))}
+.verdict{margin-top:20px;font-weight:600}
+
+/* Historique */
+.month{font-size:17px;font-weight:600;color:var(--t2);margin-top:48px;padding-bottom:12px;border-bottom:1px solid var(--hair)}
+.past{padding:24px 0;border-bottom:1px solid var(--hair)}
+.past h3{font-size:21px;font-weight:600;letter-spacing:-.015em;line-height:1.3;overflow-wrap:anywhere}
+.past .meta{color:var(--t2);font-size:15px;margin-top:4px}
+.calm{margin-top:28px;font-size:21px;letter-spacing:-.01em;color:var(--t2);max-width:640px}
+.how{display:grid;grid-template-columns:repeat(3,1fr);gap:40px;margin-top:32px}
+.how h3{font-size:19px;font-weight:600;letter-spacing:-.01em}
+.how p{color:var(--t2);font-size:16px;margin-top:8px}
+
+footer{margin-top:120px;background:linear-gradient(var(--paper),var(--dusk));padding:64px 0 48px}
+footer .wrap{display:flex;gap:12px 28px;flex-wrap:wrap;align-items:center;font-size:15px}
+footer a{font-weight:600;min-height:44px;display:inline-flex;align-items:center}
+footer a:hover{color:var(--acc2)}
+footer span{color:var(--t3);margin-right:auto}
+
+/* Formulaire de l'équipe */
+dialog{margin:auto;border:0;border-radius:32px;background:var(--paper);color:var(--ink);width:min(600px,calc(100vw - 32px));max-height:calc(100dvh - 32px);padding:36px;overflow:auto}
+dialog::backdrop{background:rgba(38,32,29,.5)}
+dialog h2{font-size:30px}
+form{display:grid;gap:18px;margin-top:24px}
+label,fieldset{display:grid;gap:6px;font-size:15px;font-weight:600;border:0;min-width:0}
+legend{font-weight:600;margin-bottom:6px}
+input:not([type=checkbox]),textarea,select{width:100%;min-height:48px;border:1px solid rgba(38,32,29,.28);border-radius:14px;background:#fff;padding:10px 14px;font-size:16px;font-weight:400}
+textarea{min-height:96px;resize:vertical}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.picks{display:flex;flex-wrap:wrap;gap:4px 20px}
+.picks label{display:flex;align-items:center;gap:8px;font-weight:400;min-height:36px}
+.picks input{width:18px;height:18px;accent-color:var(--acc)}
+.err{color:var(--down);font-size:15px;font-weight:600}
+.end{display:flex;justify-content:flex-end;gap:12px}
+
+@media (max-width:760px){
+  .wrap{padding:0 20px}header .wrap{height:72px}
+  .hero{padding-top:32px}h1{font-size:15vw}.lead{font-size:18px}.sky{height:220px}.sun{width:230px;height:230px;margin-left:-115px}
+  .facts{grid-template-columns:1fr 1fr;gap:28px 20px}.facts div:first-child{grid-column:1/-1}.facts b{font-size:34px}.facts div:first-child b{font-size:60px}
+  .period button{padding:0 14px}
+  section{padding-top:80px}#live{padding-top:56px}.now{padding:24px;border-radius:28px}
+  .log li{grid-template-columns:1fr;gap:2px}
+  .bars i:nth-child(-n+45){display:none}
+  .more,.test,.how{grid-template-columns:1fr;gap:28px}.test{padding:32px 24px;border-radius:32px;margin-top:80px}
+  dialog{padding:24px;border-radius:28px}.two{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="brand" href="https://lapid.gt.tc/"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ff2e2e"/><stop offset="1" stop-color="#ff9a4a"/></linearGradient></defs><path d="M8 20 30 11c22-9 44 4 58 26l4 10c6 15-6 35-24 44l-12 5L8 20z" fill="url(#lg)" opacity=".75"/><path d="M79 15l8 21c7 19-12 43-38 53L26 98 18 77C11 58 30 34 56 24z" fill="url(#lg)"/></svg>Lapid</a>
+  <button class="pill" type="button" id="lang" aria-label="English">EN</button>
+  <a class="pill" href="https://lapid.gt.tc/app" data-en="Open Lapid">Ouvrir Lapid</a>
+</div></header>
+
+<main>
+<div class="hero" id="hero">
+  <div class="wrap">
+    <div role="status"><h1 id="title" data-en="Checking…">On vérifie…</h1><p class="lead" id="lead"></p></div>
+    <p class="tick num" id="tick"></p>
+    <p class="act"><button class="pill" type="button" id="bell" hidden></button></p>
+  </div>
+  <div class="sky" aria-hidden="true"><div class="sun"></div><div class="hill"></div></div>
+</div>
+
+<div class="wrap" id="data" hidden>
+  <div class="period" id="period" role="group"></div>
+  <div class="facts num" id="facts"></div>
+  <section id="live" hidden></section>
+  <section>
+    <div class="head"><h2 data-en="Every service">Service par service</h2></div>
+    <div class="list" id="list"></div>
+    <div class="key"><span><i style="--k:var(--ok)"></i><span data-en="No failures">Aucun échec</span></span><span><i style="--k:var(--slow)"></i><span data-en="Slow">Lent</span></span><span><i style="--k:var(--part)"></i><span data-en="Short outage">Courte coupure</span></span><span><i style="--k:var(--down)"></i><span data-en="Outage">Panne</span></span><span><i style="--k:var(--none)"></i><span data-en="Not measured">Pas de mesure</span></span></div>
+  </section>
+</div>
+
+<div class="wrap">
+  <div class="test">
+    <div><h2 data-en="Is it just you?">Ça coince chez toi ?</h2><p class="sub" data-en="This test contacts Lapid from your own device. It tells you whether the problem is on our side or on your network.">Ce test contacte Lapid depuis ton appareil. Il te dit si le problème vient de chez nous ou de ton réseau.</p><button class="pill main" type="button" id="go" data-en="Test from my device">Tester depuis mon appareil</button></div>
+    <div aria-live="polite"><ul class="res num" id="res"></ul><p class="verdict" id="verdict"></p></div>
+  </div>
+
+  <section id="past" hidden>
+    <div class="head"><h2 data-en="The last 90 days">Les 90 derniers jours</h2><button class="pill main" type="button" id="add" hidden data-en="Post an update">Publier un incident</button></div>
+    <div id="hist"></div>
+  </section>
+
+  <section>
+    <h2 data-en="How we measure">Comment on mesure</h2>
+    <div class="how">
+      <div><h3 data-en="Every two minutes">Toutes les deux minutes</h3><p data-en="An automatic check contacts each service from Ireland and times the answer. If it fails, it tries again right away.">Un contrôle automatique contacte chaque service depuis l’Irlande et chronomètre la réponse. En cas d’échec, il réessaie aussitôt.</p></div>
+      <div><h3 data-en="Two failures, one incident">Deux échecs, un incident</h3><p data-en="After two failed checks in a row, an incident appears here by itself. It closes when the service answers again.">Après deux contrôles ratés de suite, un incident s’affiche ici tout seul. Il se ferme dès que le service répond.</p></div>
+      <div><h3 data-en="What we cannot see">Ce qu’on ne voit pas</h3><p data-en="The check runs on the same infrastructure as our database. If that stops completely, measurements stop too: the gap stays visible in grey.">Le contrôle tourne sur la même infrastructure que notre base. Si elle s’arrête complètement, les mesures aussi : le trou reste visible en gris.</p></div>
+    </div>
+  </section>
+</div>
+</main>
+
+<footer><div class="wrap"><span>Lapid · MegaVolt Studios</span><a href="https://lapid.gt.tc/" data-en="Home">Accueil</a><a href="legal.html#terms" data-en="Terms">Conditions</a><a href="legal.html#privacy" data-en="Privacy">Confidentialité</a><a href="https://github.com/eyemanee/lapid/issues" rel="noopener" data-en="Report a problem">Signaler un problème</a></div></footer>
+
+<div id="tip" hidden></div>
+<dialog id="dlg" aria-labelledby="dt"></dialog>
+
+<script>
+(()=>{
+const URL0='https://mdzgdmgrzfryyfwwgmzc.supabase.co',KEY='sb_publishable__vR4v0yKwFQ7JaOKTe4RdA_VzOfAdU5';
+const $=s=>document.querySelector(s),html=document.documentElement,en=()=>html.lang==='en',T=(f,e)=>en()?e:f;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const L=(o,k)=>(en()&&o[k+'_en'])||o[k]||'';
+let D=null,bad=false,skew=0,days=90,next=0,want=false,last='',open=new Set(),busy=false;
+const now=()=>Date.now()+skew,ms=d=>new Date(d).getTime();
+
+/* Mise en forme */
+const loc=()=>T('fr-FR','en-US');
+const when=d=>new Date(d).toLocaleString(loc(),{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
+const date=(d,o={day:'numeric',month:'long'})=>new Date(d+'T12:00:00Z').toLocaleDateString(loc(),{...o,timeZone:'UTC'});
+const pct=(ok,n)=>n?(Math.floor(ok/n*10000)/100).toLocaleString(loc(),{maximumFractionDigits:2})+T(' %','%'):T('Pas encore','Not yet');
+function span(x){const m=Math.max(1,Math.round(x/6e4));if(m<60)return m+' min';const h=Math.floor(m/60);if(h<48)return h+' h'+(m%60?' '+String(m%60).padStart(2,'0'):'');return Math.round(h/24)+T(' jours',' days')}
+const speed=x=>x==null?T('Pas encore','Not yet'):x<1000?x+' ms':(x/1000).toLocaleString(loc(),{maximumFractionDigits:1})+' s';
+const names=ids=>D.services.filter(s=>ids.includes(s.id)).map(s=>L(s,'name')).join(', ');
+
+/* Où en est un incident */
+function phase(i){const t=now();if(i.end)return'done';if(i.kind==='maintenance'){if(ms(i.start)>t)return'plan';if(!i.auto&&i.planned_end&&ms(i.planned_end)<t)return'done'}return'now'}
+const title=i=>L(i,'title')||(i.kind==='maintenance'?T('Maintenance de Lapid','Lapid maintenance'):T('Coupure : ','Outage: ')+names(i.services));
+const ST={detected:['Détecté','Detected'],investigating:['On cherche la cause','Investigating'],identified:['Cause trouvée','Cause found'],watching:['Sous surveillance','Monitoring'],resolved:['Terminé','Resolved'],planned:['Prévu','Planned'],progress:['En cours','In progress']};
+const body=u=>L(u,'body')||(u.state==='detected'?T('Le contrôle automatique n’obtient plus de réponse.','The automatic check no longer gets an answer.'):u.state==='resolved'?T('Tout répond de nouveau.','Everything is answering again.'):'');
+const log=i=>'<ul class="log">'+i.updates.map(u=>`<li><div><b>${T(...ST[u.state])}</b><time>${when(u.at)}</time></div><p>${esc(body(u))}</p></li>`).join('')+'</ul>';
+const tools=i=>D.admin?`<div class="tools"><button class="text" type="button" data-up="${i.id}">${T('Ajouter un message','Add an update')}</button><button class="text" type="button" data-del="${i.id}">${T('Supprimer','Delete')}</button></div>`:'';
+
+/* L'état général, du plus grave au plus calme */
+function overall(){
+  if(bad)return['off',T('Lapid ne répond pas','Lapid is not answering'),T('Cette page n’arrive pas à joindre nos serveurs. Lance le test plus bas pour savoir si ça vient de ta connexion.','This page cannot reach our servers. Run the test below to find out whether it is your connection.')];
+  const m=D.maintenance||{},act=D.incidents.filter(i=>phase(i)==='now'),down=D.services.filter(s=>s.state==='down'),seen=Math.max(0,...D.services.map(s=>s.last?ms(s.last):0));
+  if(m.on)return['maint',T('En maintenance','Under maintenance'),L(m,'message')+(m.until&&ms(m.until)>now()?T(' Retour prévu le ',' Expected back on ')+when(m.until)+'.':'')||T('On revient vite.','We will be back soon.')];
+  if(seen&&now()-seen>9e5)return['off',T('Mesures interrompues','Measurements paused'),T('Le contrôle automatique ne tourne plus depuis le ','The automatic check has not run since ')+when(seen)+'.'];
+  const core=down.filter(s=>s.core);
+  if(core.length)return['down',T('Lapid est en panne','Lapid is down'),T('Ne répond plus : ','Not answering: ')+down.map(s=>L(s,'name')).join(', ')+'.'];
+  if(down.length)return['part',T('Panne partielle','Partial outage'),T('Ne répond plus : ','Not answering: ')+down.map(s=>L(s,'name')).join(', ')+T('. Le reste fonctionne.','. Everything else works.')];
+  const man=act.find(i=>i.kind==='incident');if(man)return[man.level==='major'?'down':'part',T('Incident en cours','Ongoing incident'),title(man)];
+  if(act.length)return['maint',T('En maintenance','Under maintenance'),title(act[0])];
+  const sl=D.services.filter(s=>s.state==='slow'),ck=D.services.filter(s=>s.state==='check');
+  if(ck.length)return['slow',T('On revérifie','Double-checking'),T('Un contrôle vient d’échouer : ','A check just failed: ')+ck.map(s=>L(s,'name')).join(', ')+T('. Réponse dans deux minutes.','. We will know in two minutes.')];
+  if(sl.length)return['slow',T('C’est un peu lent','A bit slow'),T('Plus lent que d’habitude : ','Slower than usual: ')+sl.map(s=>L(s,'name')).join(', ')+'.'];
+  if(!seen)return['off',T('Première mesure','First check'),T('Les premiers résultats arrivent dans deux minutes.','The first results will be here in two minutes.')];
+  return['ok',T('Tout fonctionne','All good'),T('Connexion, messages, appels et fichiers répondent normalement.','Login, messages, calls and files are answering normally.')]}
+
+/* Sommes sur la période choisie : [contrôles, réussis, temps total, mesures de temps] */
+function sum(s){if(days===1)return s.day;let n=0,o=0;const from=new Date(ms(D.today+'T12:00:00Z')-(days-1)*864e5).toISOString().slice(0,10);s.days.forEach(d=>{if(d[0]>=from){n+=d[1];o+=d[2]}});return[n,o]}
+function avg(s){const p=s.points.filter(x=>x[1]!=null);return p.length?Math.round(p.reduce((a,x)=>a+x[1],0)/p.length):null}
+
+function bars(s){const by=Object.fromEntries(s.days.map(d=>[d[0],d])),t0=ms(D.today+'T12:00:00Z');let h='';
+  for(let i=89;i>=0;i--){const k=new Date(t0-i*864e5).toISOString().slice(0,10),d=by[k],f=d?d[1]-d[2]:0;
+    const c=!d?'n':!f?(d[3]/d[1]>.1?'s':''):d[2]/d[1]<.98?'d':'p';
+    const x=!d?T('Pas de mesure','Not measured'):f?pct(d[2],d[1])+T(', environ '+span(f*12e4)+' sans réponse',', about '+span(f*12e4)+' without an answer'):T('Aucun échec sur ','No failures in ')+d[1]+T(d[1]>1?' contrôles':' contrôle',d[1]>1?' checks':' check');
+    h+=`<i class="${c}" data-d="${k}" data-x="${esc(x)}"></i>`}
+  return h}
+function graph(s){const W=600,H=150,p=s.points,v=p.filter(x=>x[1]!=null).map(x=>x[1]);if(!v.length)return`<p class="info">${T('Les premières mesures arrivent.','The first measurements are on their way.')}</p>`;
+  const top=Math.max(...v)*1.15,X=k=>W-(k+.5)*W/48,Y=m=>H-m/top*(H-8);let path='',prev=null,dots='';
+  p.forEach(([k,m,f],i)=>{if(f)dots+=`<rect x="${X(k)-3}" y="0" width="6" height="${H}" rx="3" fill="var(--down)" opacity=".8"/>`;
+    if(m==null){prev=null;return}const join=prev!=null&&prev-k<=1,nx=p[i+1],alone=!join&&!(nx&&nx[1]!=null&&k-nx[0]<=1);
+    path+=(join?'L':'M')+X(k).toFixed(1)+' '+Y(m).toFixed(1);if(alone)dots+=`<circle cx="${X(k)}" cy="${Y(m)}" r="4" fill="var(--ink)"/>`;prev=k});
+  const t=T('Temps de réponse sur 24 heures, maximum ','Response time over 24 hours, maximum ')+speed(Math.max(...v));
+  return`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${t}"><path d="M0 ${H}H${W}" stroke="var(--hair)" vector-effect="non-scaling-stroke"/>${dots}<path d="${path}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg><div class="axis num"><span>${T('il y a 24 h','24 h ago')}</span><span>${T('pic à ','peak ')+speed(Math.max(...v))}</span><span>${T('maintenant','now')}</span></div>`}
+
+const WORD={up:['Fonctionne','Working'],slow:['Lent','Slow'],check:['On revérifie','Double-checking'],down:['En panne','Down'],none:['En attente','Waiting']};
+function row(s){const[n,o]=sum(s),c=s.state==='up'?'ok':s.state,f=s.incident,per=k=>{const d=days;days=k;const r=sum(s);days=d;return pct(r[1],r[0])};
+  return`<details class="svc ${c}" data-id="${s.id}"${open.has(s.id)?' open':''}><summary><h3>${esc(L(s,'name'))}</h3><span class="state">${T(...WORD[s.state])}</span><span class="info">${esc(L(s,'info'))}</span><span class="up num">${pct(o,n)}</span><span class="bars" role="img" aria-label="${T('Disponibilité sur 90 jours : ','90-day uptime: ')+per(90)}">${bars(s)}</span><span class="ends" aria-hidden="true"><span>${innerWidth>760?T('il y a 90 jours','90 days ago'):T('il y a 45 jours','45 days ago')}</span><span>${T('aujourd’hui','today')}</span></span></summary>
+  <div class="more"><div><h4>${T('Temps de réponse, 24 dernières heures','Response time, last 24 hours')}</h4>${graph(s)}</div><dl class="num"><dt>${T('Dernière réponse','Last answer')}</dt><dd>${speed(s.ms)}</dd><dt>${T('Moyenne sur 24 h','24 h average')}</dt><dd>${speed(avg(s))}</dd><dt>24 h</dt><dd>${per(1)}</dd><dt>${T('7 jours','7 days')}</dt><dd>${per(7)}</dd><dt>${T('30 jours','30 days')}</dt><dd>${per(30)}</dd><dt>${T('90 jours','90 days')}</dt><dd>${per(90)}</dd>${s.since?`<dt>${T('Dans cet état depuis','In this state for')}</dt><dd>${span(now()-ms(s.since))}</dd>`:''}</dl></div></details>`}
+
+function head(){const[s,t,l]=overall();$('#hero').dataset.s=s;if($('#title').textContent!==t)$('#title').textContent=t;if($('#lead').textContent!==l)$('#lead').textContent=l;document.title=t+' · Lapid';
+  const col={ok:'2c8a66',slow:'d9961f',part:'e0702a',down:'b3201a',maint:'8a6a8f',off:'8f837a'}[s];$('#fav').href=`data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%23${col}'/%3E%3C/svg%3E`;
+  const b=$('#bell');b.hidden=!('Notification'in window)||!(want||['part','down','maint'].includes(s));b.textContent=want?T('On te prévient, garde cette page ouverte','We will let you know, keep this page open'):T('Me prévenir quand c’est réparé','Tell me when it is fixed');b.disabled=want;
+  if(want&&s==='ok'&&last&&last!=='ok'){want=false;b.hidden=true;try{new Notification(T('Lapid fonctionne de nouveau','Lapid is back'),{body:T('Tu peux y retourner.','You can go back in.')})}catch(e){}}
+  last=s}
+function draw(){head();$('#data').hidden=$('#past').hidden=!D;if(!D)return;
+  $('#period').setAttribute('aria-label',T('Période','Period'));
+  $('#period').innerHTML=[[1,'24 h'],[7,T('7 jours','7 days')],[30,T('30 jours','30 days')],[90,T('90 jours','90 days')]].map(([k,t])=>`<button type="button" data-p="${k}" aria-pressed="${k===days}">${t}</button>`).join('');
+  let n=0,o=0;const core=D.services.filter(s=>s.core);core.forEach(s=>{const r=sum(s);n+=r[0];o+=r[1]});
+  const a=core.map(avg).filter(x=>x!=null),cnt=D.incidents.filter(i=>i.kind==='incident'&&(ms(i.start)>now()-days*864e5||!i.end)).length;
+  $('#facts').innerHTML=`<div><b>${pct(o,n)}</b><span>${T('de disponibilité des services principaux','uptime across the main services')}</span></div><div><b>${speed(a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):null)}</b><span>${T('de réponse en moyenne sur 24 h','average response over 24 h')}</span></div><div><b>${cnt}</b><span>${T(cnt>1?'incidents sur la période':'incident sur la période',cnt===1?'incident in this period':'incidents in this period')}</span></div>`;
+  const act=D.incidents.filter(i=>phase(i)==='now'),plan=D.incidents.filter(i=>phase(i)==='plan').sort((x,y)=>ms(x.start)-ms(y.start));
+  $('#live').hidden=!act.length&&!plan.length;
+  $('#live').innerHTML=act.map(i=>`<article class="now"><h3>${esc(title(i))}</h3><p class="meta">${T('Depuis ','For ')+span(now()-ms(i.start))}${i.planned_end&&ms(i.planned_end)>now()?T(', fin prévue le ',', expected to end on ')+when(i.planned_end):''}${i.title&&i.services.length?' · '+esc(names(i.services)):''}</p>${log(i)}${tools(i)}</article>`).join('')+plan.map(i=>`<article class="now plan"><h3>${esc(title(i))}</h3><p class="meta">${T('Prévu le ','Planned for ')+when(i.start)}${i.planned_end?T(', jusqu’au ',' until ')+when(i.planned_end):''}${i.services.length?' · '+esc(names(i.services)):''}</p>${log(i)}${tools(i)}</article>`).join('');
+  $('#list').innerHTML=D.services.map(row).join('');
+  const done=D.incidents.filter(i=>phase(i)==='done');let mo='',h='';
+  done.forEach(i=>{const m=new Date(i.start).toLocaleDateString(loc(),{month:'long',year:'numeric'});if(m!==mo){h+=`<h3 class="month">${m}</h3>`;mo=m}
+    h+=`<article class="past"><h3>${esc(title(i))}</h3><p class="meta">${when(i.start)}, ${T('pendant ','for ')+span(ms(i.end||i.planned_end)-ms(i.start))}${i.title&&i.services.length?' · '+esc(names(i.services)):''}</p>${log(i)}${tools(i)}</article>`});
+  $('#hist').innerHTML=h||`<p class="calm">${D.started?T('Aucun incident. Les mesures ont commencé le ','No incidents. Measurements started on ')+date(D.started,{day:'numeric',month:'long',year:'numeric'})+'.':T('Les mesures commencent tout juste.','Measurements are just starting.')}</p>`;
+  $('#add').hidden=!D.admin}
+
+/* Données. La session de l'app (même adresse) fait apparaître les outils de l'équipe aux administrateurs. */
+function token(){try{const s=JSON.parse(localStorage.getItem('sb-mdzgdmgrzfryyfwwgmzc-auth-token'));return s&&s.expires_at*1000>Date.now()+5000?s.access_token:null}catch(e){return null}}
+async function rpc(fn,args,tk){const c=new AbortController(),t=setTimeout(()=>c.abort(),12e3);try{const r=await fetch(URL0+'/rest/v1/rpc/'+fn,{method:'POST',signal:c.signal,cache:'no-store',headers:{apikey:KEY,'Content-Type':'application/json',...(tk?{Authorization:'Bearer '+tk}:{})},body:JSON.stringify(args||{})});const x=await r.text();let j=null;try{j=x?JSON.parse(x):null}catch(e){}if(!r.ok)throw Object.assign(new Error((j&&j.message)||'HTTP '+r.status),{status:r.status});return j}finally{clearTimeout(t)}}
+async function load(){if(busy)return;busy=true;const tk=token();try{let d;try{d=await rpc('lapid_uptime',{},tk)}catch(e){if(!tk||!e.status)throw e;d=await rpc('lapid_uptime')}if(!d||!d.services)throw new Error('vide');D=d;bad=false;skew=ms(d.now)-Date.now()}catch(e){bad=true}busy=false;next=Date.now()+(bad?15e3:6e4);draw();tick()}
+function tick(){const t=$('#tick');if(bad){t.textContent=T('Nouvel essai dans ','Trying again in ')+Math.max(0,Math.ceil((next-Date.now())/1000))+' s';return}if(!D)return;const l=Math.max(0,...D.services.map(s=>s.last?ms(s.last):0));if(!l){t.textContent='';return}const a=Math.max(0,Math.round((now()-l)/1000));t.textContent=T('Dernier contrôle il y a ','Last check ')+(a<60?a+' s':span(a*1000))+T('',' ago')}
+setInterval(()=>{if(document.hidden&&!want)return;tick();if(Date.now()>next)load()},1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()>next-3e4)load()});
+
+/* Test depuis l'appareil du visiteur */
+const get=(u,h)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),8e3);return fetch(u,{signal:c.signal,cache:'no-store',headers:h||{}}).then(r=>{if(r.status>=500)throw 0}).finally(()=>clearTimeout(t))};
+const sock=()=>new Promise((y,n)=>{const w=new WebSocket(URL0.replace('https','wss')+'/realtime/v1/websocket?vsn=1.0.0&apikey='+KEY),t=setTimeout(()=>{n();w.close()},8e3);w.onopen=()=>{clearTimeout(t);y();w.close()};w.onerror=()=>{clearTimeout(t);n()}});
+const TESTS=[['site','Site et app web','Website and web app',()=>get(location.pathname+'?t='+Date.now())],['auth','Connexion et comptes','Login and accounts',()=>get(URL0+'/auth/v1/health',{apikey:KEY})],['data','Messages et serveurs','Messages and servers',()=>rpc('lapid_status')],['live','Temps réel','Live updates',sock],['files','Fichiers','Files',()=>get(URL0+'/storage/v1/status')],['calls','Appels','Calls',()=>get('https://0.peerjs.com/peerjs/id')]];
+let R=null;
+function results(){if(!R)return;$('#res').innerHTML=TESTS.map((t,i)=>{const r=R[i];return`<li class="${r==null?'none':r<0?'down':'ok'}"><span>${T(t[1],t[2])}</span><span>${r==null?T('En cours…','Testing…'):r<0?T('Ne répond pas','No answer'):speed(r)}</span></li>`}).join('');
+  if(R.includes(null)){$('#verdict').textContent='';return}const ko=TESTS.filter((t,i)=>R[i]<0),srv=D&&!bad&&ko.some(t=>D.services.some(s=>s.id===t[0]&&s.state==='down'));
+  $('#verdict').textContent=!navigator.onLine?T('Ton appareil n’est pas connecté à Internet.','Your device is offline.'):!ko.length?T('Tout passe depuis ton appareil. Si Lapid bloque encore, recharge l’app.','Everything works from your device. If Lapid is still stuck, reload the app.'):srv?T('Le problème vient de Lapid, pas de ton appareil.','The problem is on Lapid’s side, not your device.'):bad?T('Impossible de trancher : nos serveurs ne répondent pas à ton appareil. Essaie avec un autre réseau.','Hard to tell: our servers are not answering your device. Try another network.'):T('Lapid répond, mais pas à ton appareil. Essaie un autre réseau, ou coupe ton VPN et ton bloqueur.','Lapid is up, but your device cannot reach it. Try another network, or turn off your VPN and ad blocker.')}
+$('#go').onclick=async()=>{const b=$('#go');b.disabled=true;R=TESTS.map(()=>null);results();await Promise.all(TESTS.map(async(t,i)=>{const t0=performance.now();try{await t[3]();R[i]=Math.round(performance.now()-t0)}catch(e){R[i]=-1}results()}));b.disabled=false};
+
+/* Infobulle des barres */
+const tip=$('#tip'),hide=()=>tip.hidden=true;
+function show(e){const b=e.target.closest&&e.target.closest('.bars i');if(!b)return hide();tip.innerHTML=`<b>${date(b.dataset.d)}</b>${esc(b.dataset.x)}`;tip.hidden=false;const r=b.getBoundingClientRect(),w=tip.offsetWidth;tip.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';tip.style.top=Math.max(8,r.top-tip.offsetHeight-8)+'px'}
+$('#list').addEventListener('pointerover',show);$('#list').addEventListener('pointerdown',show);$('#list').addEventListener('pointerleave',hide);addEventListener('scroll',hide,{passive:true});
+$('#list').addEventListener('toggle',e=>{const i=e.target.dataset.id;if(i)e.target.open?open.add(i):open.delete(i)},true);
+$('#period').onclick=e=>{const b=e.target.closest('button');if(b){days=+b.dataset.p;draw();$(`#period [data-p="${days}"]`).focus()}};
+$('#bell').onclick=async()=>{const p=await Notification.requestPermission();if(p==='granted'){want=true;head()}else{$('#bell').textContent=T('Notifications bloquées par ton navigateur','Notifications are blocked by your browser');$('#bell').disabled=true}};
+
+/* Outils de l'équipe */
+const dlg=$('#dlg');
+function form(id){const i=id&&D.incidents.find(x=>x.id===id),opt=l=>l.map(k=>`<option value="${k}">${T(...ST[k])}</option>`).join('');
+  dlg.innerHTML=`<h2 id="dt">${i?esc(title(i)):T('Publier un incident','Post an update')}</h2><form>${i?'':`
+  <div class="two"><label>Type<select name="kind"><option value="incident">Incident</option><option value="maintenance">${T('Maintenance prévue','Planned maintenance')}</option></select></label><label id="lv">${T('Gravité','Severity')}<select name="level"><option value="minor">${T('Gênant','Minor')}</option><option value="major">${T('Lapid est inutilisable','Lapid is unusable')}</option></select></label></div>
+  <div class="two"><label>${T('Titre en français','Title in French')}<input name="title" maxlength="120" required></label><label>${T('Titre en anglais, facultatif','Title in English, optional')}<input name="title_en" maxlength="120"></label></div>
+  <div class="two" id="dates" hidden><label>${T('Début','Start')}<input type="datetime-local" name="start"></label><label>${T('Fin','End')}<input type="datetime-local" name="end"></label></div>
+  <fieldset><legend>${T('Services touchés','Affected services')}</legend><div class="picks">${D.services.map(s=>`<label><input type="checkbox" name="svc" value="${s.id}">${esc(L(s,'name'))}</label>`).join('')}</div></fieldset>`}
+  <label id="stl">${T('Étape','Stage')}<select name="state">${opt(i&&i.kind==='maintenance'?['progress','planned','resolved']:['investigating','identified','watching','resolved'])}</select></label>
+  <label>${T('Message en français','Message in French')}<textarea name="body" maxlength="2000"></textarea></label><label>${T('Message en anglais, facultatif','Message in English, optional')}<textarea name="body_en" maxlength="2000"></textarea></label>
+  <p class="err" role="alert" hidden></p><div class="end"><button class="pill" type="button" id="no">${T('Annuler','Cancel')}</button><button class="pill main">${T('Publier','Publish')}</button></div></form>`;
+  const f=dlg.querySelector('form'),er=dlg.querySelector('.err');$('#no').onclick=()=>dlg.close();
+  if(!i)f.kind.onchange=()=>{const m=f.kind.value==='maintenance';$('#dates').hidden=!m;$('#lv').hidden=m;$('#stl').hidden=m;f.start.required=f.end.required=m};
+  f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('.main'),tk=token(),m=!i&&f.kind.value==='maintenance',iso=v=>v?new Date(v).toISOString():null;er.hidden=true;
+    try{if(!tk)throw new Error(T('Ta session a expiré. Ouvre Lapid, puis recharge cette page.','Your session expired. Open Lapid, then reload this page.'));b.disabled=true;
+      await rpc('lapid_admin_incident',{p_id:i?i.id:null,p_kind:i?i.kind:f.kind.value,p_level:i?i.level:f.level.value,p_title:i?null:f.title.value,p_title_en:i?null:f.title_en.value,p_services:i?[]:[...f.querySelectorAll('[name=svc]:checked')].map(x=>x.value),p_state:m?'planned':f.state.value,p_body:f.body.value,p_body_en:f.body_en.value,p_start:m?iso(f.start.value):null,p_end:m?iso(f.end.value):null},tk);dlg.close();load()}
+    catch(x){er.textContent=x.message;er.hidden=false;b.disabled=false}};
+  dlg.showModal()}
+$('#add').onclick=()=>form();
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-up],[data-del]');if(!b)return;if(b.dataset.up)return form(b.dataset.up);
+  if(!confirm(T('Supprimer définitivement cet incident de l’historique ?','Permanently delete this incident from the history?')))return;try{await rpc('lapid_admin_incident_delete',{p_id:b.dataset.del},token());load()}catch(x){alert(x.message)}});
+
+/* Langue, partagée avec le reste du site */
+document.querySelectorAll('[data-en]').forEach(e=>e.dataset.fr=e.textContent);
+function lang(l,save){html.lang=l;document.querySelectorAll('[data-en]').forEach(e=>e.textContent=e.dataset[l]);$('#lang').textContent=l==='en'?'FR':'EN';$('#lang').setAttribute('aria-label',l==='en'?'Français':'English');if(save)try{localStorage.setItem('lapidSiteLang',l)}catch(e){}if(D||bad){draw();tick()}results()}
+let l0=new URLSearchParams(location.search).get('lang');if(l0!=='fr'&&l0!=='en')try{l0=localStorage.getItem('lapidSiteLang')}catch(e){}if(l0!=='fr'&&l0!=='en')l0=/^fr/i.test(navigator.language||'fr')?'fr':'en';
+lang(l0);$('#lang').onclick=()=>lang(en()?'fr':'en',true);
+load();
+})();
+</script>
+</body>
+</html>
