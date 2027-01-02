@@ -103,6 +103,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
  super.onResume()
         Status.front = true
+        Play.resume(this)
         current = this
     }
 
@@ -192,6 +193,7 @@ private fun Root(overLock: (Boolean) -> Unit) {
         }
         StatusHost()
         LimitHost()
+        PlayHost()
         Toast()
     }
 }
