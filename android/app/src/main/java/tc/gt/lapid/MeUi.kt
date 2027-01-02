@@ -98,6 +98,7 @@ fun ProfileSheet(uid: String, close: () -> Unit) {
     Sheet(close) {
         ProfileCard(uid)
         if (uid == Api.uid) return@Sheet
+        NoteBox(uid)
         Spacer(Modifier.height(14.dp))
  if (!blocked) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
      Btn("Message", Modifier.weight(1f), icon = Icons.AutoMirrored.Rounded.Chat) { Nav.dm(uid) }
@@ -142,6 +143,7 @@ fun MeScreen() {
      AdminEntry()
             LangChoice()
             LookChoice()
+            PlayRows()
             MenuRow(Icons.Rounded.Notifications, "Notifications et sonnerie") { ctx.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)) }
      if (Build.VERSION.SDK_INT >= 34 && !ctx.getSystemService(android.app.NotificationManager::class.java).canUseFullScreenIntent()) {
   MenuRow(Icons.Rounded.Call, "Autoriser l'écran d'appel sur écran verrouillé") {
