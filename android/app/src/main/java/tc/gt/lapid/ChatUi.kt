@@ -81,7 +81,9 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -194,7 +196,8 @@ fun ChatScreen(c: Chat) {
 
     Column(Modifier.fillMaxSize().background(C.base)) {
         ChatHeader(c)
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+        EphBar(c)
+        Box(Modifier.weight(1f).fillMaxWidth().wall(c.t.id)) {
             LazyColumn(Modifier.fillMaxSize(), list, reverseLayout = true, contentPadding = PaddingValues(vertical = 10.dp)) {
                 itemsIndexed(msgs, key = { _, m -> m.id }) { i, m ->
                     val prev = msgs.getOrNull(i + 1)
@@ -213,6 +216,7 @@ fun ChatScreen(c: Chat) {
         val d = Lapid.dms.firstOrNull { it.id == c.t.id }
         if (d != null && Lapid.isRequest(d)) RequestBar(d) else Composer(c)
     }
+    PackHost(c)
     menu?.let { m -> MessageMenu(c, m) { menu = null } }
     image?.let { u -> Viewer(u) { image = null } }
 }
@@ -237,6 +241,7 @@ private fun ChatHeader(c: Chat) {
             }
             PinsButton(c)
             IconBtn(Icons.Rounded.Call, "Appeler", tint = C.flame) { MainActivity.need(Manifest.permission.RECORD_AUDIO) { if (it) { Rtc.call(c.t); Nav.call = true } } }
+            MoreButton()
         } else {
             Icon(Icons.Rounded.Tag, null, Modifier.size(22.dp), tint = C.mut)
             Spacer(Modifier.width(8.dp))
@@ -245,6 +250,7 @@ private fun ChatHeader(c: Chat) {
                 if (!ch?.topic.isNullOrBlank()) Sub(ch!!.topic!!, max = 1)
             }
             PinsButton(c)
+            MoreButton()
         }
     }
     Box(Modifier.fillMaxWidth().height(1.dp).background(C.line))
@@ -343,6 +349,7 @@ private fun Body(c: Chat, m: Msg, onImage: (String) -> Unit) {
             }
             IMG.find(m.text)?.let { Photo(it.value, onImage) }
             YT.find(m.text)?.let { Video(it.groupValues[1]) }
+            if (!m.pending && m.text.startsWith(Pack.GAME)) GameCard(m.id)
         }
         m.image?.let { Photo(it, onImage) }
         m.poll?.let { PollCard(c, m, it) }
@@ -424,7 +431,7 @@ private suspend fun saveFile(f: FileRef) {
 }
 
 @Composable
-private fun FileCard(f: FileRef) {
+fun FileCard(f: FileRef) {
     var busy by remember { mutableStateOf(false) }
     Row(Modifier.widthIn(max = 320.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(C.raised).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(Icons.AutoMirrored.Rounded.InsertDriveFile, null, Modifier.size(30.dp), tint = C.flame)
@@ -570,14 +577,15 @@ private fun RequestBar(d: Dm) {
 
 @Composable
 private fun Composer(c: Chat) {
-    var text by remember(c) { mutableStateOf(Vault.prefs.getString("draft:" + c.t.id, "") ?: "") }
+    var field by remember(c) { mutableStateOf(TextFieldValue(Vault.prefs.getString("draft:" + c.t.id, "") ?: "")) }
+    val text = field.text
     var plus by remember { mutableStateOf(false) }
     var poll by remember { mutableStateOf(false) }
     var embed by remember { mutableStateOf(false) }
     val photos = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { u -> if (u != null) Lapid.sendImage(u) }
     val files = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { u -> if (u != null) Lapid.sendUri(u) }
-    LaunchedEffect(c.editing) { c.editing?.let { text = it.text ?: "" } }
-    DisposableEffect(c) { onDispose { Vault.prefs.edit().putString("draft:" + c.t.id, if (c.editing != null) "" else text).apply() } }
+    LaunchedEffect(c.editing) { c.editing?.let { m -> (m.text ?: "").let { field = TextFieldValue(it, TextRange(it.length)) } } }
+    DisposableEffect(c) { onDispose { Vault.prefs.edit().putString("draft:" + c.t.id, if (c.editing != null) "" else field.text).apply() } }
 
     // Enregistrement vocal
     var rec by remember { mutableStateOf<MediaRecorder?>(null) }
@@ -614,8 +622,9 @@ private fun Composer(c: Chat) {
     }
     fun submit() {
         val e = c.editing
-        if (e != null) { Lapid.edit(e, text); c.editing = null } else Lapid.send(text)
-        text = ""
+        val v = field.text
+        field = TextFieldValue("")
+        if (e != null) { Lapid.edit(e, v); c.editing = null } else Pack.run(v)?.let { Lapid.send(it) }
     }
 
     if (!E2E.ready) {
@@ -629,8 +638,9 @@ private fun Composer(c: Chat) {
         val bar = c.editing ?: c.reply
         if (bar != null) Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Sub(tr((if (c.editing != null) "Modifier : " else "Réponse à ${Lapid.prof(bar.user).shown} : ") + Lapid.preview(bar).replace("\n", " ")), Modifier.weight(1f), 1)
-            IconBtn(Icons.Rounded.Close, "Annuler", size = 18.dp) { if (c.editing != null) text = ""; c.editing = null; c.reply = null }
+            IconBtn(Icons.Rounded.Close, "Annuler", size = 18.dp) { if (c.editing != null) field = TextFieldValue(""); c.editing = null; c.reply = null }
         }
+        if (rec == null && !field.selection.collapsed) FormatBar(field) { field = it }
         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.Bottom) {
             if (rec != null) {
                 IconBtn(Icons.Rounded.Delete, "Annuler le vocal", tint = C.bad) { stop(false) }
@@ -641,7 +651,7 @@ private fun Composer(c: Chat) {
             } else {
                 IconBtn(Icons.Rounded.Add, "Ajouter", tint = C.text) { plus = true }
                 BasicTextField(
-                    text, { text = it; if (it.isNotEmpty()) Lapid.typed() }, Modifier.weight(1f),
+                    field, { val moved = it.text != field.text; field = it; if (moved && it.text.isNotEmpty()) Lapid.typed() }, Modifier.weight(1f),
                     textStyle = LocalTextStyle.current.copy(color = C.text, fontSize = 16.sp), cursorBrush = SolidColor(C.flame), maxLines = 6,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     decorationBox = { inner ->
@@ -664,6 +674,7 @@ private fun Composer(c: Chat) {
         MenuRow(Icons.AutoMirrored.Rounded.InsertDriveFile, "Fichier (10 Mo maximum, chiffré)") { plus = false; files.launch("*/*") }
         MenuRow(Icons.Rounded.Poll, "Sondage") { plus = false; poll = true }
         EmbedRow { plus = false; embed = true }
+        PlusRows(field.text, { plus = false }) { field = TextFieldValue("") }
     }
     if (poll) PollSheet { poll = false }
     if (embed) EmbedSheet { embed = false }
