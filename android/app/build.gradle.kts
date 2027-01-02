@@ -25,7 +25,7 @@ android {
                // Google Play exige Android 16 (API 36) depuis le 31 août 2026.
         targetSdk = 36
         versionCode = 100 + runNumber
-        versionName = "1.0.$runNumber"
+        versionName = "1.1.$runNumber"
     }
 
     val ks = System.getenv("LAPID_KEYSTORE_FILE")
@@ -134,4 +134,6 @@ dependencies {
     implementation("io.getstream:stream-webrtc-android:1.3.10")
     implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
     implementation("com.google.firebase:firebase-messaging")
+    implementation("com.google.android.play:app-update:2.1.0")
+    implementation("com.google.android.play:review:2.0.2")
 }
