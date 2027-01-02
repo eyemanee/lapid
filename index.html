@@ -11,7 +11,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<meta name="theme-color" content="#fdeee2">
+<meta name="theme-color" content="#0e0d0c">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1903,8 +1903,8 @@ const pthSt=document.createElement("style");pthSt.id="lapidV6ProfileThemes";docu
 
 /* ---------- Thèmes de l'application (Paramètres → Apparence) ---------- */
 const THEMES={
-  jour:{get n(){return LX("Jour (par défaut)","Day (default)")},sw:["#ffe6d3","#d23a12"],v:{bg0:"#fdeee2",bg1:"#fff7f0",bg2:"#fffdfb",bg3:"#fbf0e7",bg4:"#f5e5d8",panel:"#fffdfb",txt:"#26201d",mut:"#6b5f57",line:"rgba(38,32,29,.1)",line2:"rgba(38,32,29,.17)",hov:"rgba(38,32,29,.05)",sel:"rgba(38,32,29,.09)",acc:"#d23a12",acc2:"#b93009",ok:"#1f7d47",bad:"#c4302f"}},
-  lapid:{get n(){return LX("Nuit","Night")},sw:["#1a1918","#ff6a3d"],v:{bg0:"#0e0d0c",bg1:"#141312",bg2:"#1a1918",bg3:"#222120",bg4:"#2d2b29",panel:"#1a1918",txt:"#f4f1ed",mut:"#a59c94",line:"rgba(255,244,232,.08)",line2:"rgba(255,244,232,.15)",acc:"#ff6a3d",acc2:"#ff9a78"}},
+  jour:{get n(){return LX("Jour","Day")},sw:["#ffe6d3","#d23a12"],v:{bg0:"#fdeee2",bg1:"#fff7f0",bg2:"#fffdfb",bg3:"#fbf0e7",bg4:"#f5e5d8",panel:"#fffdfb",txt:"#26201d",mut:"#6b5f57",line:"rgba(38,32,29,.1)",line2:"rgba(38,32,29,.17)",hov:"rgba(38,32,29,.05)",sel:"rgba(38,32,29,.09)",acc:"#d23a12",acc2:"#b93009",ok:"#1f7d47",bad:"#c4302f"}},
+  lapid:{get n(){return LX("Nuit (par défaut)","Night (default)")},sw:["#1a1918","#ff6a3d"],v:{bg0:"#0e0d0c",bg1:"#141312",bg2:"#1a1918",bg3:"#222120",bg4:"#2d2b29",panel:"#1a1918",txt:"#f4f1ed",mut:"#a59c94",line:"rgba(255,244,232,.08)",line2:"rgba(255,244,232,.15)",acc:"#ff6a3d",acc2:"#ff9a78"}},
   auto:{get n(){return LX("Comme l’appareil","Match my device")},sw:["#fffdfb","#26201d"],v:null},
   braise:{n:"Braise",sw:["#170c0a","#ff3b2f"],v:{bg0:"#0b0605",bg1:"#120908",bg2:"#170c0a",bg3:"#21110e",bg4:"#2c1712",acc:"#ff3b2f",acc2:"#ff9a4d"}},
   minuit:{n:"Minuit",sw:["#0c111d","#4d8dff"],v:{bg0:"#05070d",bg1:"#090d17",bg2:"#0c111d",bg3:"#131a2a",bg4:"#1b2438",acc:"#4d8dff",acc2:"#7fb0ff"}},
@@ -1912,13 +1912,13 @@ const THEMES={
   foret:{n:"Forêt",sw:["#0b1410","#2fd38a"],v:{bg0:"#050a08",bg1:"#08100c",bg2:"#0b1410",bg3:"#111e18",bg4:"#182921",acc:"#2fd38a",acc2:"#7af0bd"}},
   sakura:{n:"Sakura",sw:["#170c12","#ff6fae"],v:{bg0:"#0b0609",bg1:"#12090e",bg2:"#170c12",bg3:"#22121b",bg4:"#2d1824",acc:"#ff6fae",acc2:"#ffa6cd"}},
   oled:{n:"Noir OLED",sw:["#000000","#ff7900"],v:{bg0:"#000000",bg1:"#000000",bg2:"#000000",bg3:"#0b0b0d",bg4:"#151518",acc:"#ff7900",acc2:"#ff9a3d"}}};
-function themeKey(){const k=S.settings.appTheme;return k==="auto"?matchMedia("(prefers-color-scheme: dark)").matches?"lapid":"jour":THEMES[k]?k:"jour"}
+function themeKey(){const k=S.settings.appTheme;return k==="auto"?matchMedia("(prefers-color-scheme: dark)").matches?"lapid":"jour":THEMES[k]?k:"lapid"}
 try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>applyTheme())}catch{}
 function applyTheme(){const k=themeKey(),t=THEMES[k];document.documentElement.classList.add("v2");document.documentElement.classList.toggle("jour",k==="jour");if(window.LapidGlass)LapidGlass.paint();
   thSt.textContent=t.v?`:root{${Object.entries(t.v).map(([k,v])=>`--${k}:${v}`).join(";")}}html,body{background:var(--bg0)}`:"";
   try{document.querySelector('meta[name="theme-color"]')?.setAttribute("content",t.v?t.v.bg0:"#070709")}catch{}}
 applyTheme();
-if(USER_SEC&&USER_SEC.look){const _lk=USER_SEC.look.r;USER_SEC.look.r=async()=>{const h=String(await _lk()).replace("· v5","· v6"),cur=THEMES[S.settings.appTheme]?S.settings.appTheme:"jour";
+if(USER_SEC&&USER_SEC.look){const _lk=USER_SEC.look.r;USER_SEC.look.r=async()=>{const h=String(await _lk()).replace("· v5","· v6"),cur=THEMES[S.settings.appTheme]?S.settings.appTheme:"lapid";
   const grid=`<h3 class="lpH">Thème de l'application</h3><div class="lpThemes">${Object.entries(THEMES).map(([k,t])=>`<button type="button" class="lpTh${cur===k?" on":""}" data-lpth="${k}"><span class="sw" style="background:linear-gradient(135deg,${t.sw[0]} 0 50%,${t.sw[1]} 50% 100%)"></span><span>${esc(t.n)}</span></button>`).join("")}</div>`;
   const i=h.indexOf("</h2>");return i>-1?h.slice(0,i+5)+grid+h.slice(i+5):grid+h}}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-lpth]");if(!b)return;e.preventDefault();e.stopPropagation();
@@ -4491,7 +4491,7 @@ async function post(c,text){const s=await seal(c,text,null),{data,error}=await s
 
 /* ---------- jeux : les coups sont vérifiés par la base ---------- */
 const GN={ttt:()=>L('Morpion','Tic-tac-toe'),c4:()=>L('Puissance 4','Connect Four')};
-async function newGame(k){const c=S.cur;if(!c)return;try{const id=await post(c,'🎮 **'+GN[k]()+'** : '+L('qui relève le défi ? Le premier qui joue accepte. Ça se joue sur la version web de Lapid.','who is up for it? The first to play accepts. Play it on the Lapid website.')),{data,error}=await sb.rpc('lapid_game_new',{p_message:id,p_kind:k});if(error)throw error;setGame(one(data))}catch(e){fail(e)}}
+async function newGame(k){const c=S.cur;if(!c)return;try{const id=await post(c,'🎮 **'+GN[k]()+'** : '+L('qui relève le défi ? Le premier qui joue accepte.','who is up for it? The first to play accepts.')),{data,error}=await sb.rpc('lapid_game_new',{p_message:id,p_kind:k});if(error)throw error;setGame(one(data))}catch(e){fail(e)}}
 function gameHTML(g){const u=me(),n=g.turn===1?g.a:g.b,can=!g.winner&&(g.turn===1?g.a===u:g.b?g.b===u:g.a!==u);
   const st=g.winner===3?L('Match nul','Draw'):g.winner?(w=>w===u?L('Gagné !','You won!'):esc(nm(w))+L(' gagne',' wins'))(g.winner===1?g.a:g.b):!n?(can?L('Joue pour accepter','Play to accept'):L('En attente d’un adversaire','Waiting for an opponent')):n===u?L('À toi de jouer','Your turn'):L('Au tour de ','Turn: ')+esc(nm(n));
   const ttt=g.kind==='ttt',cells=[...g.board].map((v,i)=>{const who=v==='1'?nm(g.a):v==='2'?nm(g.b):L('libre','free'),lab=ttt?L('Case ','Cell ')+(i+1):L('Colonne ','Column ')+(i%7+1)+L(', ligne ',', row ')+(Math.floor(i/7)+1);return `<button type='button' data-p2c='${i}' class='${v==='0'?'':'p'+v}${g.last===i?' last':''}' aria-label='${esc(lab+' : '+who)}'${can&&(ttt?v==='0':g.board[i%7]==='0')?'':' disabled'}>${ttt?(v==='1'?'✕':v==='2'?'◯':''):''}</button>`}).join('');
