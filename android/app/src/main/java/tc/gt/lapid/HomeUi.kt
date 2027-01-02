@@ -348,6 +348,7 @@ private fun ServerPanel(s: Server) {
          Icon(Icons.Rounded.KeyboardArrowDown, "Options du serveur", tint = C.mut)
      }
  }
+        item { PackRows(s) }
         list.groupBy { it.category?.takeIf { c -> c.isNotBlank() } ?: "" }.toSortedMap().forEach { (cat, chans) ->
      val groups = if (cat.isNotEmpty()) listOf(cat to chans) else listOf("Salons textuels" to chans.filter { it.type != "voice" }, "Salons vocaux" to chans.filter { it.type == "voice" })
      groups.filter { it.second.isNotEmpty() }.forEach { (title, l) ->
