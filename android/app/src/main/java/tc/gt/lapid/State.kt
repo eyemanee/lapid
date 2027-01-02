@@ -142,6 +142,7 @@ object Lapid {
                 realtime()
                 registerPush()
                 act { Extra.start() }
+                Pack.start()
                 act { loadWallet() }
                 shareKeys()
             } catch (e: CancellationException) {
@@ -200,6 +201,7 @@ object Lapid {
         servers.clear(); channels.clear(); dms.clear(); friends.clear(); blocks.clear(); online.clear(); unread.clear(); profiles.clear()
         wallet = null
         Extra.reset()
+        Pack.reset()
         Notifs.clearAll()
     }
 
@@ -286,6 +288,7 @@ object Lapid {
                 tables = listOf(
                     "messages", "lapid_friendships", "dm_conversations", "servers", "server_members", "server_channels",
                     "lapid_reactions", "lapid_poll_votes", "lapid_key_shares", "lapid_pins",
+                    "lapid_games", "lapid_events", "lapid_event_going", "lapid_ephemeral",
                 ),
                 onChange = { t, ty, n, o -> appScope.launch { change(t, ty, n, o) } },
             ),
@@ -323,6 +326,7 @@ object Lapid {
 
     suspend fun resync() {
         if (!started) return
+        Pack.refresh()
         loadServers()
         loadDms()
         loadFriends()
@@ -346,6 +350,7 @@ object Lapid {
             when (table) {
                 "messages" -> message(type, n, o)
                 "lapid_friendships" -> loadFriends()
+                "lapid_games", "lapid_events", "lapid_event_going", "lapid_ephemeral" -> Pack.change(table, n)
                 "lapid_pins" -> if (c != null) Extra.loadPins(c.t)
                 "dm_conversations" -> if (type != "UPDATE" || dms.none { it.id == n.str("id") && it.pendingFor == n.str("pending_for") }) loadDms()
                 "servers", "server_channels" -> loadServers()
