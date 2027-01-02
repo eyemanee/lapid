@@ -27,13 +27,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
-/** Apparence choisie : Jour (comme le site), Nuit, ou celle du téléphone. */
+/** Apparence choisie : Nuit (par défaut), Jour, ou celle du téléphone. */
 object Look {
-    var mode by mutableStateOf(Vault.prefs.getString("look", "day") ?: "day")
+    var mode by mutableStateOf(Vault.prefs.getString("look", "night") ?: "night")
         private set
     var systemDark by mutableStateOf(false)
 
-    val light: Boolean get() = if (mode == "auto") !systemDark else mode != "night"
+    val light: Boolean get() = if (mode == "auto") !systemDark else mode == "day"
 
     fun choose(m: String) {
         mode = m
@@ -51,7 +51,7 @@ fun LookWatch() {
 fun LookChoice() {
     Column(Modifier.padding(12.dp), Arrangement.spacedBy(8.dp)) {
         Text(two("Apparence", "Appearance"), fontWeight = FontWeight.Medium)
-        Chips(listOf("day" to two("Jour", "Day"), "night" to two("Nuit", "Night"), "auto" to two("Comme le téléphone", "Match my phone")), Look.mode) { Look.choose(it) }
+        Chips(listOf("night" to two("Nuit", "Night"), "day" to two("Jour", "Day"), "auto" to two("Comme le téléphone", "Match my phone")), Look.mode) { Look.choose(it) }
     }
 }
 
